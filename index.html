@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#123d35">
+<title>مسافران | رزرو اقامتگاه</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f7f8f5;color:#24352f}
+header{background:#fff;padding:16px 6%;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;box-shadow:0 2px 12px #0000000a}
+.logo{font-size:25px;font-weight:bold;color:#17634e}
+.logo span{color:#d89a43}
+nav{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+a{color:inherit;text-decoration:none}
+nav a{font-size:14px}
+.btn{border:0;border-radius:10px;padding:12px 20px;background:#17634e;color:white;cursor:pointer;font-size:14px}
+.btn.light{background:#edf4ef;color:#17634e}
+.hero{margin:25px auto;width:90%;max-width:1200px;min-height:340px;border-radius:25px;padding:55px 6%;display:flex;align-items:center;background:linear-gradient(110deg,#123d35,#287b60);color:white;position:relative;overflow:hidden}
+.hero:after{content:"⌂";position:absolute;font-size:280px;left:7%;bottom:-65px;color:#ffffff12}
+.hero-content{max-width:600px;position:relative;z-index:1}
+.hero h1{font-size:36px;line-height:1.7;margin:0 0 12px}
+.hero p{line-height:2;color:#e2eee7}
+.search{background:white;color:#253a32;padding:18px;border-radius:16px;display:flex;gap:12px;flex-wrap:wrap;margin-top:25px;box-shadow:0 8px 30px #0002}
+.field{flex:1;min-width:135px}
+.field label{display:block;font-size:12px;color:#718078;margin-bottom:9px}
+.field input,.field select{width:100%;border:1px solid #e5eae5;border-radius:8px;padding:12px;font-family:inherit;background:#fff}
+.search button{align-self:end}
+section{width:90%;max-width:1200px;margin:45px auto}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.section-title h2{font-size:23px}
+.muted{color:#79877e;font-size:13px;line-height:2}
+.categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:15px;margin-top:20px}
+.category{background:white;border-radius:15px;text-align:center;padding:22px 10px;border:1px solid #edf0eb;cursor:pointer}
+.category .emoji{font-size:32px}
+.category p{font-size:14px;margin-bottom:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;margin-top:20px}
+.card{background:#fff;border-radius:16px;overflow:hidden;border:1px solid #edf0eb}
+.cover{height:160px;display:flex;justify-content:center;align-items:center;font-size:60px;background:linear-gradient(135deg,#c7ddc9,#e8d5b5)}
+.cover.two{background:linear-gradient(135deg,#d4e3ee,#a5c2b5)}
+.cover.three{background:linear-gradient(135deg,#ead7bd,#d6e4cf)}
+.card-info{padding:16px}
+.card-info h3{font-size:16px}
+.price{color:#17634e;font-weight:bold}
+.cta{background:#eaf2ec;border-radius:20px;padding:35px;text-align:center;line-height:2}
+footer{background:#123d35;color:#e6f0e9;padding:35px 6%;line-height:2;margin-top:60px}
+footer .logo{color:white}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#243b32;color:#fff;padding:14px 22px;border-radius:12px;display:none;z-index:5;text-align:center}
+@media(max-width:600px){
+.hero{padding:35px 7%;min-height:300px}
+.hero h1{font-size:26px}
+nav{gap:12px}
+nav a{font-size:12px}
+.search button{width:100%}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a href="#" class="logo">مسافران<span> ●</span></a>
+  <nav>
+    <a href="#search">جستجوی اقامتگاه</a>
+    <a href="#stays">اقامتگاه‌ها</a>
+    <a href="#host">میزبان شوید</a>
+    <button class="btn light" onclick="notify('بخش ورود و ثبت‌نام در مرحله بعد فعال می‌شود')">ورود / ثبت‌نام</button>
+  </nav>
+</header>
+
+<main>
+<div class="hero">
+ <div class="hero-content">
+  <h1>سفر بعدی‌ات از اینجا شروع می‌شود 🌿</h1>
+  <p>اقامتگاه مورد علاقه‌ات را پیدا کن، رزرو کن و لحظه‌های قشنگ بساز.</p>
+  <form class="search" id="search">
+   <div class="field">
+    <label>مقصد سفر</label>
+    <input id="destination" placeholder="مثلاً کردان، برغان...">
+   </div>
+   <div class="field">
+    <label>تاریخ ورود</label>
+    <input type="date" id="arrival">
+   </div>
+   <div class="field">
+    <label>تاریخ خروج</label>
+    <input type="date" id="departure">
+   </div>
+   <div class="field">
+    <label>تعداد مهمان</label>
+    <select id="guests">
+     <option>۱ نفر</option><option selected>۲ نفر</option>
+     <option>۳ نفر</option><option>۴ نفر</option>
+     <option>۵ نفر</option><option>۶ نفر یا بیشتر</option>
+    </select>
+   </div>
+   <button class="btn" type="submit">جستجوی اقامتگاه</button>
+  </form>
+ </div>
+</div>
+
+<section>
+ <div class="section-title">
+  <h2>چه نوع اقامتگاهی می‌خواهید؟</h2>
+  <span class="muted">انتخاب بر اساس سلیقه شما</span>
+ </div>
+ <div class="categories">
+  <div class="category" onclick="notify('جستجوی ویلا در نسخه بعد فعال می‌شود')"><div class="emoji">🏡</div><p>ویلا</p></div>
+  <div class="category" onclick="notify('جستجوی سوئیت در نسخه بعد فعال می‌شود')"><div class="emoji">🏠</div><p>سوئیت</p></div>
+  <div class="category" onclick="notify('جستجوی بوم‌گردی در نسخه بعد فعال می‌شود')"><div class="emoji">🌳</div><p>بوم‌گردی</p></div>
+  <div class="category" onclick="notify('جستجوی کلبه در نسخه بعد فعال می‌شود')"><div class="emoji">🏕️</div><p>کلبه</p></div>
+  <div class="category" onclick="notify('جستجوی اقامتگاه استخردار در نسخه بعد فعال می‌شود')"><div class="emoji">🏊</div><p>استخردار</p></div>
+  <div class="category" onclick="notify('جستجوی اقامتگاه روستایی در نسخه بعد فعال می‌شود')"><div class="emoji">🌻</div><p>روستایی</p></div>
+ </div>
+</section>
+
+<section id="stays">
+ <div class="section-title">
+  <h2>اقامتگاه‌های پیشنهادی</h2>
+  <a class="muted" href="#search">مشاهده همه ←</a>
+ </div>
+ <p class="muted">این موارد فعلاً نمونه نمایشی هستند و هنوز به اقامتگاه‌های واقعی متصل نشده‌اند.</p>
+ <div class="cards">
+  <article class="card">
+   <div class="cover">🏡</div>
+   <div class="card-info">
+    <h3>ویلای دنج در طبیعت</h3>
+    <p class="muted">📍 کردان، البرز</p>
+    <p class="price">قیمت: به‌زودی</p>
+   </div>
+  </article>
+  <article class="card">
+   <div class="cover two">🌲</div>
+   <div class="card-info">
+    <h3>کلبه آرامش جنگلی</h3>
+    <p class="muted">📍 منطقه کوهستانی</p>
+    <p class="price">قیمت: به‌زودی</p>
+   </div>
+  </article>
+  <article class="card">
+   <div class="cover three">🏠</div>
+   <div class="card-info">
+    <h3>سوئیت سنتی روستایی</h3>
+    <p class="muted">📍 روستاهای البرز</p>
+    <p class="price">قیمت: به‌زودی</p>
+   </div>
+  </article>
+ </div>
+</section>
+
+<section class="cta" id="host">
+ <h2>شما هم میزبان مسافران باشید!</h2>
+ <p>اقامتگاهتان را ثبت کنید و از سراسر ایران مهمان بپذیرید.</p>
+ <button class="btn" onclick="notify('پنل ثبت‌نام میزبان در مرحله بعد ساخته می‌شود')">ثبت اقامتگاه من</button>
+</section>
+</main>
+
+<footer>
+ <div class="logo">مسافران<span> ●</span></div>
+ <p>مسافران، راهی ساده برای پیدا کردن اقامتگاه و ساختن خاطرات تازه.</p>
+ <p>پشتیبانی | درباره ما | قوانین و مقررات</p>
+ <small>© تمامی حقوق برای مسافران محفوظ است.</small>
+</footer>
+
+<div class="toast" id="toast"></div>
+<script>
+function notify(message){
+ const t=document.getElementById('toast');
+ t.textContent=message;
+ t.style.display='block';
+ setTimeout(()=>t.style.display='none',3000);
+}
+document.getElementById('search').addEventListener('submit',function(e){
+ e.preventDefault();
+ const destination=document.getElementById('destination').value;
+ if(!destination.trim()){
+  notify('لطفاً مقصد سفر را وارد کنید');
+  return;
+ }
+ notify('جستجوی واقعی اقامتگاه در مرحله اتصال پایگاه داده فعال می‌شود');
+});
+</script>
+</body>
+</html>
