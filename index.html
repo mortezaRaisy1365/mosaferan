@@ -34,7 +34,7 @@ header{background:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 22px #1
 .search{background:#fff;color:var(--ink);border-radius:20px;padding:16px;display:grid;grid-template-columns:1.5fr 1fr 1fr .8fr auto;gap:10px;box-shadow:0 18px 50px #081f1835;max-width:1060px;margin:-43px auto 0;position:relative;z-index:3;width:calc(100% - 70px)}
 .field{padding:5px 10px;border-left:1px solid var(--line)}
 .field label{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:3px}
-.field input,.field select{width:100%;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px;min-width:0}
+.field input,.field select{width:100%;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px;min-width:0}.jalali-input{cursor:pointer}.jalali-input::placeholder{color:#8a978f}
 .search .btn{align-self:stretch;padding:0 22px;border-radius:13px}
 .section{max-width:1180px;margin:70px auto;padding:0 24px}
 .section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:23px}
@@ -80,6 +80,7 @@ footer h3{font-size:18px;margin-bottom:10px}
 footer p,footer a{font-size:12px;color:#c4d4ca}
 footer a{display:block;margin:7px 0}
 .copyright{max-width:1132px;margin:25px auto 0;padding-top:15px;border-top:1px solid #ffffff25;text-align:center;font-size:11px;color:#a9c0b3}
+.calendar-pop{display:none;position:absolute;z-index:40;background:#fff;width:290px;padding:13px;border:1px solid var(--line);border-radius:17px;box-shadow:0 16px 45px #173d3025;color:var(--ink)}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calendar-head strong{font-size:14px;color:var(--green)}.calendar-head button{width:31px;height:31px;border:0;border-radius:9px;background:#edf3ee;color:var(--green);font-size:21px;cursor:pointer}.calendar-week,.calendar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.calendar-week span{font-size:11px;color:var(--muted);padding:5px 0}.calendar-day{height:32px;border:0;border-radius:9px;background:#f8f8f4;color:var(--ink);cursor:pointer;font-size:12px}.calendar-day:hover,.calendar-day.selected{background:var(--green);color:#fff}.calendar-day.today{outline:1px solid var(--gold)}.calendar-empty{height:32px}
 .modal{display:none;position:fixed;inset:0;background:#10251f99;z-index:50;align-items:center;justify-content:center;padding:20px}
 .modal-content{background:#fff;padding:26px;border-radius:20px;width:100%;max-width:390px;box-shadow:0 20px 60px #0003}
 .modal-content h2{color:var(--green);margin-bottom:12px}
@@ -105,8 +106,8 @@ footer a{display:block;margin:7px 0}
 </div></div>
 <div class="search">
 <div class="field"><label>مقصد کجاست؟</label><input id="destination" placeholder="مثلاً کردان، شمال، رامسر"></div>
-<div class="field"><label>تاریخ ورود</label><input type="date" id="checkin"></div>
-<div class="field"><label>تاریخ خروج</label><input type="date" id="checkout"></div>
+<div class="field date-field"><label>تاریخ ورود</label><input id="checkin" class="jalali-input" placeholder="انتخاب تاریخ شمسی" readonly onclick="openCalendar('checkin')" aria-label="تاریخ ورود به شمسی"></div>
+<div class="field date-field"><label>تاریخ خروج</label><input id="checkout" class="jalali-input" placeholder="انتخاب تاریخ شمسی" readonly onclick="openCalendar('checkout')" aria-label="تاریخ خروج به شمسی"></div>
 <div class="field"><label>تعداد مهمان</label><select id="guests"><option>۱ نفر</option><option selected>۲ نفر</option><option>۳ نفر</option><option>۴ نفر</option><option>۵ نفر</option><option>۶ نفر یا بیشتر</option></select></div>
 <button class="btn btn-primary" onclick="searchHomes()">جستجو 🔎</button>
 </div></section>
@@ -132,9 +133,25 @@ footer a{display:block;margin:7px 0}
 <section class="host-banner"><div class="host-inner"><div><h2>اقامتگاه داری؟ میزبان مسافران شو</h2><p>اقامتگاهت را معرفی کن و مهمان‌های تازه پیدا کن.</p></div><button class="btn" onclick="openModal('host')">ثبت‌نام میزبان ←</button></div></section>
 </main>
 <footer><div class="footer-inner"><div><h3>⌂ مسافران | Mosaferan</h3><p>همراه تو برای پیدا کردن اقامتگاه و ساختن خاطره‌های تازه. سفر خوب از انتخاب خوب شروع می‌شود.</p></div><div><h3>دسترسی سریع</h3><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a></div><div><h3>همراهی با ما</h3><a href="#" onclick="openModal('host');return false">ثبت‌نام میزبان</a><a href="#" onclick="openModal('guest');return false">ورود مهمان</a></div></div><div class="copyright">© ۲۰۲۶ مسافران | Mosaferan</div></footer>
+<div class="calendar-pop" id="calendarPop" dir="rtl" aria-label="تقویم شمسی">
+<div class="calendar-head"><button type="button" onclick="changeMonth(-1)" aria-label="ماه قبل">‹</button><strong id="calendarTitle"></strong><button type="button" onclick="changeMonth(1)" aria-label="ماه بعد">›</button></div>
+<div class="calendar-week"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
+<div class="calendar-days" id="calendarDays"></div>
+</div>
 <div class="modal" id="modal"><div class="modal-content"><h2 id="modalTitle">ورود</h2><input id="name" placeholder="نام و نام خانوادگی"><input id="phone" placeholder="شماره موبایل" inputmode="tel"><button class="btn btn-primary" onclick="register()">ادامه</button><button class="btn close-btn" onclick="closeModal()">بستن</button></div></div>
 <script>
 let userType='';
+const jalaliFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});
+const jalaliMonthFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long'});
+const faDigits = new Intl.NumberFormat('fa-IR');
+let calendarTarget='', calendarYear=0, calendarMonth=0;
+function jalaliParts(date){const p=jalaliFmt.formatToParts(date);return {year:+p.find(x=>x.type==='year').value,month:+p.find(x=>x.type==='month').value,day:+p.find(x=>x.type==='day').value}}
+function findJalaliMonthStart(year,month){const start=new Date(year+621,2,15);for(let i=0;i<35;i++){const d=new Date(start);d.setDate(start.getDate()+i);const p=jalaliParts(d);if(p.year===year&&p.month===month&&p.day===1)return d}return null}
+function openCalendar(id){calendarTarget=id;const current=document.getElementById(id).dataset.iso?new Date(document.getElementById(id).dataset.iso+'T12:00:00'):new Date();const p=jalaliParts(current);calendarYear=p.year;calendarMonth=p.month;renderCalendar();const pop=document.getElementById('calendarPop');const field=document.getElementById(id).getBoundingClientRect();pop.style.display='block';pop.style.top=(window.scrollY+field.bottom+8)+'px';pop.style.left=Math.max(12,Math.min(window.scrollX+field.left,window.scrollX+window.innerWidth-310))+'px'}
+function changeMonth(delta){calendarMonth+=delta;if(calendarMonth<1){calendarMonth=12;calendarYear--}if(calendarMonth>12){calendarMonth=1;calendarYear++}renderCalendar()}
+function renderCalendar(){const start=findJalaliMonthStart(calendarYear,calendarMonth);if(!start)return;document.getElementById('calendarTitle').textContent=jalaliMonthFmt.format(start)+' '+faDigits.format(calendarYear);const grid=document.getElementById('calendarDays');grid.innerHTML='';const weekday=(start.getDay()+1)%7;for(let i=0;i<weekday;i++){const e=document.createElement('span');e.className='calendar-empty';grid.appendChild(e)}const today=new Date();for(let day=1;day<=31;day++){const d=new Date(start);d.setDate(start.getDate()+day-1);const p=jalaliParts(d);if(p.year!==calendarYear||p.month!==calendarMonth)break;const b=document.createElement('button');b.type='button';b.className='calendar-day';b.textContent=faDigits.format(day);if(p.year===jalaliParts(today).year&&p.month===jalaliParts(today).month&&day===jalaliParts(today).day)b.classList.add('today');const selected=document.getElementById(calendarTarget).dataset.iso;if(selected===d.toISOString().slice(0,10))b.classList.add('selected');b.onclick=()=>selectJalaliDate(d,p);grid.appendChild(b)}}
+function selectJalaliDate(date,p){const input=document.getElementById(calendarTarget);input.value=faDigits.format(p.year)+'/'+faDigits.format(p.month).padStart(2,'۰')+'/'+faDigits.format(p.day).padStart(2,'۰');input.dataset.iso=date.toISOString().slice(0,10);document.getElementById('calendarPop').style.display='none'}
+document.addEventListener('click',e=>{const pop=document.getElementById('calendarPop');if(pop.style.display==='block'&&!pop.contains(e.target)&&!e.target.classList.contains('jalali-input'))pop.style.display='none'});
 function openModal(type){userType=type;document.getElementById('modalTitle').innerText=type==='host'?'ثبت‌نام میزبان 🏡':'ورود مهمان ✈️';document.getElementById('modal').style.display='flex'}
 function closeModal(){document.getElementById('modal').style.display='none'}
 function register(){const name=document.getElementById('name').value.trim(),phone=document.getElementById('phone').value.trim();if(!name||!phone){alert('لطفاً نام و شماره موبایل را وارد کنید.');return}alert('سلام '+name+'؛ اطلاعات اولیه وارد شد.\nاین نسخه هنوز به سامانه ثبت‌نام و پیامک واقعی متصل نیست.');closeModal()}
