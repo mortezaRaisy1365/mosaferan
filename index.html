@@ -3,429 +3,143 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#123d35">
 <title>مسافران | Mosaferan</title>
-
 <style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: Tahoma, Arial, sans-serif;
-}
-
-body {
-    background: #f5f7fa;
-    color: #243247;
-}
-
-header {
-    background: linear-gradient(135deg, #123c69, #1976a5);
-    color: white;
-    padding: 25px 20px;
-    text-align: center;
-}
-
-.logo {
-    font-size: 32px;
-    font-weight: bold;
-}
-
-.subtitle {
-    margin-top: 8px;
-    font-size: 14px;
-    opacity: 0.9;
-}
-
-nav {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 20px;
-}
-
-nav button {
-    border: none;
-    background: white;
-    color: #16476d;
-    padding: 12px 20px;
-    border-radius: 12px;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-.hero {
-    padding: 35px 20px;
-    text-align: center;
-}
-
-.hero h1 {
-    font-size: 25px;
-    margin-bottom: 12px;
-    color: #163c60;
-}
-
-.hero p {
-    color: #667085;
-    line-height: 2;
-}
-
-.search-box {
-    background: white;
-    max-width: 700px;
-    margin: 25px auto;
-    padding: 20px;
-    border-radius: 18px;
-    box-shadow: 0 5px 20px rgba(0,0,0,0.06);
-}
-
-.search-box input,
-.search-box select {
-    width: 100%;
-    padding: 14px;
-    margin: 8px 0;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-    font-size: 15px;
-}
-
-.search-btn {
-    width: 100%;
-    background: #1385a8;
-    color: white;
-    border: none;
-    padding: 15px;
-    border-radius: 12px;
-    font-size: 17px;
-    margin-top: 10px;
-    cursor: pointer;
-}
-
-.section {
-    padding: 25px 20px;
-}
-
-.section h2 {
-    margin-bottom: 20px;
-}
-
-.cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 18px;
-}
-
-.card {
-    background: white;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-}
-
-.card-image {
-    height: 170px;
-    background: linear-gradient(135deg, #a8d5e5, #e2f1f5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 55px;
-}
-
-.card-content {
-    padding: 18px;
-}
-
-.card-content h3 {
-    margin-bottom: 10px;
-}
-
-.card-content p {
-    color: #777;
-    line-height: 1.8;
-    font-size: 14px;
-}
-
-.price {
-    color: #1680a0;
-    font-weight: bold;
-    margin-top: 12px;
-}
-
-.card button {
-    width: 100%;
-    margin-top: 15px;
-    padding: 12px;
-    background: #164b70;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-}
-
-.features {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 15px;
-    padding: 20px;
-}
-
-.feature {
-    background: white;
-    padding: 25px;
-    border-radius: 15px;
-    text-align: center;
-}
-
-.feature span {
-    font-size: 35px;
-}
-
-.feature h3 {
-    margin: 12px 0;
-}
-
-footer {
-    background: #123c69;
-    color: white;
-    text-align: center;
-    padding: 25px;
-    margin-top: 30px;
-}
-
-.modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    z-index: 1000;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-}
-
-.modal-content {
-    background: white;
-    padding: 25px;
-    border-radius: 18px;
-    max-width: 400px;
-    width: 100%;
-}
-
-.modal-content input {
-    width: 100%;
-    padding: 13px;
-    margin-top: 12px;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-}
-
-.modal-content button {
-    width: 100%;
-    padding: 13px;
-    margin-top: 12px;
-    border: none;
-    border-radius: 10px;
-    background: #147da2;
-    color: white;
-    cursor: pointer;
-}
-
-.close-btn {
-    background: #777 !important;
-}
-
-@media(max-width:600px) {
-    .logo {
-        font-size: 27px;
-    }
-
-    .hero h1 {
-        font-size: 22px;
-    }
-}
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+:root{--green:#174b3f;--green2:#236b58;--gold:#d9a441;--ink:#1e302b;--muted:#718078;--cream:#fbf8f1;--line:#e9e6dc}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--cream);color:var(--ink);line-height:1.8}
+a{text-decoration:none;color:inherit}
+button,input,select{font:inherit}
+.topbar{background:#103b32;color:#fff;padding:9px 5%;font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{background:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 22px #173d3010}
+.navwrap{max-width:1180px;margin:auto;padding:15px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:25px;color:var(--green)}
+.brandmark{width:43px;height:43px;border-radius:15px;background:linear-gradient(145deg,#276c58,#123d35);display:grid;place-items:center;color:#fff;font-size:23px;box-shadow:0 7px 18px #174b3f35}
+.navlinks{display:flex;align-items:center;gap:26px;color:#50635a;font-size:14px;font-weight:600}
+.navlinks a:hover{color:var(--gold)}
+.navactions{display:flex;gap:9px}
+.btn{border:0;border-radius:12px;padding:10px 17px;cursor:pointer;font-weight:700;transition:.2s}
+.btn:hover{transform:translateY(-2px)}
+.btn-outline{background:#fff;color:var(--green);border:1px solid #d9e2dc}
+.btn-primary{background:var(--green);color:white;box-shadow:0 7px 18px #174b3f25}
+.hero{max-width:1180px;margin:28px auto 0;padding:0 24px}
+.hero-panel{min-height:440px;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(90deg,#102e27dd 0%,#102e27a8 48%,#102e2730 100%),url('https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1800&q=85') center/cover;display:flex;align-items:center;padding:55px 7%;color:#fff}
+.hero-copy{max-width:590px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#f5d58f;background:#ffffff1c;border:1px solid #ffffff40;border-radius:30px;padding:6px 14px;font-size:13px;margin-bottom:18px}
+.hero h1{font-size:clamp(32px,5vw,54px);line-height:1.45;font-weight:900;margin-bottom:12px}
+.hero h1 span{color:#f2c66f}
+.hero p{font-size:16px;color:#f0f4ef;max-width:500px;margin-bottom:24px}
+.search{background:#fff;color:var(--ink);border-radius:20px;padding:16px;display:grid;grid-template-columns:1.5fr 1fr 1fr .8fr auto;gap:10px;box-shadow:0 18px 50px #081f1835;max-width:1060px;margin:-43px auto 0;position:relative;z-index:3;width:calc(100% - 70px)}
+.field{padding:5px 10px;border-left:1px solid var(--line)}
+.field label{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:3px}
+.field input,.field select{width:100%;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px;min-width:0}
+.search .btn{align-self:stretch;padding:0 22px;border-radius:13px}
+.section{max-width:1180px;margin:70px auto;padding:0 24px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:23px}
+.kicker{font-size:12px;color:#b1812d;font-weight:800}
+.section h2{font-size:27px;font-weight:900;color:var(--green);line-height:1.5}
+.section-head p{font-size:13px;color:var(--muted);margin-top:4px}
+.more{color:var(--green2);font-size:13px;font-weight:800}
+.destinations{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.destination{height:205px;border-radius:20px;overflow:hidden;position:relative;background-size:cover;background-position:center;box-shadow:0 8px 24px #102f2414}
+.destination:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#102b24c9,transparent 70%)}
+.destination div{position:absolute;z-index:1;bottom:16px;right:18px;color:#fff}
+.destination strong{display:block;font-size:19px}
+.destination small{color:#e5eee7}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:#fff;border:1px solid #eeece5;border-radius:20px;overflow:hidden;box-shadow:0 8px 25px #153b2d0b;transition:.25s}
+.card:hover{transform:translateY(-5px);box-shadow:0 16px 35px #153b2d17}
+.card-photo{height:210px;position:relative;background-size:cover;background-position:center}
+.tag{position:absolute;top:14px;right:14px;background:#fff;color:var(--green);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:800}
+.heart{position:absolute;top:12px;left:14px;width:35px;height:35px;border:0;border-radius:50%;background:#ffffffdf;color:#b75c54;font-size:19px;cursor:pointer}
+.card-body{padding:17px 18px}
+.card-title{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.card h3{font-size:17px;color:var(--ink)}
+.rating{font-size:12px;color:#a8751d;font-weight:800;white-space:nowrap}
+.location{font-size:12px;color:var(--muted);margin:6px 0 12px}
+.details{display:flex;gap:13px;color:#64736b;font-size:11px;border-bottom:1px solid var(--line);padding-bottom:13px}
+.price-row{display:flex;justify-content:space-between;align-items:center;padding-top:13px}
+.price{font-weight:900;color:var(--green);font-size:16px}
+.price small{display:block;color:var(--muted);font-size:10px;font-weight:400}
+.features{background:#edf2eb;padding:38px 24px}
+.featuregrid{max-width:1132px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.feature{background:#fff;border-radius:18px;padding:22px 17px;text-align:center}
+.feature-icon{width:49px;height:49px;border-radius:16px;background:#f7f0df;color:#a77722;display:grid;place-items:center;font-size:23px;margin:0 auto 10px}
+.feature h3{font-size:15px;color:var(--green);margin-bottom:4px}
+.feature p{font-size:11px;color:var(--muted)}
+.host-banner{max-width:1132px;margin:65px auto;padding:0 24px}
+.host-inner{border-radius:25px;background:linear-gradient(110deg,#153f35,#286b55);color:white;padding:35px 5%;display:flex;justify-content:space-between;align-items:center;gap:25px}
+.host-inner h2{font-size:25px;margin-bottom:7px}
+.host-inner p{font-size:13px;color:#d8e8de}
+.host-inner .btn{background:#f0c66f;color:#263c30;white-space:nowrap}
+footer{background:#10382f;color:#e9f0e9;padding:38px 24px 20px}
+.footer-inner{max-width:1132px;margin:auto;display:grid;grid-template-columns:2fr 1fr 1fr;gap:35px}
+footer h3{font-size:18px;margin-bottom:10px}
+footer p,footer a{font-size:12px;color:#c4d4ca}
+footer a{display:block;margin:7px 0}
+.copyright{max-width:1132px;margin:25px auto 0;padding-top:15px;border-top:1px solid #ffffff25;text-align:center;font-size:11px;color:#a9c0b3}
+.modal{display:none;position:fixed;inset:0;background:#10251f99;z-index:50;align-items:center;justify-content:center;padding:20px}
+.modal-content{background:#fff;padding:26px;border-radius:20px;width:100%;max-width:390px;box-shadow:0 20px 60px #0003}
+.modal-content h2{color:var(--green);margin-bottom:12px}
+.modal-content input{width:100%;padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:10px;outline-color:var(--green)}
+.modal-content .btn{width:100%;margin-top:9px}
+.close-btn{background:#edf0ec;color:#526159}
+@media(max-width:850px){.navlinks{display:none}.search{grid-template-columns:1fr 1fr;width:calc(100% - 40px);margin-top:-28px}.search .btn{min-height:48px}.field:nth-child(2){border-left:0}.destinations{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.featuregrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.topbar{justify-content:center}.navwrap{padding:12px 16px}.brand{font-size:21px}.brandmark{width:38px;height:38px}.navactions .btn{padding:8px 10px;font-size:11px}.hero{padding:0 12px;margin-top:14px}.hero-panel{min-height:390px;padding:30px 22px;border-radius:20px;background-position:58% center}.hero p{font-size:13px}.search{grid-template-columns:1fr 1fr;padding:12px;gap:5px;width:calc(100% - 26px)}.field{padding:5px 7px}.field input,.field select{font-size:11px}.search .btn{grid-column:1/-1}.section{margin:48px auto;padding:0 15px}.section h2{font-size:22px}.destinations{gap:10px}.destination{height:155px}.destination strong{font-size:16px}.cards{grid-template-columns:1fr}.card-photo{height:205px}.featuregrid{gap:10px;padding:0 15px}.features{padding:28px 0}.feature{padding:17px 10px}.host-inner{display:block;padding:27px 22px}.host-inner h2{font-size:20px}.host-inner .btn{margin-top:16px}.footer-inner{grid-template-columns:1fr 1fr}.footer-inner>div:first-child{grid-column:1/-1}}
 </style>
 </head>
-
 <body>
-
-<header>
-    <div class="logo">🏡 مسافران</div>
-    <div class="subtitle">Mosaferan | تجربه‌ای تازه از سفر و اقامت</div>
-
-    <nav>
-        <button onclick="openModal('guest')">ورود مهمان</button>
-        <button onclick="openModal('host')">ورود میزبان</button>
-        <button onclick="showAbout()">درباره مسافران</button>
-    </nav>
-</header>
-
-<section class="hero">
-    <h1>اقامت دلخواهت را پیدا کن</h1>
-    <p>از خانه‌های روستایی تا ویلاهای خاص، سفر بعدی خودت را با مسافران بساز.</p>
-
-    <div class="search-box">
-        <input id="destination" placeholder="📍 کجا می‌خواهید بروید؟">
-
-        <input type="date" id="checkin">
-
-        <input type="date" id="checkout">
-
-        <select id="guests">
-            <option value="1">۱ نفر</option>
-            <option value="2" selected>۲ نفر</option>
-            <option value="3">۳ نفر</option>
-            <option value="4">۴ نفر</option>
-            <option value="5">۵ نفر</option>
-            <option value="6">۶ نفر یا بیشتر</option>
-        </select>
-
-        <button class="search-btn" onclick="searchHomes()">
-            🔍 جستجوی اقامتگاه
-        </button>
-    </div>
-</section>
-
-<section class="section">
-    <h2>✨ اقامتگاه‌های پیشنهادی</h2>
-
-    <div class="cards">
-
-        <div class="card">
-            <div class="card-image">🏡</div>
-            <div class="card-content">
-                <h3>ویلای جنگلی</h3>
-                <p>اقامت آرام در طبیعت، مناسب خانواده و سفر دوستانه.</p>
-                <div class="price">قیمت: تماس با میزبان</div>
-                <button onclick="openModal('guest')">مشاهده اقامتگاه</button>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-image">🌲</div>
-            <div class="card-content">
-                <h3>کلبه طبیعت</h3>
-                <p>تجربه زندگی در محیط آرام و دور از شلوغی شهر.</p>
-                <div class="price">قیمت: تماس با میزبان</div>
-                <button onclick="openModal('guest')">مشاهده اقامتگاه</button>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-image">🏕️</div>
-            <div class="card-content">
-                <h3>اقامتگاه روستایی</h3>
-                <p>سفر متفاوت با تجربه زندگی محلی و طبیعت زیبا.</p>
-                <div class="price">قیمت: تماس با میزبان</div>
-                <button onclick="openModal('guest')">مشاهده اقامتگاه</button>
-            </div>
-        </div>
-
-    </div>
-</section>
-
-<section class="section">
-    <h2>چرا مسافران؟</h2>
-
-    <div class="features">
-        <div class="feature">
-            <span>🔐</span>
-            <h3>امنیت</h3>
-            <p>تجربه اقامت با امکانات امنیتی و پروفایل کاربران.</p>
-        </div>
-
-        <div class="feature">
-            <span>💰</span>
-            <h3>قیمت مناسب</h3>
-            <p>انتخاب اقامتگاه متناسب با بودجه سفر.</p>
-        </div>
-
-        <div class="feature">
-            <span>⭐</span>
-            <h3>امتیاز و نظرات</h3>
-            <p>امکان بررسی تجربه مسافران دیگر.</p>
-        </div>
-
-        <div class="feature">
-            <span>🎁</span>
-            <h3>باشگاه مشتریان</h3>
-            <p>تخفیف سفرهای بعدی و معرفی دوستان.</p>
-        </div>
-    </div>
-</section>
-
-<footer>
-    <h3>مسافران | Mosaferan</h3>
-    <p>سفر خوب، خاطره خوب، اقامت خوب 🌿</p>
-    <p style="margin-top:10px;">© 2026 Mosaferan</p>
-</footer>
-
-<div class="modal" id="modal">
-    <div class="modal-content">
-        <h2 id="modalTitle">ورود</h2>
-
-        <input id="name" placeholder="نام و نام خانوادگی">
-        <input id="phone" placeholder="شماره موبایل">
-
-        <button onclick="register()">ادامه</button>
-        <button class="close-btn" onclick="closeModal()">بستن</button>
-    </div>
-</div>
-
+<div class="topbar"><span>🌿 سفرهای به‌یادماندنی از همین‌جا شروع می‌شوند</span><span>پشتیبانی مسافران | همراه سفر شما</span></div>
+<header><div class="navwrap">
+<a class="brand" href="#"><span class="brandmark">⌂</span> مسافران</a>
+<nav class="navlinks"><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a></nav>
+<div class="navactions"><button class="btn btn-outline" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" onclick="openModal('host')">میزبان شوید</button></div>
+</div></header>
+<main>
+<section class="hero"><div class="hero-panel"><div class="hero-copy">
+<div class="eyebrow">✦ سفر بعدی‌ات منتظر توست</div>
+<h1>جایی برای ماندن،<br><span>خاطره‌ای برای ساختن</span></h1>
+<p>از کلبه‌ای دنج در دل طبیعت تا ویلایی برای دورهمی؛ اقامت دلخواهت را در مسافران پیدا کن.</p>
+</div></div>
+<div class="search">
+<div class="field"><label>مقصد کجاست؟</label><input id="destination" placeholder="مثلاً کردان، شمال، رامسر"></div>
+<div class="field"><label>تاریخ ورود</label><input type="date" id="checkin"></div>
+<div class="field"><label>تاریخ خروج</label><input type="date" id="checkout"></div>
+<div class="field"><label>تعداد مهمان</label><select id="guests"><option>۱ نفر</option><option selected>۲ نفر</option><option>۳ نفر</option><option>۴ نفر</option><option>۵ نفر</option><option>۶ نفر یا بیشتر</option></select></div>
+<button class="btn btn-primary" onclick="searchHomes()">جستجو 🔎</button>
+</div></section>
+<section class="section" id="destinations"><div class="section-head"><div><div class="kicker">الهام سفر</div><h2>کجا دلت می‌خواهد بروی؟</h2><p>چند مقصد برای شروع یک حال خوب</p></div><a class="more" href="#stays">دیدن اقامتگاه‌ها ←</a></div>
+<div class="destinations">
+<a class="destination" style="background-image:url('https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=700&q=80')" href="#stays"><div><strong>جنگل و طبیعت</strong><small>هوای تازه، آرامش بیشتر</small></div></a>
+<a class="destination" style="background-image:url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=80')" href="#stays"><div><strong>کنار دریاچه</strong><small>چشم‌اندازهای تماشایی</small></div></a>
+<a class="destination" style="background-image:url('https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=700&q=80')" href="#stays"><div><strong>کلبه‌های دنج</strong><small>خلوتی دلچسب</small></div></a>
+<a class="destination" style="background-image:url('https://images.unsplash.com/photo-1601918774946-25832a4be0d6?auto=format&fit=crop&w=700&q=80')" href="#stays"><div><strong>ویلاهای خاص</strong><small>برای لحظه‌های متفاوت</small></div></a>
+</div></section>
+<section class="section" id="stays"><div class="section-head"><div><div class="kicker">انتخاب‌های مسافران</div><h2>اقامتگاه‌های پیشنهادی</h2><p>نمونه‌هایی از حال‌وهوای اقامتگاه‌هایی که می‌توانی پیدا کنی</p></div></div>
+<div class="cards">
+<article class="card"><div class="card-photo" style="background-image:url('https://images.unsplash.com/photo-1601918774946-25832a4be0d6?auto=format&fit=crop&w=900&q=85')"><span class="tag">پیشنهاد مسافران</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>ویلای دنج در طبیعت</h3><span class="rating">★ ۴.۹</span></div><div class="location">📍 منطقه‌ای سرسبز و آرام</div><div class="details"><span>♙ مناسب خانواده</span><span>❖ فضای باز</span><span>☼ چشم‌انداز</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
+<article class="card"><div class="card-photo" style="background-image:url('https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=85')"><span class="tag">اقامت متفاوت</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>کلبه چوبی جنگلی</h3><span class="rating">★ ۴.۸</span></div><div class="location">📍 دل جنگل و دور از شلوغی</div><div class="details"><span>♙ دونفره و خانوادگی</span><span>❖ دنج</span><span>☼ طبیعت</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
+<article class="card"><div class="card-photo" style="background-image:url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=85')"><span class="tag">برای سفر دوستانه</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>خانه‌ای با چشم‌انداز</h3><span class="rating">★ ۵.۰</span></div><div class="location">📍 نزدیک جاذبه‌های طبیعی</div><div class="details"><span>♙ گروهی</span><span>❖ منظره زیبا</span><span>☼ آرامش</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
+</div></section>
+<section class="features" id="why"><div class="section-head" style="max-width:1132px;margin:0 auto 22px;padding:0"><div><div class="kicker">سفر آسوده‌تر</div><h2>چرا مسافران؟</h2></div></div><div class="featuregrid">
+<div class="feature"><div class="feature-icon">⌕</div><h3>انتخاب آسان</h3><p>اقامتگاه‌ها را بر اساس مقصد و تاریخ جستجو کن.</p></div>
+<div class="feature"><div class="feature-icon">♧</div><h3>ارتباط با میزبان</h3><p>اطلاعات اقامتگاه و میزبان را بررسی کن.</p></div>
+<div class="feature"><div class="feature-icon">☆</div><h3>تجربه بهتر</h3><p>برای سفرهای بعدی، تجربه‌ات را به اشتراک بگذار.</p></div>
+<div class="feature"><div class="feature-icon">🎁</div><h3>باشگاه مشتریان</h3><p>امکان ارائه امتیاز و تخفیف برای همراهان وفادار.</p></div>
+</div></section>
+<section class="host-banner"><div class="host-inner"><div><h2>اقامتگاه داری؟ میزبان مسافران شو</h2><p>اقامتگاهت را معرفی کن و مهمان‌های تازه پیدا کن.</p></div><button class="btn" onclick="openModal('host')">ثبت‌نام میزبان ←</button></div></section>
+</main>
+<footer><div class="footer-inner"><div><h3>⌂ مسافران | Mosaferan</h3><p>همراه تو برای پیدا کردن اقامتگاه و ساختن خاطره‌های تازه. سفر خوب از انتخاب خوب شروع می‌شود.</p></div><div><h3>دسترسی سریع</h3><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a></div><div><h3>همراهی با ما</h3><a href="#" onclick="openModal('host');return false">ثبت‌نام میزبان</a><a href="#" onclick="openModal('guest');return false">ورود مهمان</a></div></div><div class="copyright">© ۲۰۲۶ مسافران | Mosaferan</div></footer>
+<div class="modal" id="modal"><div class="modal-content"><h2 id="modalTitle">ورود</h2><input id="name" placeholder="نام و نام خانوادگی"><input id="phone" placeholder="شماره موبایل" inputmode="tel"><button class="btn btn-primary" onclick="register()">ادامه</button><button class="btn close-btn" onclick="closeModal()">بستن</button></div></div>
 <script>
-let userType = "";
-
-function openModal(type) {
-    userType = type;
-
-    document.getElementById("modalTitle").innerText =
-        type === "host" ? "ورود میزبان 🏡" : "ورود مهمان ✈️";
-
-    document.getElementById("modal").style.display = "flex";
-}
-
-function closeModal() {
-    document.getElementById("modal").style.display = "none";
-}
-
-function register() {
-    let name = document.getElementById("name").value;
-    let phone = document.getElementById("phone").value;
-
-    if (!name || !phone) {
-        alert("لطفاً نام و شماره موبایل را وارد کنید.");
-        return;
-    }
-
-    alert(
-        "سلام " + name +
-        "\nثبت اطلاعات اولیه انجام شد." +
-        "\nنوع کاربری: " +
-        (userType === "host" ? "میزبان" : "مهمان") +
-        "\n\nدر نسخه بعدی ثبت نام واقعی و پیامک فعال خواهد شد."
-    );
-
-    closeModal();
-}
-
-function searchHomes() {
-    let destination = document.getElementById("destination").value;
-
-    if (!destination) {
-        alert("لطفاً مقصد سفر را وارد کنید.");
-        return;
-    }
-
-    alert("جستجوی اقامتگاه در مقصد: " + destination +
-          "\nدر نسخه بعدی به دیتابیس اقامتگاه‌ها متصل می‌شود.");
-}
-
-function showAbout() {
-    alert(
-        "مسافران یک پلتفرم برای ارتباط میان میزبانان و مسافران، " +
-        "رزرو اقامتگاه و ایجاد تجربه‌های جدید سفر است."
-    );
-}
+let userType='';
+function openModal(type){userType=type;document.getElementById('modalTitle').innerText=type==='host'?'ثبت‌نام میزبان 🏡':'ورود مهمان ✈️';document.getElementById('modal').style.display='flex'}
+function closeModal(){document.getElementById('modal').style.display='none'}
+function register(){const name=document.getElementById('name').value.trim(),phone=document.getElementById('phone').value.trim();if(!name||!phone){alert('لطفاً نام و شماره موبایل را وارد کنید.');return}alert('سلام '+name+'؛ اطلاعات اولیه وارد شد.\nاین نسخه هنوز به سامانه ثبت‌نام و پیامک واقعی متصل نیست.');closeModal()}
+function searchHomes(){const d=document.getElementById('destination').value.trim();if(!d){alert('لطفاً مقصد سفر را وارد کنید.');return}alert('مقصد انتخاب‌شده: '+d+'\nجستجوی واقعی اقامتگاه‌ها در مرحله اتصال به پایگاه داده فعال می‌شود.')}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 </script>
-
 </body>
 </html>
