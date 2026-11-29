@@ -275,5 +275,29 @@ function register(){const name=document.getElementById('name').value.trim(),phon
 function searchHomes(){const d=document.getElementById('destination').value.trim();if(!d){alert('لطفاً مقصد سفر را وارد کنید.');return}alert('مقصد انتخاب‌شده: '+d+'\nجستجوی واقعی اقامتگاه‌ها در مرحله اتصال به پایگاه داده فعال می‌شود.')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 </script>
+
+<script>
+/* تصاویر داخلی مسافران: بدون وابستگی به سایت‌های خارجی */
+(function(){
+  const scenes = [
+    {sky:"#b8d9d0",sun:"#f7d68a",mountain:"#668f7b",hill:"#315f4d",water:"#7db8b0",cabin:"#8a5a3b"},
+    {sky:"#c7dce8",sun:"#f5d89b",mountain:"#7899a5",hill:"#426f68",water:"#8ebfc3",cabin:"#9a6848"},
+    {sky:"#d4e4d0",sun:"#f4d18b",mountain:"#77977a",hill:"#3d684d",water:"#91b9a0",cabin:"#80543b"},
+    {sky:"#c4d8dc",sun:"#f4d9a1",mountain:"#6c8990",hill:"#355c52",water:"#7eaeb1",cabin:"#a36c49"}
+  ];
+  function art(s,i){
+    const trees = Array.from({length:9},(_,n)=>{
+      const x=45+n*105, h=65+(n%3)*18, y=390-h;
+      return '<path d="M'+x+' 430 L'+(x+35)+' '+y+' L'+(x+70)+' 430Z" fill="'+(n%2?'#244d40':'#356b51')+'"/><rect x="'+(x+32)+'" y="420" width="7" height="30" fill="#76543c"/>';
+    }).join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560"><defs><linearGradient id="g'+i+'" x2="0" y2="1"><stop stop-color="'+s.sky+'"/><stop offset="1" stop-color="#f2e8d1"/></linearGradient><linearGradient id="w'+i+'" x2="0" y2="1"><stop stop-color="'+s.water+'"/><stop offset="1" stop-color="#315f5a"/></linearGradient></defs><rect width="1000" height="560" fill="url(#g'+i+')"/><circle cx="790" cy="115" r="55" fill="'+s.sun+'" opacity=".95"/><path d="M0 340 L210 120 390 330 580 105 820 340 1000 180 1000 560 0 560Z" fill="'+s.mountain+'"/><path d="M0 390 Q220 300 420 390 T1000 365 V560 H0Z" fill="'+s.hill+'"/><path d="M0 440 Q250 395 500 450 T1000 430 V560 H0Z" fill="url(#w'+i+')" opacity=".85"/>'+trees+'<g transform="translate(560 275)"><path d="M-35 90 L105 -10 245 90Z" fill="#573d30"/><rect x="0" y="85" width="210" height="130" rx="5" fill="'+s.cabin+'"/><path d="M-20 92 L105 0 230 92Z" fill="#49392f"/><rect x="35" y="125" width="48" height="55" fill="#f3d99a"/><rect x="135" y="125" width="48" height="55" fill="#f3d99a"/><rect x="93" y="145" width="42" height="70" fill="#49392f"/></g><path d="M0 500 Q250 470 500 505 T1000 490" stroke="#d9c79e" stroke-width="5" fill="none" opacity=".7"/></svg>';
+  }
+  const urls=scenes.map((s,i)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art(s,i)));
+  const hero=document.querySelector('.hero-cabin'); if(hero){hero.src=urls[0];hero.removeAttribute('onerror');}
+  document.querySelectorAll('.destination').forEach((el,i)=>{el.style.backgroundImage='url("'+urls[(i+1)%urls.length]+'")';});
+  document.querySelectorAll('.card-photo').forEach((el,i)=>{el.style.backgroundImage='url("'+urls[(i+2)%urls.length]+'")';});
+})();
+</script>
+
 </body>
 </html>
