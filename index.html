@@ -124,6 +124,14 @@ footer a{display:block;margin:7px 0}
 @media(max-width:760px){.filters-panel{grid-template-columns:repeat(2,minmax(0,1fr));padding:17px;gap:0 16px}}
 @media(max-width:480px){.filters-panel{grid-template-columns:1fr}.filters-note{grid-column:auto}}
 
+
+.filters-dropdown{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 8px 24px #153b2d08}
+.filters-dropdown summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:17px 22px;cursor:pointer;color:var(--green);font-weight:700}
+.filters-dropdown summary::-webkit-details-marker{display:none}
+.filters-chevron{font-size:21px;transition:transform .2s ease;color:#b28a42}
+.filters-dropdown[open] .filters-chevron{transform:rotate(180deg)}
+.filters-dropdown .filters-panel{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+
 </style>
 </head>
 <body>
@@ -148,39 +156,42 @@ footer a{display:block;margin:7px 0}
 </div></section>
 <section class="section filters-section" id="filters">
   <div class="section-head">
-    <div><div class="kicker">اقامتگاه دلخواهت را پیدا کن</div><h2>فیلتر اقامتگاه‌ها</h2><p>ویژگی‌هایی را که برای اقامتت می‌خواهی انتخاب کن.</p></div>
+    <div><div class="kicker">اقامتگاه دلخواهت را پیدا کن</div><h2>فیلتر اقامتگاه‌ها</h2><p>برای دیدن گزینه‌ها روی عنوان فیلتر کلیک کن.</p></div>
   </div>
-  <div class="filters-panel">
-    <div class="filter-group"><h3>تعداد اتاق</h3><div class="filter-options">
-      <label><input type="checkbox" name="rooms" value="1"> ۱ اتاق</label>
-      <label><input type="checkbox" name="rooms" value="2"> ۲ اتاق</label>
-      <label><input type="checkbox" name="rooms" value="3"> ۳ اتاق</label>
-      <label><input type="checkbox" name="rooms" value="4+"> ۴ اتاق و بیشتر</label>
-    </div></div>
-    <div class="filter-group"><h3>استخر</h3><div class="filter-options">
-      <label><input type="checkbox" name="pool" value="yes"> استخردار</label>
-      <label><input type="checkbox" name="pool" value="no"> بدون استخر</label>
-    </div></div>
-    <div class="filter-group"><h3>نوع منطقه</h3><div class="filter-options">
-      <label><input type="checkbox" name="area" value="urban"> شهری</label>
-      <label><input type="checkbox" name="area" value="rural"> روستایی</label>
-    </div></div>
-    <div class="filter-group"><h3>نوع اقامتگاه</h3><div class="filter-options">
-      <label><input type="checkbox" name="type" value="cabin"> کلبه</label>
-      <label><input type="checkbox" name="type" value="suite"> سوئیت</label>
-    </div></div>
-    <div class="filter-group"><h3>موقعیت طبیعی</h3><div class="filter-options">
-      <label><input type="checkbox" name="nature" value="forest"> جنگلی</label>
-      <label><input type="checkbox" name="nature" value="mountain"> کوهستانی</label>
-      <label><input type="checkbox" name="nature" value="seaside"> کنار دریا</label>
-    </div></div>
-    <div class="filter-group"><h3>میزان دربست بودن</h3><div class="filter-options">
-      <label><input type="checkbox" name="privacy" value="private"> دربست</label>
-      <label><input type="checkbox" name="privacy" value="shared"> غیر دربست</label>
-      <label><input type="checkbox" name="privacy" value="semi"> نیمه‌دربست</label>
-    </div></div>
-    <div class="filters-note">فعلاً می‌توانی گزینه‌ها را انتخاب کنی؛ اتصال فیلترها به فهرست اقامتگاه‌ها را در مرحله بعد فعال می‌کنیم.</div>
-  </div>
+  <details class="filters-dropdown">
+    <summary><span>فیلترها</span><span class="filters-chevron" aria-hidden="true">⌄</span></summary>
+    <div class="filters-panel">
+      <div class="filter-group"><h3>تعداد اتاق</h3><div class="filter-options">
+        <label><input type="checkbox" name="rooms" value="1"> ۱ اتاق</label>
+        <label><input type="checkbox" name="rooms" value="2"> ۲ اتاق</label>
+        <label><input type="checkbox" name="rooms" value="3"> ۳ اتاق</label>
+        <label><input type="checkbox" name="rooms" value="4+"> ۴ اتاق و بیشتر</label>
+      </div></div>
+      <div class="filter-group"><h3>استخر</h3><div class="filter-options">
+        <label><input type="checkbox" name="pool" value="yes"> استخردار</label>
+        <label><input type="checkbox" name="pool" value="no"> بدون استخر</label>
+      </div></div>
+      <div class="filter-group"><h3>نوع منطقه</h3><div class="filter-options">
+        <label><input type="checkbox" name="area" value="urban"> شهری</label>
+        <label><input type="checkbox" name="area" value="rural"> روستایی</label>
+      </div></div>
+      <div class="filter-group"><h3>نوع اقامتگاه</h3><div class="filter-options">
+        <label><input type="checkbox" name="type" value="cabin"> کلبه</label>
+        <label><input type="checkbox" name="type" value="suite"> سوئیت</label>
+      </div></div>
+      <div class="filter-group"><h3>موقعیت طبیعی</h3><div class="filter-options">
+        <label><input type="checkbox" name="nature" value="forest"> جنگلی</label>
+        <label><input type="checkbox" name="nature" value="mountain"> کوهستانی</label>
+        <label><input type="checkbox" name="nature" value="seaside"> کنار دریا</label>
+      </div></div>
+      <div class="filter-group"><h3>میزان دربست بودن</h3><div class="filter-options">
+        <label><input type="checkbox" name="privacy" value="private"> دربست</label>
+        <label><input type="checkbox" name="privacy" value="shared"> غیر دربست</label>
+        <label><input type="checkbox" name="privacy" value="semi"> نیمه‌دربست</label>
+      </div></div>
+      <div class="filters-note">فعلاً گزینه‌ها را می‌توانی انتخاب کنی؛ اتصال فیلترها به فهرست اقامتگاه‌ها را در مرحله بعد فعال می‌کنیم.</div>
+    </div>
+  </details>
 </section>
 <section class="section" id="destinations"><div class="section-head"><div><div class="kicker">الهام سفر</div><h2>کجا دلت می‌خواهد بروی؟</h2><p>چند مقصد برای شروع یک حال خوب</p></div><a class="more" href="#stays">دیدن اقامتگاه‌ها ←</a></div>
 <div class="destinations">
