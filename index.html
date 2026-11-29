@@ -89,13 +89,30 @@ footer a{display:block;margin:7px 0}
 .close-btn{background:#edf0ec;color:#526159}
 @media(max-width:850px){.navlinks{display:none}.search{grid-template-columns:1fr 1fr;width:calc(100% - 40px);margin-top:-28px}.search .btn{min-height:48px}.field:nth-child(2){border-left:0}.destinations{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.featuregrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.topbar{justify-content:center}.navwrap{padding:12px 16px}.brand{font-size:21px}.brandmark{width:38px;height:38px}.navactions .btn{padding:8px 10px;font-size:11px}.hero{padding:0 12px;margin-top:14px}.hero-panel{min-height:390px;padding:30px 22px;border-radius:20px}.hero-cabin{width:52%;opacity:.78;mask-image:linear-gradient(to right,#000 48%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 48%,transparent 100%)}.hero-copy{max-width:70%;margin-right:0;margin-left:auto;text-align:right}.hero p{font-size:13px}.search{grid-template-columns:1fr 1fr;padding:12px;gap:5px;width:calc(100% - 26px)}.field{padding:5px 7px}.field input,.field select{font-size:11px}.search .btn{grid-column:1/-1}.section{margin:48px auto;padding:0 15px}.section h2{font-size:22px}.destinations{gap:10px}.destination{height:155px}.destination strong{font-size:16px}.cards{grid-template-columns:1fr}.card-photo{height:205px}.featuregrid{gap:10px;padding:0 15px}.features{padding:28px 0}.feature{padding:17px 10px}.host-inner{display:block;padding:27px 22px}.host-inner h2{font-size:20px}.host-inner .btn{margin-top:16px}.footer-inner{grid-template-columns:1fr 1fr}.footer-inner>div:first-child{grid-column:1/-1}}
+
+.memories-panel{background:#fff;border:1px solid #e9e6dc;border-radius:24px;padding:28px;display:grid;grid-template-columns:1fr 1.1fr;gap:24px;box-shadow:0 10px 30px #153b2d0b}
+.memory-intro{grid-column:1/-1;background:#edf2eb;border-radius:17px;padding:20px 22px}
+.memory-icon{width:42px;height:42px;border-radius:13px;background:#fff;color:#a77722;display:grid;place-items:center;font-size:22px;margin-bottom:8px}
+.memory-intro h3{font-size:18px;color:var(--green);margin-bottom:4px}
+.memory-intro p,.memory-empty p{font-size:13px;color:var(--muted)}
+.memory-form{display:flex;flex-direction:column;gap:8px}
+.memory-form label{font-size:13px;font-weight:700;color:var(--green)}
+.memory-form input,.memory-form textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;background:#fdfcf9;outline-color:var(--green);font:inherit;font-size:13px}
+.memory-form textarea{resize:vertical}
+.memory-form button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.memory-form small{font-size:11px;color:var(--muted)}
+.memory-empty{border:1px dashed #cbd8ce;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;min-height:220px}
+.memory-empty span{font-size:34px;color:#c69b4b;margin-bottom:8px}
+.memory-empty strong{color:var(--green);font-size:15px}
+@media(max-width:650px){.memories-panel{grid-template-columns:1fr;padding:17px}.memory-intro{grid-column:auto}}
+
 </style>
 </head>
 <body>
 <div class="topbar"><span>🌿 سفرهای به‌یادماندنی از همین‌جا شروع می‌شوند</span><span>پشتیبانی مسافران | همراه سفر شما</span></div>
 <header><div class="navwrap">
 <a class="brand" href="#"><span class="brandmark">⌂</span> مسافران</a>
-<nav class="navlinks"><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a><a href="#about">با ما آشنا شو</a></nav>
+<nav class="navlinks"><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a><a href="#about">با ما آشنا شو</a><a href="#memories">خاطرات شما</a></nav>
 <div class="navactions"><button class="btn btn-outline" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" onclick="openModal('host')">میزبان شوید</button></div>
 </div></header>
 <main>
@@ -134,6 +151,25 @@ footer a{display:block;margin:7px 0}
 </main>
 
 <section class="section" id="about"><div class="host-inner" style="display:block;background:linear-gradient(110deg,#153f35,#286b55)"><div class="kicker" style="color:#f2c66f">داستان مسافران</div><h2 style="color:#fff;margin:5px 0 8px">با ما آشنا شو</h2><p style="color:#e1eee6">چرا مسافران؟! چون ما مثل شما مسافر بودیم و هستیم . ما از سفر شرع کردیم و به میزبانی رسیدیم . دوست داریم از تجربیات سفر خودمون بگیم و از تجربیات سفرهای شما بشنویم و بخونیم . چه سفرهاتون به میزبانی ما بوده باشه چه نبوده باشه . چه سفرهای شهری و اقامتی ، چه سفرهای جاده ای و کمپ گونه . ما عاشق سفر هستیم و تصمیم داریم عاشقان سفر رو دور هم جمع کنیم . به همین منظور قسمتی با عنوان &quot;خاطرات شما&quot; در سایت در نطر گرفتیم که خوشحال میشیم خاطرات و تجربیاتتون رو در اون قسمت با ما و دیگر مسافران به اشتراک بگذارید.</p></div></section>
+
+<section class="section" id="memories">
+  <div class="section-head">
+    <div><div class="kicker">قصه‌های سفر</div><h2>خاطرات شما</h2><p>از سفرهایت بگو؛ شاید خاطره تو الهام‌بخش سفر بعدی یک نفر باشد.</p></div>
+  </div>
+  <div class="memories-panel">
+    <div class="memory-intro"><div class="memory-icon">✎</div><h3>خاطره‌ات را با ما و دیگر مسافران به اشتراک بگذار</h3><p>از سفرهای شهری و اقامتی تا جاده‌گردی و کمپ؛ مشتاق خواندن تجربه‌های شما هستیم.</p></div>
+    <div class="memory-form">
+      <label for="memoryName">نام شما</label>
+      <input id="memoryName" type="text" placeholder="نام یا نام مستعار">
+      <label for="memoryText">خاطره سفر شما</label>
+      <textarea id="memoryText" rows="5" placeholder="از تجربه سفرت بنویس..."></textarea>
+      <button class="btn btn-primary" type="button" disabled>ارسال خاطره</button>
+      <small>امکان ثبت و نمایش عمومی خاطرات پس از راه‌اندازی پایگاه داده فعال می‌شود.</small>
+    </div>
+    <div class="memory-empty"><span>✧</span><strong>منتظر اولین خاطره شما هستیم</strong><p>به‌زودی خاطرات ثبت‌شده مسافران در همین قسمت نمایش داده می‌شوند.</p></div>
+  </div>
+</section>
+
 <footer><div class="footer-inner"><div><h3>⌂ مسافران | Mosaferan</h3><p>همراه تو برای پیدا کردن اقامتگاه و ساختن خاطره‌های تازه. سفر خوب از انتخاب خوب شروع می‌شود.</p></div><div><h3>دسترسی سریع</h3><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a></div><div><h3>همراهی با ما</h3><a href="#" onclick="openModal('host');return false">ثبت‌نام میزبان</a><a href="#" onclick="openModal('guest');return false">ورود مهمان</a></div></div><div class="copyright">© ۲۰۲۶ مسافران | Mosaferan</div></footer>
 <div class="calendar-pop" id="calendarPop" dir="rtl" aria-label="تقویم شمسی">
 <div class="calendar-head"><button type="button" onclick="changeMonth(-1)" aria-label="ماه قبل">‹</button><strong id="calendarTitle"></strong><button type="button" onclick="changeMonth(1)" aria-label="ماه بعد">›</button></div>
