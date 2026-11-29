@@ -25,7 +25,7 @@ header{background:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 22px #1
 .btn-outline{background:#fff;color:var(--green);border:1px solid #d9e2dc}
 .btn-primary{background:var(--green);color:white;box-shadow:0 7px 18px #174b3f25}
 .hero{max-width:1180px;margin:28px auto 0;padding:0 24px}
-.hero-panel{min-height:440px;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(90deg,#102e27dd 0%,#102e27a8 48%,#102e2730 100%),url('https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1800&q=85') center/cover;display:flex;align-items:center;padding:55px 7%;color:#fff}
+.hero-panel{min-height:440px;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(90deg,#102e27 0%,#153f35 58%,#174b3f 100%);display:flex;align-items:center;padding:55px 7%;color:#fff}.hero-cabin{position:absolute;left:0;top:0;width:49%;height:100%;object-fit:cover;object-position:center;mask-image:linear-gradient(to right,#000 72%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 72%,transparent 100%)}.hero-copy{position:relative;z-index:1;margin-right:auto;max-width:52%;text-shadow:0 2px 12px #071d18aa}
 .hero-copy{max-width:590px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;color:#f5d58f;background:#ffffff1c;border:1px solid #ffffff40;border-radius:30px;padding:6px 14px;font-size:13px;margin-bottom:18px}
 .hero h1{font-size:clamp(32px,5vw,54px);line-height:1.45;font-weight:900;margin-bottom:12px}
@@ -88,7 +88,7 @@ footer a{display:block;margin:7px 0}
 .modal-content .btn{width:100%;margin-top:9px}
 .close-btn{background:#edf0ec;color:#526159}
 @media(max-width:850px){.navlinks{display:none}.search{grid-template-columns:1fr 1fr;width:calc(100% - 40px);margin-top:-28px}.search .btn{min-height:48px}.field:nth-child(2){border-left:0}.destinations{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.featuregrid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.topbar{justify-content:center}.navwrap{padding:12px 16px}.brand{font-size:21px}.brandmark{width:38px;height:38px}.navactions .btn{padding:8px 10px;font-size:11px}.hero{padding:0 12px;margin-top:14px}.hero-panel{min-height:390px;padding:30px 22px;border-radius:20px;background-position:58% center}.hero p{font-size:13px}.search{grid-template-columns:1fr 1fr;padding:12px;gap:5px;width:calc(100% - 26px)}.field{padding:5px 7px}.field input,.field select{font-size:11px}.search .btn{grid-column:1/-1}.section{margin:48px auto;padding:0 15px}.section h2{font-size:22px}.destinations{gap:10px}.destination{height:155px}.destination strong{font-size:16px}.cards{grid-template-columns:1fr}.card-photo{height:205px}.featuregrid{gap:10px;padding:0 15px}.features{padding:28px 0}.feature{padding:17px 10px}.host-inner{display:block;padding:27px 22px}.host-inner h2{font-size:20px}.host-inner .btn{margin-top:16px}.footer-inner{grid-template-columns:1fr 1fr}.footer-inner>div:first-child{grid-column:1/-1}}
+@media(max-width:560px){.topbar{justify-content:center}.navwrap{padding:12px 16px}.brand{font-size:21px}.brandmark{width:38px;height:38px}.navactions .btn{padding:8px 10px;font-size:11px}.hero{padding:0 12px;margin-top:14px}.hero-panel{min-height:390px;padding:30px 22px;border-radius:20px}.hero-cabin{width:52%;opacity:.78;mask-image:linear-gradient(to right,#000 48%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 48%,transparent 100%)}.hero-copy{max-width:70%;margin-right:auto}.hero p{font-size:13px}.search{grid-template-columns:1fr 1fr;padding:12px;gap:5px;width:calc(100% - 26px)}.field{padding:5px 7px}.field input,.field select{font-size:11px}.search .btn{grid-column:1/-1}.section{margin:48px auto;padding:0 15px}.section h2{font-size:22px}.destinations{gap:10px}.destination{height:155px}.destination strong{font-size:16px}.cards{grid-template-columns:1fr}.card-photo{height:205px}.featuregrid{gap:10px;padding:0 15px}.features{padding:28px 0}.feature{padding:17px 10px}.host-inner{display:block;padding:27px 22px}.host-inner h2{font-size:20px}.host-inner .btn{margin-top:16px}.footer-inner{grid-template-columns:1fr 1fr}.footer-inner>div:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -99,7 +99,7 @@ footer a{display:block;margin:7px 0}
 <div class="navactions"><button class="btn btn-outline" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" onclick="openModal('host')">میزبان شوید</button></div>
 </div></header>
 <main>
-<section class="hero"><div class="hero-panel"><div class="hero-copy">
+<section class="hero"><div class="hero-panel"><img class="hero-cabin" src="https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1200&q=90" alt="کلبه‌ای در میان کوهستان و طبیعت"><div class="hero-copy">
 <div class="eyebrow">✦ سفر بعدی‌ات منتظر توست</div>
 <h1>جایی برای ماندن،<br><span>خاطره‌ای برای ساختن</span></h1>
 <p>از کلبه‌ای دنج در دل طبیعت تا ویلایی برای دورهمی؛ اقامت دلخواهت را در مسافران پیدا کن.</p>
