@@ -152,7 +152,7 @@ footer a{display:block;margin:7px 0}
 <div class="navactions"><button class="btn btn-outline" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" onclick="openModal('host')">میزبان شوید</button></div>
 </div></header>
 <main>
-<section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.jpg?v=1" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود"><div class="hero-copy">
+<section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود"><div class="hero-copy">
 <div class="eyebrow">✦ سفر بعدی‌ات منتظر توست</div>
 <h1>سفر برای زندگی ست،<br><span class="dreamy-title"><span class="dream-star dream-star-one" aria-hidden="true">✦</span>خاطره برای ساختن<span class="dream-star dream-star-two" aria-hidden="true">✧</span></span></h1>
 <p>از کلبه‌ای دنج در دل طبیعت تا ویلایی برای دورهمی؛ اقامت دلخواهت را در مسافران پیدا کن.</p>
@@ -281,7 +281,7 @@ document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='
 (function(){
   const images=['/images/forest.svg','/images/lake.svg','/images/cabin.svg','/images/villa.svg'];
   const hero=document.querySelector('.hero-cabin');
-  if(hero){hero.src='/images/hero-cabin.jpg?v=1';hero.removeAttribute('onerror');}
+  if(hero){hero.src='/images/hero-cabin.webp?v=2';hero.removeAttribute('onerror');}
   document.querySelectorAll('.destination').forEach((el,i)=>{el.style.backgroundImage='url("'+images[(i+1)%images.length]+'")';});
   document.querySelectorAll('.card-photo').forEach((el,i)=>{el.style.backgroundImage='url("'+images[(i+2)%images.length]+'")';});
 })();
