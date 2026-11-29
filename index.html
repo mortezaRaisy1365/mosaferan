@@ -132,6 +132,16 @@ footer a{display:block;margin:7px 0}
 .filters-dropdown[open] .filters-chevron{transform:rotate(180deg)}
 .filters-dropdown .filters-panel{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 
+
+.memories-dropdown{border:1px solid var(--line);border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 8px 24px #153b2d08}
+.memories-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 24px;cursor:pointer}
+.memories-summary::-webkit-details-marker{display:none}
+.memories-summary strong{display:block;color:var(--green);font-size:22px;margin:3px 0}
+.memories-summary small{display:block;color:var(--muted);font-size:12px}
+.memories-chevron{font-size:23px;color:#b28a42;transition:transform .2s ease}
+.memories-dropdown[open] .memories-chevron{transform:rotate(180deg)}
+.memories-dropdown .memories-panel{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+
 </style>
 </head>
 <body>
@@ -218,9 +228,11 @@ footer a{display:block;margin:7px 0}
 <section class="section" id="about"><div class="host-inner" style="display:block;background:linear-gradient(110deg,#153f35,#286b55)"><div class="kicker" style="color:#f2c66f">داستان مسافران</div><h2 style="color:#fff;margin:5px 0 8px">با ما آشنا شو</h2><p style="color:#e1eee6">چرا مسافران؟! چون ما مثل شما مسافر بودیم و هستیم . ما از سفر شرع کردیم و به میزبانی رسیدیم . دوست داریم از تجربیات سفر خودمون بگیم و از تجربیات سفرهای شما بشنویم و بخونیم . چه سفرهاتون به میزبانی ما بوده باشه چه نبوده باشه . چه سفرهای شهری و اقامتی ، چه سفرهای جاده ای و کمپ گونه . ما عاشق سفر هستیم و تصمیم داریم عاشقان سفر رو دور هم جمع کنیم . به همین منظور قسمتی با عنوان &quot;خاطرات شما&quot; در سایت در نطر گرفتیم که خوشحال میشیم خاطرات و تجربیاتتون رو در اون قسمت با ما و دیگر مسافران به اشتراک بگذارید.</p></div></section>
 
 <section class="section" id="memories">
-  <div class="section-head">
-    <div><div class="kicker">قصه‌های سفر</div><h2>خاطرات شما</h2><p>از سفرهایت بگو؛ شاید خاطره تو الهام‌بخش سفر بعدی یک نفر باشد.</p></div>
-  </div>
+  <details class="memories-dropdown">
+    <summary class="memories-summary">
+      <span><span class="kicker">قصه‌های سفر</span><strong>خاطرات شما</strong><small>برای نوشتن و خواندن خاطرات سفر کلیک کنید.</small></span>
+      <span class="memories-chevron" aria-hidden="true">⌄</span>
+    </summary>
   <div class="memories-panel">
     <div class="memory-intro"><div class="memory-icon">✎</div><h3>خاطره‌ات را با ما و دیگر مسافران به اشتراک بگذار</h3><p>از سفرهای شهری و اقامتی تا جاده‌گردی و کمپ؛ مشتاق خواندن تجربه‌های شما هستیم.</p></div>
     <div class="memory-form">
@@ -233,6 +245,7 @@ footer a{display:block;margin:7px 0}
     </div>
     <div class="memory-empty"><span>✧</span><strong>منتظر اولین خاطره شما هستیم</strong><p>به‌زودی خاطرات ثبت‌شده مسافران در همین قسمت نمایش داده می‌شوند.</p></div>
   </div>
+  </details>
 </section>
 
 <footer><div class="footer-inner"><div><h3>⌂ مسافران | Mosaferan</h3><p>همراه تو برای پیدا کردن اقامتگاه و ساختن خاطره‌های تازه. سفر خوب از انتخاب خوب شروع می‌شود.</p></div><div><h3>دسترسی سریع</h3><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a></div><div><h3>همراهی با ما</h3><a href="#" onclick="openModal('host');return false">ثبت‌نام میزبان</a><a href="#" onclick="openModal('guest');return false">ورود مهمان</a></div></div><div class="copyright">© ۲۰۲۶ مسافران | Mosaferan</div></footer>
