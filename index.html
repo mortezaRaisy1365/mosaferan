@@ -283,7 +283,7 @@ document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='
   const hero=document.querySelector('.hero-cabin');
   if(hero){hero.src='/images/hero-cabin.webp?v=2';hero.removeAttribute('onerror');}
   document.querySelectorAll('.destination').forEach((el,i)=>{if(i===1){el.style.backgroundImage='url("/images/lake-cabin.jpg?v=1")';}else if(i===2){el.style.backgroundImage='url("/images/cozy-cabin.jpg?v=1")';}else if(i===3){el.style.backgroundImage='url("/images/villa-special.webp?v=1")';}else{el.style.backgroundImage='url("'+images[(i+1)%images.length]+'")';}});
-  document.querySelectorAll('.card-photo').forEach((el,i)=>{el.style.backgroundImage='url("'+images[(i+2)%images.length]+'")';});
+  document.querySelectorAll('.card-photo').forEach((el,i)=>{if(i===1){el.style.backgroundImage='url("/images/forest-cabin.webp?v=1")';}else{el.style.backgroundImage='url("'+images[(i+2)%images.length]+'")';}});
 })();
 </script>
 
