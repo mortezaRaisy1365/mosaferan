@@ -1,0 +1,13 @@
+/.git/**
+/.github/**
+/.wrangler/**
+/src/**
+/app/**
+/node_modules/**
+/*.md
+/wrangler.jsonc
+/.assetsignore
+/.gitignore
+/build.gradle.kts
+/settings.gradle.kts
+/gradle.properties
