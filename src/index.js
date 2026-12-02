@@ -1,0 +1,309 @@
+const JSON_HEADERS = {
+  "content-type": "application/json; charset=utf-8",
+  "cache-control": "no-store, max-age=0",
+  "x-content-type-options": "nosniff"
+};
+
+const OTP_TTL_SECONDS = 300;
+const RESEND_WAIT_SECONDS = 60;
+const MAX_SENDS_PER_PHONE_PER_DAY = 5;
+const MAX_SENDS_PER_IP_PER_DAY = 20;
+const MAX_VERIFY_ATTEMPTS = 5;
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...JSON_HEADERS, ...extraHeaders }
+  });
+}
+
+function normaliseDigits(value) {
+  return String(value ?? "")
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+}
+
+function normaliseIranianPhone(value) {
+  let phone = normaliseDigits(value).replace(/\D/g, "");
+  if (phone.startsWith("0098")) phone = "0" + phone.slice(4);
+  else if (phone.startsWith("98")) phone = "0" + phone.slice(2);
+  else if (/^9\d{9}$/.test(phone)) phone = "0" + phone;
+  return /^09\d{9}$/.test(phone) ? phone : null;
+}
+
+function maskPhone(phone) {
+  return phone.slice(0, 4) + "*****" + phone.slice(-2);
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function hmacOtp(secret, phone, code) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode("mosaferan-otp-v1:" + phone + ":" + code)
+  );
+  return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
+}
+
+function newOtp() {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return String(values[0] % 1000000).padStart(6, "0");
+}
+
+function newSessionToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function readJson(request) {
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 4096) return null;
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+function missingConfiguration(env) {
+  return !env.OTP_KV || !env.KAVENEGAR_API_KEY || !env.KAVENEGAR_TEMPLATE || !env.OTP_HMAC_SECRET;
+}
+
+async function sendOtp(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
+  const body = await readJson(request);
+  if (!body) return json({ ok: false, message: "اطلاعات ارسالی معتبر نیست." }, 400);
+
+  const phone = normaliseIranianPhone(body.phone);
+  const role = body.type === "host" ? "host" : "guest";
+  const name = String(body.name || "").trim().slice(0, 80);
+
+  if (!phone) return json({ ok: false, message: "شماره موبایل معتبر نیست. شماره را با ۰۹ وارد کنید." }, 400);
+  if (role === "host" && !name) return json({ ok: false, message: "لطفاً نام و نام خانوادگی را وارد کنید." }, 400);
+  if (missingConfiguration(env)) {
+    return json({ ok: false, message: "تنظیمات پیامک هنوز در کلودفلر کامل نشده است." }, 503);
+  }
+
+  const kv = env.OTP_KV;
+  const now = Date.now();
+  const day = new Date(now).toISOString().slice(0, 10);
+  const cooldownKey = "otp:cooldown:" + phone;
+  const lockKey = "otp:lock:" + phone;
+  const phoneDayKey = "otp:phone-day:" + phone + ":" + day;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ipHash = await sha256Hex(ip);
+  const ipDayKey = "otp:ip-day:" + ipHash + ":" + day;
+
+  if (await kv.get(cooldownKey) || await kv.get(lockKey)) {
+    return json({ ok: false, message: "برای ارسال دوباره کد، کمی صبر کنید.", retryAfter: RESEND_WAIT_SECONDS }, 429);
+  }
+
+  const phoneCount = Number(await kv.get(phoneDayKey) || 0);
+  const ipCount = Number(await kv.get(ipDayKey) || 0);
+  if (phoneCount >= MAX_SENDS_PER_PHONE_PER_DAY) {
+    return json({ ok: false, message: "سقف ارسال کد برای این شماره امروز تکمیل شده است." }, 429);
+  }
+  if (ipCount >= MAX_SENDS_PER_IP_PER_DAY) {
+    return json({ ok: false, message: "تعداد درخواست‌ها زیاد است. بعداً دوباره تلاش کنید." }, 429);
+  }
+
+  await kv.put(lockKey, "1", { expirationTtl: RESEND_WAIT_SECONDS });
+
+  const code = newOtp();
+  const endpoint = new URL(
+    "https://api.kavenegar.com/v1/" +
+    encodeURIComponent(env.KAVENEGAR_API_KEY) +
+    "/verify/lookup.json"
+  );
+  endpoint.searchParams.set("receptor", phone);
+  endpoint.searchParams.set("token", code);
+  endpoint.searchParams.set("template", env.KAVENEGAR_TEMPLATE);
+  endpoint.searchParams.set("type", "sms");
+
+  try {
+    const providerResponse = await fetch(endpoint.toString(), { method: "GET" });
+    const providerData = await providerResponse.json().catch(() => null);
+    const providerStatus = Number(providerData?.return?.status);
+    if (!providerResponse.ok || !providerData || (Number.isFinite(providerStatus) && providerStatus !== 200)) {
+      await kv.delete(lockKey);
+      return json({ ok: false, message: "ارسال پیامک انجام نشد. تنظیمات پنل کاوه‌نگار را بررسی کنید." }, 502);
+    }
+
+    const record = {
+      hash: await hmacOtp(env.OTP_HMAC_SECRET, phone, code),
+      expiresAt: now + OTP_TTL_SECONDS * 1000,
+      attempts: 0,
+      role,
+      name,
+      createdAt: now
+    };
+    await kv.put("otp:code:" + phone, JSON.stringify(record), { expirationTtl: OTP_TTL_SECONDS });
+    await kv.put(cooldownKey, "1", { expirationTtl: RESEND_WAIT_SECONDS });
+    await kv.put(phoneDayKey, String(phoneCount + 1), { expirationTtl: 86400 });
+    await kv.put(ipDayKey, String(ipCount + 1), { expirationTtl: 86400 });
+    await kv.delete(lockKey);
+
+    return json({
+      ok: true,
+      message: "کد تأیید پیامک شد.",
+      phone: maskPhone(phone),
+      expiresIn: OTP_TTL_SECONDS,
+      resendAfter: RESEND_WAIT_SECONDS
+    });
+  } catch {
+    await kv.delete(lockKey);
+    return json({ ok: false, message: "ارتباط با سامانه پیامک برقرار نشد. دوباره تلاش کنید." }, 502);
+  }
+}
+
+async function verifyOtp(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
+  const body = await readJson(request);
+  if (!body) return json({ ok: false, message: "اطلاعات ارسالی معتبر نیست." }, 400);
+
+  const phone = normaliseIranianPhone(body.phone);
+  const code = normaliseDigits(body.code).replace(/\D/g, "");
+  if (!phone || !/^\d{6}$/.test(code)) {
+    return json({ ok: false, message: "شماره موبایل یا کد شش‌رقمی معتبر نیست." }, 400);
+  }
+  if (missingConfiguration(env)) {
+    return json({ ok: false, message: "تنظیمات پیامک هنوز در کلودفلر کامل نشده است." }, 503);
+  }
+
+  const kv = env.OTP_KV;
+  const otpKey = "otp:code:" + phone;
+  const raw = await kv.get(otpKey);
+  if (!raw) return json({ ok: false, message: "کد فعال پیدا نشد. دوباره کد درخواست کنید." }, 404);
+
+  let record;
+  try {
+    record = JSON.parse(raw);
+  } catch {
+    await kv.delete(otpKey);
+    return json({ ok: false, message: "کد معتبر نیست. دوباره درخواست کنید." }, 400);
+  }
+
+  const now = Date.now();
+  if (!record.expiresAt || record.expiresAt < now) {
+    await kv.delete(otpKey);
+    return json({ ok: false, message: "مهلت کد تمام شده است. کد تازه درخواست کنید." }, 410);
+  }
+  if ((record.attempts || 0) >= MAX_VERIFY_ATTEMPTS) {
+    await kv.delete(otpKey);
+    return json({ ok: false, message: "تعداد تلاش‌ها بیش از حد مجاز است. کد تازه درخواست کنید." }, 429);
+  }
+
+  const suppliedHash = await hmacOtp(env.OTP_HMAC_SECRET, phone, code);
+  if (!safeEqual(suppliedHash, record.hash)) {
+    record.attempts = (record.attempts || 0) + 1;
+    const remaining = Math.max(1, Math.ceil((record.expiresAt - now) / 1000));
+    if (record.attempts >= MAX_VERIFY_ATTEMPTS) await kv.delete(otpKey);
+    else await kv.put(otpKey, JSON.stringify(record), { expirationTtl: remaining });
+    return json({ ok: false, message: "کد واردشده صحیح نیست." }, 400);
+  }
+
+  await kv.delete(otpKey);
+  const sessionToken = newSessionToken();
+  const session = {
+    phone,
+    role: record.role === "host" ? "host" : "guest",
+    name: record.name || "",
+    createdAt: now
+  };
+  await kv.put("session:" + sessionToken, JSON.stringify(session), {
+    expirationTtl: SESSION_TTL_SECONDS
+  });
+
+  const cookie = "mosaferan_session=" + sessionToken +
+    "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_TTL_SECONDS;
+
+  return json({
+    ok: true,
+    message: "شماره موبایل تأیید شد.",
+    phone: maskPhone(phone),
+    role: session.role,
+    nextStep: "profile"
+  }, 200, { "set-cookie": cookie });
+}
+
+function readCookie(request, name) {
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const match = cookieHeader.match(new RegExp("(?:^|;\\s*)" + name + "=([a-f0-9]+)(?:;|$)"));
+  return match ? match[1] : null;
+}
+
+async function getSession(request, env) {
+  const token = readCookie(request, "mosaferan_session");
+  if (!token || !env.OTP_KV) return null;
+  const raw = await env.OTP_KV.get("session:" + token);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+async function handleApi(request, env) {
+  const url = new URL(request.url);
+  if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
+
+  if (url.pathname === "/api/otp/send") return sendOtp(request, env);
+  if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
+
+  if (url.pathname === "/api/auth/me" && request.method === "GET") {
+    const session = await getSession(request, env);
+    return session
+      ? json({ ok: true, authenticated: true, phone: maskPhone(session.phone), role: session.role, name: session.name })
+      : json({ ok: true, authenticated: false });
+  }
+
+  if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+    const token = readCookie(request, "mosaferan_session");
+    if (token && env.OTP_KV) await env.OTP_KV.delete("session:" + token);
+    return json({ ok: true }, 200, {
+      "set-cookie": "mosaferan_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+    });
+  }
+
+  return json({ ok: false, message: "مسیر API پیدا نشد." }, 404);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) return handleApi(request, env);
+    return env.ASSETS.fetch(request);
+  }
+};
