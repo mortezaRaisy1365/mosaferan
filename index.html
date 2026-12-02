@@ -31,7 +31,9 @@ header{background:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 22px #1
 .brandmark{width:43px;height:43px;border-radius:15px;background:linear-gradient(145deg,#276c58,#123d35);display:grid;place-items:center;color:#fff;font-size:23px;box-shadow:0 7px 18px #174b3f35}
 .navlinks{display:flex;align-items:center;gap:26px;color:#50635a;font-size:14px;font-weight:600}
 .navlinks a:hover{color:var(--gold)}
-.navactions{display:flex;gap:9px}
+.navactions{display:flex;align-items:center;gap:9px;flex-wrap:nowrap}
+.nav-auth-link{border:0;background:transparent;color:var(--green);font-weight:800;padding:8px 10px;cursor:pointer;white-space:nowrap}
+.nav-auth-link:hover{color:var(--gold)}
 .btn{border:0;border-radius:12px;padding:10px 17px;cursor:pointer;font-weight:700;transition:.2s}
 .btn:hover{transform:translateY(-2px)}
 .btn-outline{background:#fff;color:var(--green);border:1px solid #d9e2dc}
@@ -101,7 +103,7 @@ footer a{display:block;margin:7px 0}
 .modal-content .btn{width:100%;margin-top:9px}
 .close-btn{background:#edf0ec;color:#526159}
 @media(max-width:850px){.navlinks{display:none}.search{grid-template-columns:1fr 1fr;width:calc(100% - 40px);margin-top:-28px}.search .btn{min-height:48px}.field:nth-child(2){border-left:0}.destinations{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.featuregrid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.footer-inner{grid-template-columns:1fr 1fr;gap:22px}.footer-inner>div:first-child,.footer-contact{grid-column:1/-1}.topbar{justify-content:center}.navwrap{padding:12px 16px}.brand{font-size:21px}.brandmark{width:38px;height:38px}.navactions .btn{padding:8px 10px;font-size:11px}.hero{padding:0 12px;margin-top:14px}.hero-panel{min-height:390px;padding:30px 22px;border-radius:20px}.hero-cabin{width:52%;opacity:.78;mask-image:linear-gradient(to right,#000 48%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 48%,transparent 100%)}.hero-copy{max-width:70%;margin-right:0;margin-left:auto;text-align:right}.hero p{font-size:13px}.search{grid-template-columns:1fr 1fr;padding:12px;gap:5px;width:calc(100% - 26px)}.field{padding:5px 7px}.field input,.field select{font-size:11px}.search .btn{grid-column:1/-1}.section{margin:48px auto;padding:0 15px}.section h2{font-size:22px}.destinations{gap:10px}.destination{height:155px}.destination strong{font-size:16px}.cards{grid-template-columns:1fr}.card-photo{height:205px}.featuregrid{gap:10px;padding:0 15px}.features{padding:28px 0}.feature{padding:17px 10px}.host-inner{display:block;padding:27px 22px}.host-inner h2{font-size:20px}.host-inner .btn{margin-top:16px}.footer-inner{grid-template-columns:1fr 1fr}.footer-inner>div:first-child{grid-column:1/-1}}
+@media(max-width:560px){.footer-inner{grid-template-columns:1fr 1fr;gap:22px}.footer-inner>div:first-child,.footer-contact{grid-column:1/-1}.topbar{justify-content:center}.navwrap{padding:12px 16px}.brand{font-size:21px}.brandmark{width:38px;height:38px}.navactions .btn{padding:8px 10px;font-size:11px}.nav-auth-link{padding:8px 5px;font-size:11px}.hero{padding:0 12px;margin-top:14px}.hero-panel{min-height:390px;padding:30px 22px;border-radius:20px}.hero-cabin{width:52%;opacity:.78;mask-image:linear-gradient(to right,#000 48%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 48%,transparent 100%)}.hero-copy{max-width:70%;margin-right:0;margin-left:auto;text-align:right}.hero p{font-size:13px}.search{grid-template-columns:1fr 1fr;padding:12px;gap:5px;width:calc(100% - 26px)}.field{padding:5px 7px}.field input,.field select{font-size:11px}.search .btn{grid-column:1/-1}.section{margin:48px auto;padding:0 15px}.section h2{font-size:22px}.destinations{gap:10px}.destination{height:155px}.destination strong{font-size:16px}.cards{grid-template-columns:1fr}.card-photo{height:205px}.featuregrid{gap:10px;padding:0 15px}.features{padding:28px 0}.feature{padding:17px 10px}.host-inner{display:block;padding:27px 22px}.host-inner h2{font-size:20px}.host-inner .btn{margin-top:16px}.footer-inner{grid-template-columns:1fr 1fr}.footer-inner>div:first-child{grid-column:1/-1}}
 
 .memories-panel{background:#fff;border:1px solid #e9e6dc;border-radius:24px;padding:28px;display:grid;grid-template-columns:1fr 1.1fr;gap:24px;box-shadow:0 10px 30px #153b2d0b}
 .memory-intro{grid-column:1/-1;background:#edf2eb;border-radius:17px;padding:20px 22px}
@@ -162,7 +164,7 @@ footer a{display:block;margin:7px 0}
 <header><div class="navwrap">
 <a class="brand" href="#"><span class="brandmark">⌂</span> مسافران</a>
 <nav class="navlinks"><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a><a href="#about">با ما آشنا شو</a><a href="#memories">خاطرات شما</a><a href="#download">دانلود اپلیکیشن</a></nav>
-<div class="navactions"><button class="btn btn-outline" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" onclick="openModal('host')">میزبان شوید</button></div>
+<div class="navactions"><button class="nav-auth-link" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" onclick="openModal('host')">میزبان شوید</button></div>
 </div></header>
 <main>
 <section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود"><div class="hero-copy">
