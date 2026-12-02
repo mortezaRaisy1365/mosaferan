@@ -11,7 +11,7 @@
   },
   "kv_namespaces": [
     {
-      "binding": "OTP_KV",
+      "binding": "KV_BINDING",
       "id": "f92e6a4d21164009b7622b8da9cdcf65"
     }
   ]
