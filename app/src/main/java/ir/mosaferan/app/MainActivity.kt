@@ -2,8 +2,8 @@ package ir.mosaferan.app
 
 import android.app.Activity
 import android.os.Bundle
-import android.view.View
 import android.webkit.WebChromeClient
+import android.content.Intent
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -54,8 +54,21 @@ class MainActivity : Activity() {
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val url = request?.url ?: return false
-                    return url.scheme != "https" || url.host != "mosaferan365.ir"
+                    val uri = request?.url ?: return false
+                    val host = uri.host.orEmpty()
+                    val isMosaferanPage =
+                        uri.scheme == "https" &&
+                        (host == "mosaferan365.ir" || host == "www.mosaferan365.ir")
+
+                    if (isMosaferanPage) return false
+
+                    // Open phone, email, map, and other external links in their proper apps.
+                    return try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
                 }
             }
             loadUrl(homeUrl)
