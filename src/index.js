@@ -97,7 +97,7 @@ function sameOrigin(request) {
 }
 
 function missingConfiguration(env) {
-  return !env.OTP_KV || !env.KAVENEGAR_API_KEY || !env.KAVENEGAR_TEMPLATE || !env.OTP_HMAC_SECRET;
+  return !env.KV_BINDING || !env.KAVENEGAR_API_KEY || !env.KAVENEGAR_TEMPLATE || !env.OTP_HMAC_SECRET;
 }
 
 async function sendOtp(request, env) {
@@ -115,7 +115,7 @@ async function sendOtp(request, env) {
     return json({ ok: false, message: "تنظیمات پیامک هنوز در کلودفلر کامل نشده است." }, 503);
   }
 
-  const kv = env.OTP_KV;
+  const kv = env.KV_BINDING;
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
   const cooldownKey = "otp:cooldown:" + phone;
@@ -201,7 +201,7 @@ async function verifyOtp(request, env) {
     return json({ ok: false, message: "تنظیمات پیامک هنوز در کلودفلر کامل نشده است." }, 503);
   }
 
-  const kv = env.OTP_KV;
+  const kv = env.KV_BINDING;
   const otpKey = "otp:code:" + phone;
   const raw = await kv.get(otpKey);
   if (!raw) return json({ ok: false, message: "کد فعال پیدا نشد. دوباره کد درخواست کنید." }, 404);
@@ -265,8 +265,8 @@ function readCookie(request, name) {
 
 async function getSession(request, env) {
   const token = readCookie(request, "mosaferan_session");
-  if (!token || !env.OTP_KV) return null;
-  const raw = await env.OTP_KV.get("session:" + token);
+  if (!token || !env.KV_BINDING) return null;
+  const raw = await env.KV_BINDING.get("session:" + token);
   if (!raw) return null;
   try {
     return JSON.parse(raw);
@@ -291,7 +291,7 @@ async function handleApi(request, env) {
 
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
     const token = readCookie(request, "mosaferan_session");
-    if (token && env.OTP_KV) await env.OTP_KV.delete("session:" + token);
+    if (token && env.KV_BINDING) await env.KV_BINDING.delete("session:" + token);
     return json({ ok: true }, 200, {
       "set-cookie": "mosaferan_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
     });
