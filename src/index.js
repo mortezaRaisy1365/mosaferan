@@ -10,6 +10,10 @@ const MAX_SENDS_PER_PHONE_PER_DAY = 5;
 const MAX_SENDS_PER_IP_PER_DAY = 20;
 const MAX_VERIFY_ATTEMPTS = 5;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const SUPPORT_EMAIL = "info@mosaferan365.ir";
+const SUPPORT_SENDER = "Mosaferan <info@mosaferan365.ir>";
+const SUPPORT_COOLDOWN_SECONDS = 30;
+const MAX_SUPPORT_MESSAGES_PER_IP_PER_DAY = 5;
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -187,6 +191,112 @@ async function sendOtp(request, env) {
   }
 }
 
+
+async function sendSupportEmail(request, env) {
+  if (request.method !== "POST") {
+    return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
+  }
+
+  const body = await readJson(request);
+  if (!body) {
+    return json({ ok: false, message: "اطلاعات ارسالی معتبر نیست." }, 400);
+  }
+
+  // Honeypot: silently accept automated form submissions without sending mail.
+  if (String(body.website || "").trim()) {
+    return json({ ok: true, message: "پیام شما دریافت شد." });
+  }
+
+  const name = String(body.name || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const subject = String(body.subject || "").replace(/[\\r\\n]+/g, " ").trim();
+  const message = String(body.message || "").trim();
+
+  if (!name || name.length > 80) {
+    return json({ ok: false, message: "نام را وارد کنید (حداکثر ۸۰ نویسه)." }, 400);
+  }
+  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)) {
+    return json({ ok: false, message: "آدرس ایمیل معتبر نیست." }, 400);
+  }
+  if (!subject || subject.length > 120) {
+    return json({ ok: false, message: "موضوع پیام را وارد کنید (حداکثر ۱۲۰ نویسه)." }, 400);
+  }
+  if (!message || message.length > 3000) {
+    return json({ ok: false, message: "متن پیام باید بین ۱ تا ۳۰۰۰ نویسه باشد." }, 400);
+  }
+  if (!env.RESEND_API_KEY) {
+    return json({ ok: false, message: "سرویس ایمیل هنوز در تنظیمات سایت فعال نشده است." }, 503);
+  }
+  if (!env.KV_BINDING) {
+    return json({ ok: false, message: "سرویس موقتاً در دسترس نیست. بعداً دوباره تلاش کنید." }, 503);
+  }
+
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ipHash = await sha256Hex(ip);
+  const day = new Date().toISOString().slice(0, 10);
+  const countKey = "support:count:" + ipHash + ":" + day;
+  const cooldownKey = "support:cooldown:" + ipHash;
+
+  if (await env.KV_BINDING.get(cooldownKey)) {
+    return json({ ok: false, message: "برای ارسال پیام بعدی کمی صبر کنید." }, 429);
+  }
+
+  const sentCount = Number(await env.KV_BINDING.get(countKey) || 0);
+  if (sentCount >= MAX_SUPPORT_MESSAGES_PER_IP_PER_DAY) {
+    return json({ ok: false, message: "سقف ارسال پیام امروز تکمیل شده است." }, 429);
+  }
+
+  await env.KV_BINDING.put(cooldownKey, "1", {
+    expirationTtl: SUPPORT_COOLDOWN_SECONDS
+  });
+
+  const textBody = [
+    "پیام جدید از فرم پشتیبانی وب‌سایت مسافران",
+    "",
+    "نام: " + name,
+    "ایمیل: " + email,
+    "موضوع: " + subject,
+    "",
+    "متن پیام:",
+    message
+  ].join("\\n");
+
+  try {
+    const providerResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.RESEND_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: SUPPORT_SENDER,
+        to: [SUPPORT_EMAIL],
+        reply_to: email,
+        subject: "پیام پشتیبانی مسافران: " + subject,
+        text: textBody
+      })
+    });
+
+    const providerData = await providerResponse.json().catch(() => null);
+    if (!providerResponse.ok || !providerData || !providerData.id) {
+      await env.KV_BINDING.delete(cooldownKey);
+      return json({ ok: false, message: "ارسال ایمیل انجام نشد. کمی بعد دوباره تلاش کنید." }, 502);
+    }
+
+    await env.KV_BINDING.put(countKey, String(sentCount + 1), {
+      expirationTtl: 86400
+    });
+
+    return json({
+      ok: true,
+      message: "پیام شما با موفقیت برای پشتیبانی مسافران ارسال شد."
+    });
+  } catch {
+    await env.KV_BINDING.delete(cooldownKey);
+    return json({ ok: false, message: "ارتباط با سرویس ایمیل برقرار نشد. دوباره تلاش کنید." }, 502);
+  }
+}
+
 async function verifyOtp(request, env) {
   if (request.method !== "POST") return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
   const body = await readJson(request);
@@ -280,6 +390,7 @@ async function handleApi(request, env) {
   if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
 
   if (url.pathname === "/api/otp/send") return sendOtp(request, env);
+  if (url.pathname === "/api/contact") return sendSupportEmail(request, env);
   if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
 
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
