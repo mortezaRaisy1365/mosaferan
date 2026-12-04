@@ -209,13 +209,13 @@ async function sendSupportEmail(request, env) {
 
   const name = String(body.name || "").trim();
   const email = String(body.email || "").trim().toLowerCase();
-  const subject = String(body.subject || "").replace(/[\\r\\n]+/g, " ").trim();
+  const subject = String(body.subject || "").replace(/[\r\n]+/g, " ").trim();
   const message = String(body.message || "").trim();
 
   if (!name || name.length > 80) {
     return json({ ok: false, message: "نام را وارد کنید (حداکثر ۸۰ نویسه)." }, 400);
   }
-  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)) {
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return json({ ok: false, message: "آدرس ایمیل معتبر نیست." }, 400);
   }
   if (!subject || subject.length > 120) {
@@ -259,7 +259,7 @@ async function sendSupportEmail(request, env) {
     "",
     "متن پیام:",
     message
-  ].join("\\n");
+  ].join("\n");
 
   try {
     const providerResponse = await fetch("https://api.resend.com/emails", {
