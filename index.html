@@ -95,6 +95,20 @@ footer h3{font-size:18px;margin-bottom:10px}
 footer p,footer a{font-size:12px;color:#c4d4ca}
 footer a{display:block;margin:7px 0}
 .copyright{max-width:1132px;margin:25px auto 0;padding-top:15px;border-top:1px solid #ffffff25;text-align:center;font-size:11px;color:#a9c0b3}
+
+.support-form{display:flex;flex-direction:column;gap:6px;margin:14px 0 20px}
+.support-form label{font-size:11px;font-weight:700;color:#e9f0e9;margin-top:3px}
+.support-form input,.support-form textarea{width:100%;min-width:0;border:1px solid #ffffff35;border-radius:9px;padding:9px 10px;background:#ffffff0d;color:#fff;outline-color:#f0c66f;font:inherit;font-size:12px}
+.support-form input[dir="ltr"]{text-align:left}
+.support-form textarea{resize:vertical;min-height:90px}
+.support-form input::placeholder,.support-form textarea::placeholder{color:#c4d4ca}
+.support-form .btn{background:#f0c66f;color:#263c30;align-self:flex-start;margin-top:6px}
+.support-form .btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.support-status{font-size:12px;color:#f0c66f;margin:3px 0}
+.support-status.error{color:#ffb4a9}
+.support-status.success{color:#a7e2bc}
+.support-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+
 .calendar-pop{display:none;position:absolute;z-index:40;background:#fff;width:290px;padding:13px;border:1px solid var(--line);border-radius:17px;box-shadow:0 16px 45px #173d3025;color:var(--ink)}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calendar-head strong{font-size:14px;color:var(--green)}.calendar-head button{width:31px;height:31px;border:0;border-radius:9px;background:#edf3ee;color:var(--green);font-size:21px;cursor:pointer}.calendar-week,.calendar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.calendar-week span{font-size:11px;color:var(--muted);padding:5px 0}.calendar-day{height:32px;border:0;border-radius:9px;background:#f8f8f4;color:var(--ink);cursor:pointer;font-size:12px}.calendar-day:hover,.calendar-day.selected{background:var(--green);color:#fff}.calendar-day.today{outline:1px solid var(--gold)}.calendar-empty{height:32px}
 .modal{display:none;position:fixed;inset:0;background:#10251f99;z-index:50;align-items:center;justify-content:center;padding:20px}
 .modal-content{background:#fff;padding:26px;border-radius:20px;width:100%;max-width:390px;box-shadow:0 20px 60px #0003}
@@ -362,7 +376,7 @@ footer a{display:block;margin:7px 0}
 
     <h3>۱۵. پشتیبانی و ارتباط با مسافران</h3>
     <p>برای پرسش، گزارش خطا، ثبت شکایت یا اعلام تخلف می‌توانید از طریق ایمیل زیر با مدیریت مسافران مکاتبه کنید:</p>
-    <p><a class="terms-contact" href="mailto:mortezaraesi1365@gmail.com">mortezaraesi1365@gmail.com</a></p>
+    <p><a class="terms-contact" href="mailto:info@mosaferan365.ir">info@mosaferan365.ir</a></p>
     <p>در پیام خود، موضوع را به‌صورت روشن توضیح دهید و در صورت امکان اطلاعات لازم برای بررسی را بدون ارسال رمز عبور یا کد یک‌بارمصرف درج کنید.</p>
 
     <h3>۱۶. اصلاح مقررات و قانون حاکم</h3>
@@ -370,7 +384,29 @@ footer a{display:block;margin:7px 0}
   </div>
 </section>
 
-<footer><div class="footer-inner"><div><h3>⌂ مسافران | Mosaferan</h3><p>همراه تو برای پیدا کردن اقامتگاه و ساختن خاطره‌های تازه. سفر خوب از انتخاب خوب شروع می‌شود.</p></div><div><h3>دسترسی سریع</h3><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a><a href="#rules">قوانین و مقررات</a></div><div><h3>همراهی با ما</h3><a href="#" onclick="openModal('host');return false">ثبت‌نام میزبان</a><a href="#" onclick="openModal('guest');return false">ورود مهمان</a></div><div class="footer-contact" id="contact"><button class="footer-admin-toggle" type="button" aria-expanded="false" aria-controls="footerAdminDetails" onclick="toggleFooterAdmin()">مدیریت و طراحان سایت <span aria-hidden="true">⌄</span></button><div class="footer-admin-details" id="footerAdminDetails" hidden><p><strong>مدیریت و طراحان سایت:</strong> خانم فیروزبخت و آقای رئیسی</p><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=mortezaraesi1365%40gmail.com&amp;su=%D9%BE%DB%8C%D8%A7%D9%85%20%D8%A8%D8%A7%D8%B2%D8%AF%DB%8C%D8%AF%DA%A9%D9%86%D9%86%D8%AF%D9%87%20%D8%B3%D8%A7%DB%8C%D8%AA%20%D9%85%D8%B3%D8%A7%D9%81%D8%B1%D8%A7%D9%86" target="_blank" rel="noopener noreferrer" dir="ltr">mortezaraesi1365@gmail.com</a></div></div></div><div class="copyright">© ۲۰۲۶ مسافران | Mosaferan</div></footer>
+<footer><div class="footer-inner"><div><h3>⌂ مسافران | Mosaferan</h3><p>همراه تو برای پیدا کردن اقامتگاه و ساختن خاطره‌های تازه. سفر خوب از انتخاب خوب شروع می‌شود.</p></div><div><h3>دسترسی سریع</h3><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a><a href="#rules">قوانین و مقررات</a></div><div><h3>همراهی با ما</h3><a href="#" onclick="openModal('host');return false">ثبت‌نام میزبان</a><a href="#" onclick="openModal('guest');return false">ورود مهمان</a></div><div class="footer-contact" id="contact">
+<h3>پشتیبانی مسافران</h3>
+<p>برای پرسش، گزارش خطا، شکایت یا پیشنهاد، پیام خود را برای ما بفرستید.</p>
+<a href="mailto:info@mosaferan365.ir" dir="ltr">info@mosaferan365.ir</a>
+<form id="supportForm" class="support-form" onsubmit="submitSupportMessage(event)">
+  <label for="supportName">نام و نام خانوادگی</label>
+  <input id="supportName" name="name" type="text" maxlength="80" autocomplete="name" required>
+  <label for="supportEmail">ایمیل شما</label>
+  <input id="supportEmail" name="email" type="email" maxlength="254" autocomplete="email" dir="ltr" required>
+  <label for="supportSubject">موضوع</label>
+  <input id="supportSubject" name="subject" type="text" maxlength="120" required>
+  <label for="supportMessage">متن پیام</label>
+  <textarea id="supportMessage" name="message" rows="4" maxlength="3000" required></textarea>
+  <div class="support-honeypot" aria-hidden="true">
+    <label for="supportWebsite">وب‌سایت</label>
+    <input id="supportWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+  </div>
+  <p id="supportStatus" class="support-status" role="status" aria-live="polite" hidden></p>
+  <button class="btn btn-primary" id="supportSubmitBtn" type="submit">ارسال پیام</button>
+</form>
+<button class="footer-admin-toggle" type="button" aria-expanded="false" aria-controls="footerAdminDetails" onclick="toggleFooterAdmin()">مدیریت و طراحان سایت <span aria-hidden="true">⌄</span></button>
+<div class="footer-admin-details" id="footerAdminDetails" hidden><p><strong>مدیریت و طراحان سایت:</strong> خانم فیروزبخت و آقای رئیسی</p></div>
+</div></div><div class="copyright">© ۲۰۲۶ مسافران | Mosaferan</div></footer>
 <div class="calendar-pop" id="calendarPop" dir="rtl" aria-label="تقویم شمسی">
 <div class="calendar-head"><button type="button" onclick="changeMonth(-1)" aria-label="ماه قبل">‹</button><strong id="calendarTitle"></strong><button type="button" onclick="changeMonth(1)" aria-label="ماه بعد">›</button></div>
 <div class="calendar-week"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
@@ -420,6 +456,38 @@ function register(){sendOtp()}
 function resendOtp(){sendOtpFromOtpStep()}
 async function sendOtpFromOtpStep(){const phone=document.getElementById('phone').value.trim(),name=document.getElementById('name').value.trim();const button=document.getElementById('resendOtpBtn');button.disabled=true;button.textContent='در حال ارسال...';setAuthStatus('otpStatus','در حال درخواست کد جدید...');try{const response=await fetch('/api/otp/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,type:userType,name})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||'ارسال مجدد انجام نشد.');document.getElementById('otpCode').value='';document.getElementById('otpInfo').textContent='کد جدید به شماره '+(data.phone||phone)+' ارسال شد. کد تا پنج دقیقه اعتبار دارد.';setAuthStatus('otpStatus','کد جدید ارسال شد.','success')}catch(error){setAuthStatus('otpStatus',error.message||'ارسال مجدد انجام نشد.','error')}finally{button.disabled=false;button.textContent='ارسال مجدد کد'}}
 async function verifyOtp(){const phone=document.getElementById('phone').value.trim(),code=document.getElementById('otpCode').value.trim();if(!code){setAuthStatus('otpStatus','کد پیامک‌شده را وارد کنید.','error');return}const button=document.getElementById('verifyOtpBtn');button.disabled=true;button.textContent='در حال بررسی...';setAuthStatus('otpStatus','در حال بررسی کد...');try{const response=await fetch('/api/otp/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,code})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||'کد تأیید نشد.');const successMessage=userType==='host'?'شماره موبایل شما برای حساب میزبان تأیید شد. تکمیل پروفایل و ثبت اقامتگاه در مرحله بعد انجام می‌شود.':'ورود شما با شماره موبایل تأیید شد.';closeModal();alert(successMessage)}catch(error){setAuthStatus('otpStatus',error.message||'بررسی کد انجام نشد.','error')}finally{button.disabled=false;button.textContent='تأیید کد و ادامه'}}
+
+async function submitSupportMessage(event){
+  event.preventDefault();
+  const form=document.getElementById('supportForm');
+  const button=document.getElementById('supportSubmitBtn');
+  const status=document.getElementById('supportStatus');
+  const payload=Object.fromEntries(new FormData(form).entries());
+  button.disabled=true;
+  button.textContent='در حال ارسال...';
+  status.hidden=false;
+  status.className='support-status';
+  status.textContent='در حال ارسال پیام به پشتیبانی...';
+  try{
+    const response=await fetch('/api/contact',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok) throw new Error(data.message||'ارسال پیام انجام نشد.');
+    form.reset();
+    status.className='support-status success';
+    status.textContent=data.message||'پیام شما با موفقیت ارسال شد.';
+  }catch(error){
+    status.className='support-status error';
+    status.textContent=error.message||'ارتباط با سرویس ایمیل برقرار نشد.';
+  }finally{
+    button.disabled=false;
+    button.textContent='ارسال پیام';
+  }
+}
+
 function toggleFooterAdmin(){const button=document.querySelector('.footer-admin-toggle');const details=document.getElementById('footerAdminDetails');const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));details.hidden=expanded}
 function searchHomes(){const d=document.getElementById('destination').value.trim();if(!d){alert('لطفاً مقصد سفر را وارد کنید.');return}alert('مقصد انتخاب‌شده: '+d+'\nجستجوی واقعی اقامتگاه‌ها در مرحله اتصال به پایگاه داده فعال می‌شود.')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
