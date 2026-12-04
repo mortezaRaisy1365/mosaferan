@@ -12,7 +12,7 @@ const MAX_VERIFY_ATTEMPTS = 5;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const SUPPORT_EMAIL = "info@mosaferan365.ir";
 const SUPPORT_SENDER = "Mosaferan <info@mosaferan365.ir>";
-const SUPPORT_COOLDOWN_SECONDS = 30;
+const SUPPORT_COOLDOWN_SECONDS = 60;
 const MAX_SUPPORT_MESSAGES_PER_IP_PER_DAY = 5;
 
 function json(data, status = 200, extraHeaders = {}) {
