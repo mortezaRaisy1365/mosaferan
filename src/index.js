@@ -173,15 +173,25 @@ async function sendOtp(request, env) {
     const providerStatus = Number(providerData?.return?.status);
     if (!providerResponse.ok || !providerData || providerStatus !== 200) {
       // Safe diagnostics: never log the API-key URL, recipient number, or OTP.
+      const apiMessage = String(providerData?.return?.message || "پیام خطای قابل‌خواندن از کاوه‌نگار دریافت نشد.")
+        .replace(/[\\r\\n]+/g, " ")
+        .slice(0, 160);
+      const safeApiStatus = Number.isFinite(providerStatus) ? providerStatus : null;
       console.error("Kavenegar VerifyLookup rejected request", {
         httpStatus: providerResponse.status,
-        apiStatus: Number.isFinite(providerStatus) ? providerStatus : null,
-        apiMessage: String(providerData?.return?.message || "No provider message").slice(0, 160)
+        apiStatus: safeApiStatus,
+        apiMessage
       });
       await kv.delete(lockKey);
       return json({
         ok: false,
-        message: "کاوه‌نگار درخواست پیامک را نپذیرفت. در گزارش‌های Worker کد خطای دقیق ثبت شده است."
+        message: "کاوه‌نگار درخواست پیامک را نپذیرفت. " +
+          (safeApiStatus !== null ? "کد خطا: " + safeApiStatus + ". " : "") +
+          apiMessage,
+        providerError: {
+          httpStatus: providerResponse.status,
+          apiStatus: safeApiStatus
+        }
       }, 502);
     }
 
