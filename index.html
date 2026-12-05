@@ -493,7 +493,7 @@ function openAccountPanel(){
 }
 
 function openModal(type){
-  if(authState?.authenticated){
+  if(authState?.authenticated && (type!=='host' || authState.role==='host')){
     showAccountPanel();
     return;
   }
