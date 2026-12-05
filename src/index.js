@@ -171,9 +171,18 @@ async function sendOtp(request, env) {
     const providerResponse = await fetch(endpoint.toString(), { method: "GET" });
     const providerData = await providerResponse.json().catch(() => null);
     const providerStatus = Number(providerData?.return?.status);
-    if (!providerResponse.ok || !providerData || (Number.isFinite(providerStatus) && providerStatus !== 200)) {
+    if (!providerResponse.ok || !providerData || providerStatus !== 200) {
+      // Safe diagnostics: never log the API-key URL, recipient number, or OTP.
+      console.error("Kavenegar VerifyLookup rejected request", {
+        httpStatus: providerResponse.status,
+        apiStatus: Number.isFinite(providerStatus) ? providerStatus : null,
+        apiMessage: String(providerData?.return?.message || "No provider message").slice(0, 160)
+      });
       await kv.delete(lockKey);
-      return json({ ok: false, message: "ارسال پیامک انجام نشد. تنظیمات پنل کاوه‌نگار را بررسی کنید." }, 502);
+      return json({
+        ok: false,
+        message: "کاوه‌نگار درخواست پیامک را نپذیرفت. در گزارش‌های Worker کد خطای دقیق ثبت شده است."
+      }, 502);
     }
 
     const record = {
@@ -197,9 +206,13 @@ async function sendOtp(request, env) {
       expiresIn: OTP_TTL_SECONDS,
       resendAfter: RESEND_WAIT_SECONDS
     });
-  } catch {
+  } catch (error) {
+    // Do not log request URL or input data because the URL contains the API key.
+    console.error("Kavenegar VerifyLookup network error", {
+      errorName: String(error?.name || "Error")
+    });
     await kv.delete(lockKey);
-    return json({ ok: false, message: "ارتباط با سامانه پیامک برقرار نشد. دوباره تلاش کنید." }, 502);
+    return json({ ok: false, message: "ارتباط با سامانه پیامک برقرار نشد. گزارش خطای Worker را بررسی کنید." }, 502);
   }
 }
 
