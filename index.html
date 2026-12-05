@@ -262,6 +262,33 @@ footer a{display:block;margin:7px 0}
  .quick-tile strong{font-size:10px}
  .quick-tile small{font-size:9px}
 }
+
+/* Photo-led fast search categories: original Mosaferan imagery */
+.quick-search{margin-top:19px;padding-top:16px;border-top:1px solid #f0eee7}
+.quick-search-title{display:flex;align-items:baseline;gap:12px;margin-bottom:13px}
+.quick-search-title strong{font-size:17px;color:var(--green);font-weight:900}
+.quick-search-title span{font-size:11px;color:var(--muted)}
+.quick-search-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.quick-image-tile{position:relative;display:block;width:100%;aspect-ratio:4/3;min-width:0;border:0;border-radius:15px;overflow:hidden;background-color:#dbe5dc;background-position:center;background-size:cover;cursor:pointer;text-align:right;box-shadow:0 6px 17px #163c2f16;transition:transform .22s ease,box-shadow .22s ease}
+.quick-image-tile::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,26,21,.03) 24%,rgba(8,26,21,.72) 100%);transition:background .22s ease}
+.quick-image-tile:hover{transform:translateY(-3px);box-shadow:0 12px 25px #163c2f25}
+.quick-image-tile:hover::before{background:linear-gradient(180deg,rgba(8,26,21,.08) 8%,rgba(8,26,21,.82) 100%)}
+.quick-image-tile:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.category-tile-copy{position:absolute;z-index:1;right:13px;left:10px;bottom:10px;color:#fff;text-shadow:0 1px 5px #071d18aa}
+.category-tile-copy strong{display:block;font-size:14px;font-weight:900;line-height:1.55}
+.category-tile-copy small{display:block;font-size:10px;color:#f1f5ef;line-height:1.5;margin-top:2px}
+@media(max-width:850px){.quick-search-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
+@media(max-width:560px){
+ .quick-search{margin-top:15px;padding-top:13px}
+ .quick-search-title{display:block;margin-bottom:10px}
+ .quick-search-title strong{display:block;font-size:16px}
+ .quick-search-title span{display:block;font-size:10px;margin-top:3px}
+ .quick-search-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .quick-image-tile{border-radius:13px}
+ .category-tile-copy{right:10px;bottom:8px}
+ .category-tile-copy strong{font-size:12px}
+ .category-tile-copy small{font-size:9px}
+}
 </style>
 </head>
 <body>
@@ -297,16 +324,55 @@ footer a{display:block;margin:7px 0}
   </div>
   <div class="quick-search">
     <div class="quick-search-title">
-      <strong>از چه نوع اقامتی خوشت می‌آید؟</strong>
-      <span>یک گزینه را انتخاب کن تا فیلترهای مرتبط آماده شوند</span>
+      <strong>جستجوی سریع</strong>
+      <span>دسته دلخواهت را انتخاب کن و گزینه‌های مرتبط را ببین</span>
     </div>
     <div class="quick-search-grid">
-      <button class="quick-tile" type="button" onclick="quickFilter('pool')"><span class="quick-tile-icon">≈</span><span><strong>ویلاهای استخردار</strong><small>برای آب‌تنی و استراحت</small></span></button>
-      <button class="quick-tile" type="button" onclick="quickFilter('cabin')"><span class="quick-tile-icon">⌂</span><span><strong>کلبه‌های جنگلی</strong><small>خلوت در دل طبیعت</small></span></button>
-      <button class="quick-tile" type="button" onclick="quickFilter('rural')"><span class="quick-tile-icon">♧</span><span><strong>اقامت روستایی</strong><small>هوای تازه و آرامش</small></span></button>
-      <button class="quick-tile" type="button" onclick="quickFilter('seaside')"><span class="quick-tile-icon">≋</span><span><strong>نزدیک دریا</strong><small>برای حال‌وهوای ساحل</small></span></button>
-      <button class="quick-tile" type="button" onclick="quickFilter('mountain')"><span class="quick-tile-icon">⌃</span><span><strong>کوهستانی</strong><small>منظره‌های بلند و باز</small></span></button>
-      <button class="quick-tile" type="button" onclick="quickFilter('private')"><span class="quick-tile-icon">✦</span><span><strong>اقامتگاه دربست</strong><small>فضای خصوصی‌تر</small></span></button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/cozy-cabin.jpg')" onclick="quickFilter('cabin')" aria-label="کلبه: کلبه دنج برای یک فرار کوتاه">
+        <span class="category-tile-copy"><strong>کلبه</strong><small>کلبه دنج برای یک فرار کوتاه</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/villa-special.webp')" onclick="quickFilter('pool')" aria-label="ویلای استخردار: شنا و استراحت در حریم خصوصی">
+        <span class="category-tile-copy"><strong>ویلای استخردار</strong><small>شنا و استراحت در حریم خصوصی</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/house-view.webp')" onclick="quickFilter('scenic')" aria-label="خوش منظره: اقامت با چشم‌انداز تماشایی">
+        <span class="category-tile-copy"><strong>خوش منظره</strong><small>اقامت با چشم‌انداز تماشایی</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/lake-cabin.jpg')" onclick="quickFilter('waterfront')" aria-label="لب آب: کنار رودخانه یا دریاچه">
+        <span class="category-tile-copy"><strong>لب آب</strong><small>کنار رودخانه یا دریاچه</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/better-experience.webp')" onclick="quickFilter('instant')" aria-label="رزرو فوری: بدون انتظار برای تأیید میزبان">
+        <span class="category-tile-copy"><strong>رزرو فوری</strong><small>بدون انتظار برای تأیید میزبان</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/forest-cabin.webp')" onclick="quickFilter('swiss')" aria-label="کلبه سوئیسی: اقامت در کلبه‌های خاص">
+        <span class="category-tile-copy"><strong>کلبه سوئیسی</strong><small>اقامت در کلبه‌های خاص</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/forest-nature.webp')" onclick="quickFilter('rural')" aria-label="خانه روستایی: زندگی آرام در روستا">
+        <span class="category-tile-copy"><strong>خانه روستایی</strong><small>زندگی آرام در روستا</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/experience-sunset.webp')" onclick="quickFilter('jacuzzi')" aria-label="ویلا با جکوزی: برای یک استراحت گرم و دلچسب">
+        <span class="category-tile-copy"><strong>ویلا با جکوزی</strong><small>برای یک استراحت گرم و دلچسب</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/cozy-villa-interior.webp')" onclick="quickFilter('food')" aria-label="خوش غذا: اقامت با طعم غذاهای محلی">
+        <span class="category-tile-copy"><strong>خوش غذا</strong><small>اقامت با طعم غذاهای محلی</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/host-connection.webp')" onclick="quickFilter('eco')" aria-label="بوم‌گردی: تجربه‌ای نزدیک به فرهنگ محلی">
+        <span class="category-tile-copy"><strong>بوم‌گردی</strong><small>تجربه‌ای نزدیک به فرهنگ محلی</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/hero-cabin.webp')" onclick="quickFilter('summer')" aria-label="ویلا ییلاقی: هوای خنک و منظره کوهستان">
+        <span class="category-tile-copy"><strong>ویلا ییلاقی</strong><small>هوای خنک و منظره کوهستان</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/hero-cabin.jpg')" onclick="quickFilter('breakfast')" aria-label="با صبحانه: شروع آرام یک روز سفر">
+        <span class="category-tile-copy"><strong>با صبحانه</strong><small>شروع آرام یک روز سفر</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/brain-choice.webp')" onclick="quickFilter('accessible')" aria-label="توان‌یابان: گزینه‌های با دسترسی مناسب">
+        <span class="category-tile-copy"><strong>توان‌یابان</strong><small>گزینه‌های با دسترسی مناسب</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/villa.svg')" onclick="quickFilter('premium')" aria-label="ممتاز: اقامتگاه‌های منتخب و ویژه">
+        <span class="category-tile-copy"><strong>ممتاز</strong><small>اقامتگاه‌های منتخب و ویژه</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('/images/forest.svg')" onclick="quickFilter('pet')" aria-label="پت‌نواز: سفر با همراهان پشمالو">
+        <span class="category-tile-copy"><strong>پت‌نواز</strong><small>سفر با همراهان پشمالو</small></span>
+      </button>
     </div>
   </div>
 </div></section>
@@ -342,6 +408,7 @@ footer a{display:block;margin:7px 0}
       <div class="filter-group"><h3>نوع اقامتگاه</h3><div class="filter-options">
         <label><input type="checkbox" name="type" value="cabin"> کلبه</label>
         <label><input type="checkbox" name="type" value="suite"> سوئیت</label>
+        <label><input type="checkbox" name="type" value="villa"> ویلا</label>
       </div></div>
       <div class="filter-group"><h3>موقعیت طبیعی</h3><div class="filter-options">
         <label><input type="checkbox" name="nature" value="forest"> جنگلی</label>
@@ -352,6 +419,20 @@ footer a{display:block;margin:7px 0}
         <label><input type="checkbox" name="privacy" value="private"> دربست</label>
         <label><input type="checkbox" name="privacy" value="shared"> غیر دربست</label>
         <label><input type="checkbox" name="privacy" value="semi"> نیمه‌دربست</label>
+      </div></div>
+      <div class="filter-group"><h3>ویژگی‌های خاص</h3><div class="filter-options">
+        <label><input type="checkbox" name="features" value="scenic"> خوش منظره</label>
+        <label><input type="checkbox" name="features" value="waterfront"> لب آب</label>
+        <label><input type="checkbox" name="features" value="instant"> رزرو فوری</label>
+        <label><input type="checkbox" name="features" value="swiss"> کلبه سوئیسی</label>
+        <label><input type="checkbox" name="features" value="jacuzzi"> جکوزی</label>
+        <label><input type="checkbox" name="features" value="food"> خوش غذا</label>
+        <label><input type="checkbox" name="features" value="eco"> بوم‌گردی</label>
+        <label><input type="checkbox" name="features" value="summer"> ییلاقی</label>
+        <label><input type="checkbox" name="features" value="breakfast"> با صبحانه</label>
+        <label><input type="checkbox" name="features" value="accessible"> دسترسی مناسب</label>
+        <label><input type="checkbox" name="features" value="premium"> ممتاز</label>
+        <label><input type="checkbox" name="features" value="pet"> پت‌نواز</label>
       </div></div>
       <div class="filters-note">فعلاً گزینه‌ها را می‌توانی انتخاب کنی؛ اتصال فیلترها به فهرست اقامتگاه‌ها را در مرحله بعد فعال می‌کنیم.</div>
     </div>
@@ -802,12 +883,21 @@ async function submitSupportMessage(event){
 function toggleFooterAdmin(){const button=document.querySelector('.footer-admin-toggle');const details=document.getElementById('footerAdminDetails');const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));details.hidden=expanded}
 function quickFilter(kind){
   const presets={
-    pool:[['pool','yes']],
-    cabin:[['type','cabin'],['nature','forest']],
-    rural:[['area','rural']],
-    seaside:[['nature','seaside']],
-    mountain:[['nature','mountain']],
-    private:[['privacy','private']]
+    cabin:[['type','cabin']],
+    pool:[['pool','yes'],['type','villa']],
+    scenic:[['features','scenic']],
+    waterfront:[['features','waterfront']],
+    instant:[['features','instant']],
+    swiss:[['features','swiss'],['type','cabin']],
+    rural:[['area','rural'],['features','eco']],
+    jacuzzi:[['features','jacuzzi']],
+    food:[['features','food']],
+    eco:[['features','eco']],
+    summer:[['features','summer'],['area','rural']],
+    breakfast:[['features','breakfast']],
+    accessible:[['features','accessible']],
+    premium:[['features','premium']],
+    pet:[['features','pet']]
   };
   const selected=presets[kind]||[];
   document.querySelectorAll('#filters input[type="checkbox"]').forEach(input=>{
