@@ -101,7 +101,14 @@ function sameOrigin(request) {
 }
 
 function missingConfiguration(env) {
-  return !env.KV_BINDING || !env.KAVENEGAR_API_KEY || !env.KAVENEGAR_TEMPLATE || !env.OTP_HMAC_SECRET;
+  const missing = [];
+  if (!env.KV_BINDING) missing.push("اتصال فضای ذخیره‌سازی KV");
+  if (!env.KAVENEGAR_API_KEY) missing.push("کلید API کاوه‌نگار");
+  if (!env.KAVENEGAR_TEMPLATE) missing.push("نام الگوی پیامک تأیید");
+  if (!env.OTP_HMAC_SECRET || String(env.OTP_HMAC_SECRET).length < 32) {
+    missing.push("کلید امنیتی OTP (حداقل ۳۲ نویسه)");
+  }
+  return missing;
 }
 
 async function sendOtp(request, env) {
@@ -115,8 +122,13 @@ async function sendOtp(request, env) {
 
   if (!phone) return json({ ok: false, message: "شماره موبایل معتبر نیست. شماره را با ۰۹ وارد کنید." }, 400);
   if (role === "host" && !name) return json({ ok: false, message: "لطفاً نام و نام خانوادگی را وارد کنید." }, 400);
-  if (missingConfiguration(env)) {
-    return json({ ok: false, message: "تنظیمات پیامک هنوز در کلودفلر کامل نشده است." }, 503);
+  const missingSettings = missingConfiguration(env);
+  if (missingSettings.length) {
+    return json({
+      ok: false,
+      message: "برای فعال‌شدن ورود پیامکی، این تنظیمات در Cloudflare کامل نیست: " + missingSettings.join("، ") + ".",
+      missingSettings
+    }, 503);
   }
 
   const kv = env.KV_BINDING;
@@ -307,8 +319,13 @@ async function verifyOtp(request, env) {
   if (!phone || !/^\d{6}$/.test(code)) {
     return json({ ok: false, message: "شماره موبایل یا کد شش‌رقمی معتبر نیست." }, 400);
   }
-  if (missingConfiguration(env)) {
-    return json({ ok: false, message: "تنظیمات پیامک هنوز در کلودفلر کامل نشده است." }, 503);
+  const missingSettings = missingConfiguration(env);
+  if (missingSettings.length) {
+    return json({
+      ok: false,
+      message: "برای تأیید ورود پیامکی، این تنظیمات در Cloudflare کامل نیست: " + missingSettings.join("، ") + ".",
+      missingSettings
+    }, 503);
   }
 
   const kv = env.KV_BINDING;
