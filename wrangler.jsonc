@@ -3,6 +3,7 @@
   "name": "mosaferan",
   "main": "src/index.js",
   "compatibility_date": "2026-12-02",
+  "keep_vars": true,
   "observability": {
     "enabled": true,
     "logs": {
