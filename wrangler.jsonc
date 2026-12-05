@@ -1,4 +1,3 @@
-
 {
   "name": "mosaferan",
   "main": "src/index.js",
@@ -23,5 +22,11 @@
       "binding": "KV_BINDING",
       "id": "f92e6a4d21164009b7622b8da9cdcf65"
     }
-  ]
+  ],
+  "secrets": {
+    "required": [
+      "KAVENEGAR_API_KEY",
+      "OTP_HMAC_SECRET"
+    ]
+  }
 }
