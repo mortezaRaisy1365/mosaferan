@@ -12,7 +12,7 @@
 <meta property="og:title" content="مسافران | Mosaferan">
 <meta property="og:description" content="اقامتگاه‌های خاص، کلبه‌های جنگلی و ویلاهای دنج را در مسافران کشف کنید.">
 <meta property="og:url" content="https://mosaferan365.ir/">
-<meta property="og:image" content="https://mosaferan365.ir/images/hero-cabin.webp?v=2">
+<meta property="og:image" content="https://mosaferan365.ir/images/villa-special.webp?v=2">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="مسافران | Mosaferan">
 <meta name="twitter:description" content="اقامتگاه‌های خاص و تجربه‌های دلنشین سفر را در مسافران کشف کنید.">
@@ -196,6 +196,72 @@ footer a{display:block;margin:7px 0}
 .memories-dropdown .memories-panel{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 
 
+
+/* Mosaferan: distinctive hero and quick-search panel */
+.hero{margin-top:22px}
+.hero-panel{min-height:400px;border-radius:27px;background:#153e34}
+.hero-cabin{width:100%;height:100%;left:0;top:0;object-fit:cover;object-position:center 54%;mask-image:none;-webkit-mask-image:none;filter:brightness(.86)}
+.hero-panel:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(270deg,rgba(10,35,29,.94) 0%,rgba(13,50,40,.76) 38%,rgba(14,48,38,.22) 76%,rgba(14,48,38,.08) 100%)}
+.hero-copy{z-index:2;max-width:570px}
+.search{display:block;max-width:1100px;width:calc(100% - 60px);margin:-34px auto 0;padding:24px 25px 20px;border:1px solid #e8ece5;border-radius:23px;box-shadow:0 18px 50px #102f241c}
+.search-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:17px}
+.search-heading-main{display:flex;align-items:center;gap:12px}
+.search-heading-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:#edf3ec;color:var(--green);font-size:27px;font-weight:800}
+.search-heading h2{color:var(--green);font-size:22px;font-weight:900;line-height:1.45}
+.search-heading p{color:var(--muted);font-size:12px;margin-top:2px}
+.search-heading-note{padding:7px 12px;border-radius:20px;background:#fbf5e8;color:#98702c;font-size:11px;font-weight:800;white-space:nowrap}
+.search-fields{display:grid;grid-template-columns:1.5fr 1fr 1fr .85fr auto;gap:9px;align-items:stretch}
+.search .field{min-width:0;border:1px solid #e8ece5;border-radius:13px;border-left:1px solid #e8ece5;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;min-height:70px}
+.search .field label{font-size:11px;margin-bottom:3px}
+.search .field input,.search .field select{font-size:13px}
+.search-fields>.btn{min-width:112px;min-height:70px;padding:0 22px;border-radius:13px;align-self:stretch}
+.quick-search{margin-top:20px;padding-top:16px;border-top:1px solid #f0eee7}
+.quick-search-title{display:flex;align-items:baseline;gap:11px;margin-bottom:12px}
+.quick-search-title strong{font-size:14px;color:var(--green)}
+.quick-search-title span{font-size:11px;color:var(--muted)}
+.quick-search-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.quick-tile{display:flex;align-items:center;gap:10px;min-width:0;text-align:right;padding:10px 12px;background:#fff;border:1px solid #e8ece5;border-radius:14px;color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.quick-tile:hover{border-color:#b8cdbd;background:#f8fbf7;transform:translateY(-2px)}
+.quick-tile:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+.quick-tile-icon{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#edf3ec;color:var(--green2);font-size:22px;font-weight:800}
+.quick-tile strong{display:block;font-size:12px;color:var(--green)}
+.quick-tile small{display:block;font-size:10px;color:var(--muted);margin-top:1px}
+@media(max-width:850px){
+ .hero-panel{min-height:370px}
+ .search{width:calc(100% - 38px);margin-top:-28px;padding:20px}
+ .search-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .search-fields>.btn{grid-column:1/-1;min-height:52px}
+ .quick-search-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .hero{margin-top:14px}
+ .hero-panel{min-height:345px;padding:28px 20px;border-radius:20px}
+ .hero-cabin{object-position:center center;filter:brightness(.72)}
+ .hero-panel:after{background:linear-gradient(270deg,rgba(10,35,29,.9) 0%,rgba(13,50,40,.64) 66%,rgba(14,48,38,.2) 100%)}
+ .hero-copy{max-width:90%;margin-right:0;margin-left:auto}
+ .hero h1{font-size:clamp(29px,8vw,40px)}
+ .hero p{font-size:12px}
+ .search{width:calc(100% - 26px);margin-top:-22px;padding:15px 13px 14px;border-radius:18px}
+ .search-heading{align-items:flex-start}
+ .search-heading h2{font-size:19px}
+ .search-heading p{font-size:10px}
+ .search-heading-note{font-size:9px;padding:6px 8px}
+ .search-heading-icon{width:38px;height:38px;flex:0 0 38px}
+ .search-fields{gap:7px}
+ .search .field{padding:8px 9px;min-height:62px}
+ .search .field input,.search .field select{font-size:11px}
+ .search .field label{font-size:10px}
+ .search-fields>.btn{min-height:47px}
+ .quick-search{margin-top:15px;padding-top:13px}
+ .quick-search-title{display:block;margin-bottom:9px}
+ .quick-search-title strong{display:block;font-size:12px}
+ .quick-search-title span{display:block;font-size:10px;margin-top:2px}
+ .quick-search-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .quick-tile{padding:8px;gap:7px;border-radius:12px}
+ .quick-tile-icon{width:32px;height:32px;flex-basis:32px;border-radius:10px;font-size:19px}
+ .quick-tile strong{font-size:10px}
+ .quick-tile small{font-size:9px}
+}
 </style>
 </head>
 <body>
@@ -206,17 +272,43 @@ footer a{display:block;margin:7px 0}
 <div class="navactions"><button class="nav-auth-link" id="navAuthLink" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" id="guestLoginBtn" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" onclick="openModal('host')">میزبان شوید</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden>حساب مهمان</button></div>
 </div></header>
 <main>
-<section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود"><div class="hero-copy">
+<section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="ویلای ویژه با فضای باز و چشم‌انداز طبیعی"><div class="hero-copy">
 <div class="eyebrow">✦ سفر بعدی‌ات منتظر توست</div>
 <h1>سفر برای زندگی ست،<br><span class="dreamy-title"><span class="dream-star dream-star-one" aria-hidden="true">✦</span>خاطره برای ساختن<span class="dream-star dream-star-two" aria-hidden="true">✧</span></span></h1>
 <p>از کلبه‌ای دنج در دل طبیعت تا ویلایی برای دورهمی؛ اقامت دلخواهت را در مسافران پیدا کن.</p>
 </div></div>
 <div class="search" id="search">
-<div class="field"><label>مقصد کجاست؟</label><input id="destination" placeholder="مثلاً کردان، شمال، رامسر"></div>
-<div class="field date-field"><label>تاریخ ورود</label><input id="checkin" class="jalali-input" placeholder="انتخاب تاریخ شمسی" readonly onclick="openCalendar('checkin')" aria-label="تاریخ ورود به شمسی"></div>
-<div class="field date-field"><label>تاریخ خروج</label><input id="checkout" class="jalali-input" placeholder="انتخاب تاریخ شمسی" readonly onclick="openCalendar('checkout')" aria-label="تاریخ خروج به شمسی"></div>
-<div class="field"><label>تعداد مهمان</label><select id="guests"><option>۱ نفر</option><option selected>۲ نفر</option><option>۳ نفر</option><option>۴ نفر</option><option>۵ نفر</option><option>۶ نفر یا بیشتر</option></select></div>
-<button class="btn btn-primary" onclick="searchHomes()">جستجو 🔎</button>
+  <div class="search-heading">
+    <div class="search-heading-main">
+      <span class="search-heading-icon" aria-hidden="true">⌕</span>
+      <div>
+        <h2>جستجوی سریع</h2>
+        <p>مقصد و تاریخ سفرت را انتخاب کن؛ بقیه‌اش با مسافران</p>
+      </div>
+    </div>
+    <span class="search-heading-note">شروع یک سفر تازه</span>
+  </div>
+  <div class="search-fields">
+    <div class="field"><label for="destination">مقصد کجاست؟</label><input id="destination" placeholder="مثلاً کردان، شمال، رامسر"></div>
+    <div class="field date-field"><label for="checkin">تاریخ ورود</label><input id="checkin" class="jalali-input" placeholder="انتخاب تاریخ شمسی" readonly onclick="openCalendar('checkin')" aria-label="تاریخ ورود به شمسی"></div>
+    <div class="field date-field"><label for="checkout">تاریخ خروج</label><input id="checkout" class="jalali-input" placeholder="انتخاب تاریخ شمسی" readonly onclick="openCalendar('checkout')" aria-label="تاریخ خروج به شمسی"></div>
+    <div class="field"><label for="guests">تعداد مهمان</label><select id="guests"><option>۱ نفر</option><option selected>۲ نفر</option><option>۳ نفر</option><option>۴ نفر</option><option>۵ نفر</option><option>۶ نفر یا بیشتر</option></select></div>
+    <button class="btn btn-primary" type="button" onclick="searchHomes()">جستجو <span aria-hidden="true">⌕</span></button>
+  </div>
+  <div class="quick-search">
+    <div class="quick-search-title">
+      <strong>از چه نوع اقامتی خوشت می‌آید؟</strong>
+      <span>یک گزینه را انتخاب کن تا فیلترهای مرتبط آماده شوند</span>
+    </div>
+    <div class="quick-search-grid">
+      <button class="quick-tile" type="button" onclick="quickFilter('pool')"><span class="quick-tile-icon">≈</span><span><strong>ویلاهای استخردار</strong><small>برای آب‌تنی و استراحت</small></span></button>
+      <button class="quick-tile" type="button" onclick="quickFilter('cabin')"><span class="quick-tile-icon">⌂</span><span><strong>کلبه‌های جنگلی</strong><small>خلوت در دل طبیعت</small></span></button>
+      <button class="quick-tile" type="button" onclick="quickFilter('rural')"><span class="quick-tile-icon">♧</span><span><strong>اقامت روستایی</strong><small>هوای تازه و آرامش</small></span></button>
+      <button class="quick-tile" type="button" onclick="quickFilter('seaside')"><span class="quick-tile-icon">≋</span><span><strong>نزدیک دریا</strong><small>برای حال‌وهوای ساحل</small></span></button>
+      <button class="quick-tile" type="button" onclick="quickFilter('mountain')"><span class="quick-tile-icon">⌃</span><span><strong>کوهستانی</strong><small>منظره‌های بلند و باز</small></span></button>
+      <button class="quick-tile" type="button" onclick="quickFilter('private')"><span class="quick-tile-icon">✦</span><span><strong>اقامتگاه دربست</strong><small>فضای خصوصی‌تر</small></span></button>
+    </div>
+  </div>
 </div></section>
 <section class="section filters-section" id="filters">
   <div class="section-head">
@@ -707,6 +799,24 @@ async function submitSupportMessage(event){
 }
 
 function toggleFooterAdmin(){const button=document.querySelector('.footer-admin-toggle');const details=document.getElementById('footerAdminDetails');const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));details.hidden=expanded}
+function quickFilter(kind){
+  const presets={
+    pool:[['pool','yes']],
+    cabin:[['type','cabin'],['nature','forest']],
+    rural:[['area','rural']],
+    seaside:[['nature','seaside']],
+    mountain:[['nature','mountain']],
+    private:[['privacy','private']]
+  };
+  const selected=presets[kind]||[];
+  document.querySelectorAll('#filters input[type="checkbox"]').forEach(input=>{
+    input.checked=selected.some(([name,value])=>input.name===name&&input.value===value);
+  });
+  const panel=document.querySelector('.filters-dropdown');
+  if(panel) panel.open=true;
+  const section=document.getElementById('filters');
+  if(section) section.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function searchHomes(){const d=document.getElementById('destination').value.trim();if(!d){alert('لطفاً مقصد سفر را وارد کنید.');return}alert('مقصد انتخاب‌شده: '+d+'\nجستجوی واقعی اقامتگاه‌ها در مرحله اتصال به پایگاه داده فعال می‌شود.')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const modal=document.getElementById('modal');if(modal.style.display==='flex')closeModal()}});
@@ -718,7 +828,7 @@ loadAuthState();
 (function(){
   const images=['/images/forest.svg','/images/lake.svg','/images/cabin.svg','/images/villa.svg'];
   const hero=document.querySelector('.hero-cabin');
-  if(hero){hero.src='/images/hero-cabin.webp?v=2';hero.removeAttribute('onerror');}
+  if(hero){hero.src='/images/villa-special.webp?v=2';hero.removeAttribute('onerror');}
   document.querySelectorAll('.destination').forEach((el,i)=>{if(i===0){el.style.backgroundImage='url("/images/forest-nature.webp?v=1")';}else if(i===1){el.style.backgroundImage='url("/images/lake-cabin.jpg?v=1")';}else if(i===2){el.style.backgroundImage='url("/images/cozy-cabin.jpg?v=1")';}else if(i===3){el.style.backgroundImage='url("/images/villa-special.webp?v=1")';}else{el.style.backgroundImage='url("'+images[(i+1)%images.length]+'")';}});
   document.querySelectorAll('.card-photo').forEach((el,i)=>{if(i===0){el.style.backgroundImage='url("/images/cozy-villa-interior.webp?v=2")';}else if(i===1){el.style.backgroundImage='url("/images/forest-cabin.webp?v=1")';}else if(i===2){el.style.backgroundImage='url("/images/house-view.webp?v=1")';}else{el.style.backgroundImage='url("'+images[(i+2)%images.length]+'")';}});
 })();
