@@ -174,7 +174,7 @@ async function sendOtp(request, env) {
     if (!providerResponse.ok || !providerData || providerStatus !== 200) {
       // Safe diagnostics: never log the API-key URL, recipient number, or OTP.
       const apiMessage = String(providerData?.return?.message || "پیام خطای قابل‌خواندن از کاوه‌نگار دریافت نشد.")
-        .replace(/[\\r\\n]+/g, " ")
+        .replace(/\s+/g, " ")
         .slice(0, 160);
       const safeApiStatus = Number.isFinite(providerStatus) ? providerStatus : null;
       console.error("Kavenegar VerifyLookup rejected request", {
