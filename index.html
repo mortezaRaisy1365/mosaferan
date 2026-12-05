@@ -122,6 +122,24 @@ footer a{display:block;margin:7px 0}
 .auth-status.success{color:#16764b}
 .modal-content .btn{width:100%;margin-top:9px}
 .close-btn{background:#edf0ec;color:#526159}
+.modal-content{position:relative;text-align:right}
+.modal-x{position:absolute;left:16px;top:14px;width:34px;height:34px;border:0;border-radius:10px;background:#f3f5f1;color:#586b61;font-size:23px;line-height:1;cursor:pointer}
+.auth-brand-mark{width:45px;height:45px;border-radius:15px;background:linear-gradient(145deg,#276c58,#123d35);display:grid;place-items:center;color:#fff;font-size:24px;margin-bottom:12px}
+.auth-help{font-size:11px;color:var(--muted);line-height:1.9;margin:0 0 10px}
+.otp-timer{font-size:11px;color:var(--muted);margin:2px 0 8px;text-align:center}
+.resend-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.auth-legal{font-size:10px;color:var(--muted);text-align:center;margin:15px 0 0;line-height:1.8}
+.auth-legal a{color:var(--green2);font-weight:800;text-decoration:underline}
+.modal-bottom-close{margin-top:8px!important}
+.account-card{display:flex;align-items:center;gap:12px;background:#f2f6f1;border:1px solid #e1e9df;border-radius:15px;padding:14px;margin:12px 0}
+.account-avatar{width:45px;height:45px;flex:0 0 45px;border-radius:14px;background:#dce9df;color:var(--green);font-size:22px;font-weight:900;display:grid;place-items:center}
+.account-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.account-details strong{color:var(--green);font-size:14px}
+.account-details span{font-size:12px;color:var(--muted);letter-spacing:.3px}
+.account-check{width:25px;height:25px;border-radius:50%;background:#dff1e4;color:#237448;display:grid;place-items:center;font-weight:900}
+.account-status{font-size:12px;color:var(--muted);line-height:1.9;margin:8px 0 14px}
+.account-btn{white-space:nowrap}
+@media(max-width:560px){.modal{padding:12px}.modal-content{padding:22px 18px;border-radius:18px}.navactions .account-btn{font-size:11px;padding:8px 10px}}
 @media(max-width:850px){.navlinks{display:none}.search{grid-template-columns:1fr 1fr;width:calc(100% - 40px);margin-top:-28px}.search .btn{min-height:48px}.field:nth-child(2){border-left:0}.destinations{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.featuregrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.footer-inner{grid-template-columns:1fr 1fr;gap:22px}.footer-inner>div:first-child,.footer-contact{grid-column:1/-1}.topbar{justify-content:center}.navwrap{padding:12px 16px}.brand{font-size:21px}.brandmark{width:38px;height:38px}.navactions .btn{padding:8px 10px;font-size:11px}.nav-auth-link{padding:8px 5px;font-size:11px}.hero{padding:0 12px;margin-top:14px}.hero-panel{min-height:390px;padding:30px 22px;border-radius:20px}.hero-cabin{width:52%;opacity:.78;mask-image:linear-gradient(to right,#000 48%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 48%,transparent 100%)}.hero-copy{max-width:70%;margin-right:0;margin-left:auto;text-align:right}.hero p{font-size:13px}.search{grid-template-columns:1fr 1fr;padding:12px;gap:5px;width:calc(100% - 26px)}.field{padding:5px 7px}.field input,.field select{font-size:11px}.search .btn{grid-column:1/-1}.section{margin:48px auto;padding:0 15px}.section h2{font-size:22px}.destinations{gap:10px}.destination{height:155px}.destination strong{font-size:16px}.cards{grid-template-columns:1fr}.card-photo{height:205px}.featuregrid{gap:10px;padding:0 15px}.features{padding:28px 0}.feature{padding:17px 10px}.host-inner{display:block;padding:27px 22px}.host-inner h2{font-size:20px}.host-inner .btn{margin-top:16px}.footer-inner{grid-template-columns:1fr 1fr}.footer-inner>div:first-child{grid-column:1/-1}}
 
@@ -185,7 +203,7 @@ footer a{display:block;margin:7px 0}
 <header><div class="navwrap">
 <a class="brand" href="#"><span class="brandmark">⌂</span> مسافران</a>
 <nav class="navlinks"><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a><a href="#about">با ما آشنا شو</a><a href="#memories">خاطرات شما</a><a href="#download">دانلود اپلیکیشن</a><a href="/terms.html">قوانین و مقررات</a></nav>
-<div class="navactions"><button class="nav-auth-link" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" onclick="openModal('host')">میزبان شوید</button></div>
+<div class="navactions"><button class="nav-auth-link" id="navAuthLink" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" id="guestLoginBtn" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" onclick="openModal('host')">میزبان شوید</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden>حساب مهمان</button></div>
 </div></header>
 <main>
 <section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود"><div class="hero-copy">
@@ -316,27 +334,55 @@ footer a{display:block;margin:7px 0}
 <div class="calendar-week"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
 <div class="calendar-days" id="calendarDays"></div>
 </div>
-<div class="modal" id="modal"><div class="modal-content">
-<h2 id="modalTitle">ورود یا ثبت‌نام در مسافران</h2>
-<p id="modalDescription" class="modal-description">برای ورود یا ثبت نام در مسافران شماره خود را وارد کنید.</p>
-<div id="phoneStep">
-<div id="nameField"><label class="modal-field-label" for="name">نام و نام خانوادگی</label><input id="name" placeholder="نام و نام خانوادگی" autocomplete="name"></div>
-<label class="modal-field-label" for="phone">شماره موبایل</label>
-<input id="phone" type="tel" placeholder="مثلاً ۰۹۱۲۱۲۳۴۵۶۷" inputmode="tel" autocomplete="tel" dir="ltr">
-<p id="authStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
-<button class="btn btn-primary" id="sendOtpBtn" onclick="register()">ادامه</button>
+<div class="modal" id="modal" role="presentation">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <button class="modal-x" type="button" aria-label="بستن پنجره" onclick="closeModal()">×</button>
+    <div class="auth-brand-mark">⌂</div>
+    <h2 id="modalTitle">ورود یا ثبت‌نام در مسافران</h2>
+    <p id="modalDescription" class="modal-description">با شماره موبایل خود وارد شوید یا حساب مهمان بسازید.</p>
+
+    <div id="phoneStep">
+      <div id="nameField" hidden>
+        <label class="modal-field-label" for="name">نام و نام خانوادگی</label>
+        <input id="name" type="text" placeholder="نام و نام خانوادگی" autocomplete="name" maxlength="80">
+      </div>
+      <label class="modal-field-label" for="phone">شماره موبایل</label>
+      <input id="phone" type="tel" placeholder="مثلاً ۰۹۱۲۱۲۳۴۵۶۷" inputmode="tel" autocomplete="tel" maxlength="14" dir="ltr">
+      <p class="auth-help">یک کد یک‌بارمصرف برای تأیید شماره شما پیامک می‌شود.</p>
+      <p id="authStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
+      <button class="btn btn-primary" id="sendOtpBtn" type="button" onclick="register()">دریافت کد تأیید</button>
+    </div>
+
+    <div id="otpStep" hidden>
+      <p id="otpInfo" class="modal-description">کد تأیید به شماره موبایل شما پیامک شد.</p>
+      <label class="modal-field-label" for="otpCode">کد تأیید شش‌رقمی</label>
+      <input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="— — — — — —" dir="ltr">
+      <p class="auth-help">کد پیامک‌شده را وارد کنید. این کد فقط برای ورود شماست و آن را در اختیار کسی نگذارید.</p>
+      <p id="otpTimer" class="otp-timer" aria-live="polite"></p>
+      <p id="otpStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
+      <button class="btn btn-primary" id="verifyOtpBtn" type="button" onclick="verifyOtp()">تأیید کد و ورود</button>
+      <button class="btn close-btn resend-btn" id="resendOtpBtn" type="button" onclick="resendOtp()" disabled>ارسال مجدد کد</button>
+      <button class="btn close-btn" type="button" onclick="backToPhone()">تغییر شماره موبایل</button>
+    </div>
+
+    <div id="accountStep" hidden>
+      <div class="account-card">
+        <div class="account-avatar">م</div>
+        <div class="account-details">
+          <strong id="accountRole">حساب مهمان</strong>
+          <span id="accountPhone" dir="ltr"></span>
+        </div>
+        <span class="account-check" aria-label="تأیید شده">✓</span>
+      </div>
+      <p id="accountStatus" class="account-status">شماره موبایل شما با موفقیت تأیید شده است.</p>
+      <button class="btn btn-primary" type="button" onclick="closeModal()">ادامه در مسافران</button>
+      <button class="btn close-btn" id="logoutBtn" type="button" onclick="logoutAccount()">خروج از حساب</button>
+    </div>
+
+    <p class="auth-legal">با ورود یا ثبت‌نام، <a href="/terms.html" target="_blank" rel="noopener">قوانین و مقررات مسافران</a> را می‌پذیرید.</p>
+    <button class="btn close-btn modal-bottom-close" type="button" onclick="closeModal()">بستن</button>
+  </div>
 </div>
-<div id="otpStep" hidden>
-<p id="otpInfo" class="modal-description">کد تأیید به شماره موبایل شما پیامک شد.</p>
-<label class="modal-field-label" for="otpCode">کد تأیید شش‌رقمی</label>
-<input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد پیامک‌شده" dir="ltr">
-<p id="otpStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
-<button class="btn btn-primary" id="verifyOtpBtn" onclick="verifyOtp()">تأیید کد و ادامه</button>
-<button class="btn close-btn" id="resendOtpBtn" onclick="resendOtp()">ارسال مجدد کد</button>
-<button class="btn close-btn" onclick="backToPhone()">تغییر شماره موبایل</button>
-</div>
-<button class="btn close-btn" onclick="closeModal()">بستن</button>
-</div></div>
 <script>
 let userType='';
 const jalaliFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});
@@ -351,15 +397,283 @@ function changeMonth(delta){calendarMonth+=delta;if(calendarMonth<1){calendarMon
 function renderCalendar(){const start=findJalaliMonthStart(calendarYear,calendarMonth);if(!start)return;document.getElementById('calendarTitle').textContent=jalaliMonthFmt.format(start)+' '+toPersianDigits(calendarYear);const grid=document.getElementById('calendarDays');grid.innerHTML='';const weekday=(start.getDay()+1)%7;for(let i=0;i<weekday;i++){const e=document.createElement('span');e.className='calendar-empty';grid.appendChild(e)}const today=new Date();for(let day=1;day<=31;day++){const d=new Date(start);d.setDate(start.getDate()+day-1);const p=jalaliParts(d);if(p.year!==calendarYear||p.month!==calendarMonth)break;const b=document.createElement('button');b.type='button';b.className='calendar-day';b.textContent=faDigits.format(day);if(p.year===jalaliParts(today).year&&p.month===jalaliParts(today).month&&day===jalaliParts(today).day)b.classList.add('today');const selected=document.getElementById(calendarTarget).dataset.iso;if(selected===d.toISOString().slice(0,10))b.classList.add('selected');b.onclick=()=>selectJalaliDate(d,p);grid.appendChild(b)}}
 function selectJalaliDate(date,p){const input=document.getElementById(calendarTarget);input.value=faDigits.format(p.year)+'/'+faDigits.format(p.month).padStart(2,'۰')+'/'+faDigits.format(p.day).padStart(2,'۰');input.dataset.iso=date.toISOString().slice(0,10);document.getElementById('calendarPop').style.display='none'}
 document.addEventListener('click',e=>{const pop=document.getElementById('calendarPop');if(pop.style.display==='block'&&!pop.contains(e.target)&&!e.target.classList.contains('jalali-input'))pop.style.display='none'});
-function setAuthStatus(id,message,kind=''){const el=document.getElementById(id);el.textContent=message||'';el.className='auth-status'+(kind?' '+kind:'');el.hidden=!message}
-function openModal(type){userType=type;const isHost=type==='host';document.getElementById('modalTitle').innerText=isHost?'ثبت‌نام میزبان 🏡':'ورود یا ثبت‌نام در مسافران';document.getElementById('modalDescription').innerText=isHost?'برای ثبت‌نام به‌عنوان میزبان، اطلاعات خود را وارد کنید.':'برای ورود یا ثبت نام در مسافران شماره خود را وارد کنید.';document.getElementById('nameField').hidden=!isHost;document.getElementById('name').required=isHost;document.getElementById('phone').value='';document.getElementById('name').value='';document.getElementById('otpCode').value='';document.getElementById('phoneStep').hidden=false;document.getElementById('otpStep').hidden=true;setAuthStatus('authStatus','');setAuthStatus('otpStatus','');document.getElementById('modal').style.display='flex';document.getElementById('phone').focus()}
-function closeModal(){document.getElementById('modal').style.display='none'}
-function backToPhone(){document.getElementById('otpStep').hidden=true;document.getElementById('phoneStep').hidden=false;setAuthStatus('authStatus','');document.getElementById('phone').focus()}
-async function sendOtp(){const name=document.getElementById('name').value.trim(),phone=document.getElementById('phone').value.trim();if(!phone){setAuthStatus('authStatus','لطفاً شماره موبایل خود را وارد کنید.','error');return}if(userType==='host'&&!name){setAuthStatus('authStatus','لطفاً نام و نام خانوادگی را وارد کنید.','error');return}const button=document.getElementById('sendOtpBtn');button.disabled=true;button.textContent='در حال ارسال کد...';setAuthStatus('authStatus','در حال اتصال به سامانه پیامک...');try{const response=await fetch('/api/otp/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,type:userType,name})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||'ارسال کد انجام نشد.');document.getElementById('phoneStep').hidden=true;document.getElementById('otpStep').hidden=false;document.getElementById('otpInfo').textContent='کد شش‌رقمی به شماره '+(data.phone||phone)+' ارسال شد. کد تا پنج دقیقه اعتبار دارد.';setAuthStatus('otpStatus','');document.getElementById('otpCode').focus()}catch(error){setAuthStatus('authStatus',error.message||'ارتباط با سامانه پیامک برقرار نشد.','error')}finally{button.disabled=false;button.textContent='ادامه'}}
-function register(){sendOtp()}
-function resendOtp(){sendOtpFromOtpStep()}
-async function sendOtpFromOtpStep(){const phone=document.getElementById('phone').value.trim(),name=document.getElementById('name').value.trim();const button=document.getElementById('resendOtpBtn');button.disabled=true;button.textContent='در حال ارسال...';setAuthStatus('otpStatus','در حال درخواست کد جدید...');try{const response=await fetch('/api/otp/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,type:userType,name})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||'ارسال مجدد انجام نشد.');document.getElementById('otpCode').value='';document.getElementById('otpInfo').textContent='کد جدید به شماره '+(data.phone||phone)+' ارسال شد. کد تا پنج دقیقه اعتبار دارد.';setAuthStatus('otpStatus','کد جدید ارسال شد.','success')}catch(error){setAuthStatus('otpStatus',error.message||'ارسال مجدد انجام نشد.','error')}finally{button.disabled=false;button.textContent='ارسال مجدد کد'}}
-async function verifyOtp(){const phone=document.getElementById('phone').value.trim(),code=document.getElementById('otpCode').value.trim();if(!code){setAuthStatus('otpStatus','کد پیامک‌شده را وارد کنید.','error');return}const button=document.getElementById('verifyOtpBtn');button.disabled=true;button.textContent='در حال بررسی...';setAuthStatus('otpStatus','در حال بررسی کد...');try{const response=await fetch('/api/otp/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,code})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||'کد تأیید نشد.');const successMessage=userType==='host'?'شماره موبایل شما برای حساب میزبان تأیید شد. تکمیل پروفایل و ثبت اقامتگاه در مرحله بعد انجام می‌شود.':'ورود شما با شماره موبایل تأیید شد.';closeModal();alert(successMessage)}catch(error){setAuthStatus('otpStatus',error.message||'بررسی کد انجام نشد.','error')}finally{button.disabled=false;button.textContent='تأیید کد و ادامه'}}
+let authState = null;
+let otpCountdownInterval = null;
+
+function setAuthStatus(id,message,kind=''){
+  const el=document.getElementById(id);
+  el.textContent=message||'';
+  el.className='auth-status'+(kind?' '+kind:'');
+  el.hidden=!message;
+}
+
+function stopOtpCountdown(){
+  if(otpCountdownInterval){
+    clearInterval(otpCountdownInterval);
+    otpCountdownInterval=null;
+  }
+}
+
+function startOtpCountdown(seconds){
+  stopOtpCountdown();
+  const button=document.getElementById('resendOtpBtn');
+  const timer=document.getElementById('otpTimer');
+  let remaining=Math.max(0,Number(seconds)||60);
+  const render=()=>{
+    if(remaining>0){
+      button.disabled=true;
+      button.textContent='ارسال مجدد ('+toPersianDigits(remaining)+' ثانیه)';
+      timer.textContent='برای دریافت کد تازه، '+toPersianDigits(remaining)+' ثانیه صبر کنید.';
+    }else{
+      button.disabled=false;
+      button.textContent='ارسال مجدد کد';
+      timer.textContent='هنوز کدی دریافت نکرده‌اید؟';
+      stopOtpCountdown();
+    }
+  };
+  render();
+  if(remaining>0){
+    otpCountdownInterval=setInterval(()=>{
+      remaining--;
+      render();
+    },1000);
+  }
+}
+
+function renderAuthState(){
+  const loggedIn=!!(authState&&authState.authenticated);
+  const role=authState?.role||'guest';
+  const navAuth=document.getElementById('navAuthLink');
+  const guestLogin=document.getElementById('guestLoginBtn');
+  const hostRegister=document.getElementById('hostRegisterBtn');
+  const accountButton=document.getElementById('accountBtn');
+  if(navAuth) navAuth.hidden=loggedIn;
+  if(guestLogin) guestLogin.hidden=loggedIn;
+  if(hostRegister) hostRegister.hidden=loggedIn&&role==='host';
+  if(accountButton){
+    accountButton.hidden=!loggedIn;
+    accountButton.textContent=role==='host'?'حساب میزبان':'حساب مهمان';
+  }
+}
+
+async function loadAuthState(){
+  try{
+    const response=await fetch('/api/auth/me',{method:'GET',cache:'no-store',credentials:'same-origin'});
+    const data=await response.json().catch(()=>({}));
+    authState=response.ok&&data.authenticated?data:null;
+  }catch(error){
+    authState=null;
+  }
+  renderAuthState();
+  return authState;
+}
+
+function showAccountPanel(message){
+  stopOtpCountdown();
+  const isHost=authState?.role==='host';
+  document.getElementById('modalTitle').textContent=isHost?'حساب میزبان':'حساب مهمان';
+  document.getElementById('modalDescription').textContent='ورود شما به مسافران با موفقیت انجام شده است.';
+  document.getElementById('phoneStep').hidden=true;
+  document.getElementById('otpStep').hidden=true;
+  document.getElementById('accountStep').hidden=false;
+  document.getElementById('accountRole').textContent=isHost?'حساب میزبان':'حساب مهمان';
+  document.getElementById('accountPhone').textContent=authState?.phone||'شماره تأییدشده';
+  document.getElementById('accountStatus').textContent=message||'شماره موبایل شما تأیید شده و ورود شما فعال است.';
+  document.getElementById('logoutBtn').disabled=false;
+  document.getElementById('logoutBtn').textContent='خروج از حساب';
+  document.getElementById('modal').style.display='flex';
+}
+
+function openAccountPanel(){
+  if(!authState?.authenticated){
+    openModal('guest');
+    return;
+  }
+  showAccountPanel();
+}
+
+function openModal(type){
+  if(authState?.authenticated){
+    showAccountPanel();
+    return;
+  }
+  stopOtpCountdown();
+  userType=type;
+  const isHost=type==='host';
+  document.getElementById('modalTitle').textContent=isHost?'ثبت‌نام میزبان 🏡':'ورود یا ثبت‌نام در مسافران';
+  document.getElementById('modalDescription').textContent=isHost?'برای ثبت‌نام به‌عنوان میزبان، اطلاعات خود را وارد کنید.':'با شماره موبایل خود وارد شوید یا حساب مهمان بسازید.';
+  document.getElementById('nameField').hidden=!isHost;
+  document.getElementById('name').required=isHost;
+  document.getElementById('phone').value='';
+  document.getElementById('name').value='';
+  document.getElementById('otpCode').value='';
+  document.getElementById('phoneStep').hidden=false;
+  document.getElementById('otpStep').hidden=true;
+  document.getElementById('accountStep').hidden=true;
+  document.getElementById('sendOtpBtn').disabled=false;
+  document.getElementById('sendOtpBtn').textContent='دریافت کد تأیید';
+  document.getElementById('resendOtpBtn').disabled=true;
+  document.getElementById('resendOtpBtn').textContent='ارسال مجدد کد';
+  document.getElementById('otpTimer').textContent='';
+  setAuthStatus('authStatus','');
+  setAuthStatus('otpStatus','');
+  document.getElementById('modal').style.display='flex';
+  setTimeout(()=>document.getElementById('phone').focus(),50);
+}
+
+function closeModal(){
+  document.getElementById('modal').style.display='none';
+  stopOtpCountdown();
+}
+
+function backToPhone(){
+  document.getElementById('otpStep').hidden=true;
+  document.getElementById('phoneStep').hidden=false;
+  setAuthStatus('authStatus','');
+  setTimeout(()=>document.getElementById('phone').focus(),30);
+}
+
+async function sendOtp(){
+  const name=document.getElementById('name').value.trim();
+  const phone=document.getElementById('phone').value.trim();
+  if(!phone){
+    setAuthStatus('authStatus','لطفاً شماره موبایل خود را وارد کنید.','error');
+    return;
+  }
+  if(userType==='host'&&!name){
+    setAuthStatus('authStatus','لطفاً نام و نام خانوادگی را وارد کنید.','error');
+    return;
+  }
+  const button=document.getElementById('sendOtpBtn');
+  button.disabled=true;
+  button.textContent='در حال ارسال کد...';
+  setAuthStatus('authStatus','در حال ارسال پیامک تأیید...');
+  try{
+    const response=await fetch('/api/otp/send',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify({phone,type:userType,name})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok){
+      if(data.retryAfter) startOtpCountdown(data.retryAfter);
+      throw new Error(data.message||'ارسال کد انجام نشد.');
+    }
+    document.getElementById('phoneStep').hidden=true;
+    document.getElementById('otpStep').hidden=false;
+    document.getElementById('otpInfo').textContent='کد شش‌رقمی به شماره '+(data.phone||phone)+' ارسال شد.';
+    document.getElementById('otpCode').value='';
+    setAuthStatus('otpStatus','');
+    startOtpCountdown(data.resendAfter||60);
+    setTimeout(()=>document.getElementById('otpCode').focus(),30);
+  }catch(error){
+    setAuthStatus('authStatus',error.message||'ارتباط با سامانه پیامک برقرار نشد.','error');
+  }finally{
+    button.disabled=false;
+    button.textContent='دریافت کد تأیید';
+  }
+}
+
+function register(){
+  sendOtp();
+}
+
+function resendOtp(){
+  if(document.getElementById('resendOtpBtn').disabled) return;
+  sendOtpFromOtpStep();
+}
+
+async function sendOtpFromOtpStep(){
+  const phone=document.getElementById('phone').value.trim();
+  const name=document.getElementById('name').value.trim();
+  const button=document.getElementById('resendOtpBtn');
+  button.disabled=true;
+  button.textContent='در حال ارسال...';
+  setAuthStatus('otpStatus','در حال درخواست کد تازه...');
+  try{
+    const response=await fetch('/api/otp/send',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify({phone,type:userType,name})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok){
+      if(data.retryAfter) startOtpCountdown(data.retryAfter);
+      throw new Error(data.message||'ارسال مجدد انجام نشد.');
+    }
+    document.getElementById('otpCode').value='';
+    document.getElementById('otpInfo').textContent='کد تازه به شماره '+(data.phone||phone)+' ارسال شد.';
+    setAuthStatus('otpStatus','کد جدید ارسال شد.','success');
+    startOtpCountdown(data.resendAfter||60);
+  }catch(error){
+    setAuthStatus('otpStatus',error.message||'ارسال مجدد انجام نشد.','error');
+    if(!otpCountdownInterval){
+      button.disabled=false;
+      button.textContent='ارسال مجدد کد';
+    }
+  }
+}
+
+async function verifyOtp(){
+  const phone=document.getElementById('phone').value.trim();
+  const code=document.getElementById('otpCode').value.trim();
+  if(!code){
+    setAuthStatus('otpStatus','کد پیامک‌شده را وارد کنید.','error');
+    return;
+  }
+  const button=document.getElementById('verifyOtpBtn');
+  button.disabled=true;
+  button.textContent='در حال بررسی...';
+  setAuthStatus('otpStatus','در حال بررسی کد تأیید...');
+  try{
+    const response=await fetch('/api/otp/verify',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify({phone,code})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok) throw new Error(data.message||'کد تأیید نشد.');
+    stopOtpCountdown();
+    authState={authenticated:true,role:data.role||userType,phone:data.phone||phone};
+    const verifiedState=await loadAuthState();
+    if(!verifiedState){
+      authState={authenticated:true,role:data.role||userType,phone:data.phone||phone};
+      renderAuthState();
+    }
+    showAccountPanel(userType==='host'
+      ?'شماره شما تأیید شد. حساب میزبان شما فعال است.'
+      :'حساب مهمان شما فعال شد. می‌توانید از امکانات مسافران استفاده کنید.');
+  }catch(error){
+    setAuthStatus('otpStatus',error.message||'بررسی کد انجام نشد.','error');
+  }finally{
+    button.disabled=false;
+    button.textContent='تأیید کد و ورود';
+  }
+}
+
+async function logoutAccount(){
+  const button=document.getElementById('logoutBtn');
+  button.disabled=true;
+  button.textContent='در حال خروج...';
+  try{
+    const response=await fetch('/api/auth/logout',{
+      method:'POST',
+      credentials:'same-origin'
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok) throw new Error(data.message||'خروج از حساب انجام نشد.');
+    authState=null;
+    renderAuthState();
+    closeModal();
+  }catch(error){
+    button.disabled=false;
+    button.textContent='خروج از حساب';
+    document.getElementById('accountStatus').textContent=error.message||'ارتباط برقرار نشد. دوباره تلاش کنید.';
+  }
+}
 
 async function submitSupportMessage(event){
   event.preventDefault();
@@ -395,6 +709,8 @@ async function submitSupportMessage(event){
 function toggleFooterAdmin(){const button=document.querySelector('.footer-admin-toggle');const details=document.getElementById('footerAdminDetails');const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));details.hidden=expanded}
 function searchHomes(){const d=document.getElementById('destination').value.trim();if(!d){alert('لطفاً مقصد سفر را وارد کنید.');return}alert('مقصد انتخاب‌شده: '+d+'\nجستجوی واقعی اقامتگاه‌ها در مرحله اتصال به پایگاه داده فعال می‌شود.')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const modal=document.getElementById('modal');if(modal.style.display==='flex')closeModal()}});
+loadAuthState();
 </script>
 
 <script>
