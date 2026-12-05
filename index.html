@@ -289,6 +289,37 @@ footer a{display:block;margin:7px 0}
  .category-tile-copy strong{font-size:12px}
  .category-tile-copy small{font-size:9px}
 }
+ 
+/* Dedicated villa/suite and instant-reservation category */
+.instant-stays{margin-top:22px;padding-top:20px;border-top:1px solid #f0eee7}
+.instant-stays-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:13px}
+.instant-kicker{display:block;color:#a8792d;font-size:11px;font-weight:800;margin-bottom:3px}
+.instant-stays-heading h3{color:var(--green);font-size:19px;font-weight:900;line-height:1.55}
+.instant-stays-heading p{color:var(--muted);font-size:11px;margin-top:3px}
+.instant-mark{flex:0 0 auto;padding:7px 12px;border-radius:20px;background:#fff3e8;color:#a65228;font-size:11px;font-weight:800}
+.instant-stays-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.instant-stay-card{position:relative;display:flex;align-items:flex-end;min-height:210px;padding:17px;border:0;border-radius:17px;overflow:hidden;background-position:center;background-size:cover;text-align:right;cursor:pointer;box-shadow:0 8px 22px #153b2d16;transition:transform .2s,box-shadow .2s}
+.instant-stay-card::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,29,23,.88),rgba(8,29,23,.05) 88%)}
+.instant-stay-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px #153b2d22}
+.instant-stay-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.instant-villa{background-image:url('https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1000&q=82')}
+.instant-suite{background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=82')}
+.instant-card-copy{position:relative;z-index:1;display:block;color:#fff;text-shadow:0 1px 5px #071d18b0}
+.instant-card-copy strong{display:block;font-size:19px;font-weight:900}
+.instant-card-copy small{display:block;color:#edf4ee;font-size:11px;margin-top:2px}
+.instant-card-copy b{display:inline-block;margin-top:9px;padding:5px 11px;background:#f0c66f;color:#243a2f;border-radius:9px;font-size:11px;text-shadow:none}
+.instant-note{font-size:10px;color:var(--muted);margin-top:9px}
+@media(max-width:560px){
+ .instant-stays{margin-top:16px;padding-top:15px}
+ .instant-stays-heading{align-items:flex-start}
+ .instant-stays-heading h3{font-size:16px}
+ .instant-stays-heading p{font-size:10px;max-width:230px}
+ .instant-mark{font-size:9px;padding:6px 8px}
+ .instant-stays-grid{grid-template-columns:1fr;gap:9px}
+ .instant-stay-card{min-height:165px;border-radius:14px;padding:13px}
+ .instant-card-copy strong{font-size:16px}
+ .instant-card-copy small{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -334,6 +365,12 @@ footer a{display:block;margin:7px 0}
       <button class="quick-image-tile" type="button" style="background-image:url('/images/villa-special.webp')" onclick="quickFilter('pool')" aria-label="ویلای استخردار: شنا و استراحت در حریم خصوصی">
         <span class="category-tile-copy"><strong>ویلای استخردار</strong><small>شنا و استراحت در حریم خصوصی</small></span>
       </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=640&q=78')" onclick="quickFilter('villa')" aria-label="ویلاها: انتخاب انواع ویلا">
+        <span class="category-tile-copy"><strong>ویلاها</strong><small>از ویلای جمع‌وجور تا اقامتگاه خانوادگی</small></span>
+      </button>
+      <button class="quick-image-tile" type="button" style="background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=640&q=78')" onclick="quickFilter('suite')" aria-label="سوئیت‌ها: انتخاب انواع سوئیت">
+        <span class="category-tile-copy"><strong>سوئیت‌ها</strong><small>اقامت راحت برای سفرهای کوتاه</small></span>
+      </button>
       <button class="quick-image-tile" type="button" style="background-image:url('/images/house-view.webp')" onclick="quickFilter('scenic')" aria-label="خوش منظره: اقامت با چشم‌انداز تماشایی">
         <span class="category-tile-copy"><strong>خوش منظره</strong><small>اقامت با چشم‌انداز تماشایی</small></span>
       </button>
@@ -374,6 +411,25 @@ footer a{display:block;margin:7px 0}
         <span class="category-tile-copy"><strong>پت‌نواز</strong><small>سفر با همراهان پشمالو</small></span>
       </button>
     </div>
+    <section class="instant-stays" id="instant-stays" aria-labelledby="instantStaysTitle">
+      <div class="instant-stays-heading">
+        <div>
+          <span class="instant-kicker">انتخاب سریع‌تر</span>
+          <h3 id="instantStaysTitle">ویلا و سوئیت‌های رزرو فوری</h3>
+          <p>نوع اقامتگاهت را انتخاب کن تا فیلترهای رزرو فوری آماده شوند.</p>
+        </div>
+        <span class="instant-mark">رزرو فوری</span>
+      </div>
+      <div class="instant-stays-grid">
+        <button class="instant-stay-card instant-villa" type="button" onclick="quickFilter('villaInstant')" aria-label="نمایش ویلاهای رزرو فوری">
+          <span class="instant-card-copy"><strong>ویلاهای رزرو فوری</strong><small>ویلاهایی با امکان تأیید سریع رزرو</small><b>مشاهده ویلاها <span aria-hidden="true">←</span></b></span>
+        </button>
+        <button class="instant-stay-card instant-suite" type="button" onclick="quickFilter('suiteInstant')" aria-label="نمایش سوئیت‌های رزرو فوری">
+          <span class="instant-card-copy"><strong>سوئیت‌های رزرو فوری</strong><small>سوئیت‌هایی برای اقامت بی‌دردسرتر</small><b>مشاهده سوئیت‌ها <span aria-hidden="true">←</span></b></span>
+        </button>
+      </div>
+      <p class="instant-note">نمایش اقامتگاه‌های واقعی و وضعیت آزاد بودن تاریخ‌ها پس از اتصال فهرست میزبان‌ها فعال می‌شود.</p>
+    </section>
   </div>
 </div></section>
 
@@ -884,10 +940,14 @@ function toggleFooterAdmin(){const button=document.querySelector('.footer-admin-
 function quickFilter(kind){
   const presets={
     cabin:[['type','cabin']],
+    villa:[['type','villa']],
+    suite:[['type','suite']],
     pool:[['pool','yes'],['type','villa']],
     scenic:[['features','scenic']],
     waterfront:[['features','waterfront']],
     instant:[['features','instant']],
+    villaInstant:[['type','villa'],['features','instant']],
+    suiteInstant:[['type','suite'],['features','instant']],
     swiss:[['features','swiss'],['type','cabin']],
     rural:[['area','rural'],['features','eco']],
     jacuzzi:[['features','jacuzzi']],
