@@ -138,6 +138,33 @@ footer a{display:block;margin:7px 0}
 .account-details span{font-size:12px;color:var(--muted);letter-spacing:.3px}
 .account-check{width:25px;height:25px;border-radius:50%;background:#dff1e4;color:#237448;display:grid;place-items:center;font-weight:900}
 .account-status{font-size:12px;color:var(--muted);line-height:1.9;margin:8px 0 14px}
+
+.profile-step{padding-top:2px}
+.profile-intro{display:flex;align-items:flex-start;gap:12px;background:linear-gradient(135deg,#edf5ef,#fbf6e9);border:1px solid #e1eadf;border-radius:17px;padding:15px;margin:12px 0 17px}
+.profile-intro-icon{width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:linear-gradient(145deg,#276c58,#123d35);display:grid;place-items:center;color:#fff;font-size:21px;box-shadow:0 7px 16px #174b3f24}
+.profile-intro strong{display:block;color:var(--green);font-size:14px;margin:1px 0 3px}
+.profile-intro p{font-size:11px;color:#6b7b70;line-height:1.9}
+.profile-progress{display:flex;align-items:center;gap:7px;margin:0 0 12px;color:#8a978f;font-size:10px;font-weight:700}
+.profile-progress span{height:4px;flex:1;background:#e7eee6;border-radius:10px;overflow:hidden}
+.profile-progress span:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,#d9a441,#236b58);border-radius:10px}
+.profile-form{display:flex;flex-direction:column;gap:5px}
+.profile-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.profile-form label{display:block;text-align:right;font-size:11px;font-weight:800;color:#52675b;margin:8px 0 2px}
+.profile-field{position:relative}
+.profile-form input{width:100%;min-width:0;margin:4px 0 7px;padding:11px 12px;border:1px solid #e3e9e1;border-radius:11px;background:#fcfdfb;color:var(--ink);font:inherit;font-size:12px;outline:0;transition:border-color .2s,box-shadow .2s}
+.profile-form input:focus{border-color:#5f927d;box-shadow:0 0 0 3px #236b5812}
+.profile-form input::placeholder{color:#a0aaa2}
+.profile-form input[type="password"],.profile-form input.password-visible{padding-left:48px}
+.profile-password-toggle{position:absolute;left:8px;top:50%;transform:translateY(-36%);width:32px;height:32px;border:0;border-radius:9px;background:#edf3ee;color:#4f6c5d;cursor:pointer;font-size:15px}
+.profile-password-toggle:hover{background:#e2eee4}
+.profile-hint{font-size:10px;color:#87938a;line-height:1.8;margin:0 0 7px}
+.profile-status{font-size:12px;line-height:1.9;margin:6px 0;color:var(--muted)}
+.profile-status.error{color:#b42318}
+.profile-status.success{color:#16764b}
+.profile-submit{margin-top:11px!important;min-height:47px;border-radius:13px!important;background:linear-gradient(110deg,#174b3f,#236b58)!important;box-shadow:0 9px 22px #174b3f24}
+.profile-trust{display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:#89968d;margin-top:10px}
+.profile-trust span{color:#28764f;font-size:14px}
+@media(max-width:480px){.profile-form-grid{grid-template-columns:1fr;gap:0}.profile-intro{padding:12px}.profile-form input{padding:12px}}
 .account-btn{white-space:nowrap}
 @media(max-width:560px){.modal{padding:12px}.modal-content{padding:22px 18px;border-radius:18px}.navactions .account-btn{font-size:11px;padding:8px 10px}}
 @media(max-width:850px){.navlinks{display:none}.search{grid-template-columns:1fr 1fr;width:calc(100% - 40px);margin-top:-28px}.search .btn{min-height:48px}.field:nth-child(2){border-left:0}.destinations{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.featuregrid{grid-template-columns:repeat(2,1fr)}}
@@ -595,6 +622,47 @@ footer a{display:block;margin:7px 0}
       <button class="btn close-btn" type="button" onclick="backToPhone()">تغییر شماره موبایل</button>
     </div>
 
+    <div id="profileStep" class="profile-step" hidden>
+      <div class="profile-progress"><span></span><b>تکمیل حساب · مرحله پایانی</b></div>
+      <div class="profile-intro">
+        <div class="profile-intro-icon">✦</div>
+        <div>
+          <strong>به خانواده مسافران خوش آمدید</strong>
+          <p>برای ساخت حساب شخصی، مشخصات خود را وارد کنید. این اطلاعات فقط برای مدیریت حساب شما استفاده می‌شود.</p>
+        </div>
+      </div>
+      <form id="profileForm" class="profile-form" onsubmit="saveProfile(event)">
+        <div class="profile-form-grid">
+          <div>
+            <label for="profileFirstName">نام <span style="color:#c24b45">*</span></label>
+            <input id="profileFirstName" name="firstName" type="text" autocomplete="given-name" maxlength="60" placeholder="نام خود را وارد کنید" required>
+          </div>
+          <div>
+            <label for="profileLastName">نام خانوادگی <span style="color:#c24b45">*</span></label>
+            <input id="profileLastName" name="lastName" type="text" autocomplete="family-name" maxlength="60" placeholder="نام خانوادگی خود را وارد کنید" required>
+          </div>
+        </div>
+        <div>
+          <label for="profilePassword">رمز عبور <span style="color:#c24b45">*</span></label>
+          <div class="profile-field">
+            <input id="profilePassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="حداقل ۸ نویسه وارد کنید" required>
+            <button class="profile-password-toggle" type="button" aria-label="نمایش رمز عبور" onclick="toggleProfilePassword('profilePassword',this)">◉</button>
+          </div>
+        </div>
+        <div>
+          <label for="profilePasswordConfirm">تکرار رمز عبور <span style="color:#c24b45">*</span></label>
+          <div class="profile-field">
+            <input id="profilePasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="رمز عبور را دوباره وارد کنید" required>
+            <button class="profile-password-toggle" type="button" aria-label="نمایش تکرار رمز عبور" onclick="toggleProfilePassword('profilePasswordConfirm',this)">◉</button>
+          </div>
+          <p class="profile-hint">رمز عبور باید حداقل ۸ نویسه داشته باشد. آن را با دیگران به اشتراک نگذارید.</p>
+        </div>
+        <p id="profileStatus" class="profile-status" role="status" aria-live="polite" hidden></p>
+        <button class="btn btn-primary profile-submit" id="saveProfileBtn" type="submit">ثبت اطلاعات و ورود به مسافران</button>
+      </form>
+      <div class="profile-trust"><span>✓</span> شماره موبایل شما با موفقیت تأیید شده است</div>
+    </div>
+
     <div id="accountStep" hidden>
       <div class="account-card">
         <div class="account-avatar">م</div>
@@ -698,6 +766,22 @@ async function loadAuthState(){
   return authState;
 }
 
+function showProfileStep(){
+  stopOtpCountdown();
+  document.getElementById('modalTitle').textContent='تکمیل اطلاعات حساب';
+  document.getElementById('modalDescription').textContent='یک قدم تا شروع تجربه‌های خوب در مسافران';
+  document.getElementById('phoneStep').hidden=true;
+  document.getElementById('otpStep').hidden=true;
+  document.getElementById('profileStep').hidden=false;
+  document.getElementById('accountStep').hidden=true;
+  const firstName=document.getElementById('profileFirstName');
+  const lastName=document.getElementById('profileLastName');
+  if(authState?.firstName && !firstName.value) firstName.value=authState.firstName;
+  if(authState?.lastName && !lastName.value) lastName.value=authState.lastName;
+  document.getElementById('modal').style.display='flex';
+  setTimeout(()=>firstName.focus(),50);
+}
+
 function showAccountPanel(message){
   stopOtpCountdown();
   const isHost=authState?.role==='host';
@@ -705,6 +789,7 @@ function showAccountPanel(message){
   document.getElementById('modalDescription').textContent='ورود شما به مسافران با موفقیت انجام شده است.';
   document.getElementById('phoneStep').hidden=true;
   document.getElementById('otpStep').hidden=true;
+  document.getElementById('profileStep').hidden=true;
   document.getElementById('accountStep').hidden=false;
   document.getElementById('accountRole').textContent=isHost?'حساب میزبان':'حساب مهمان';
   document.getElementById('accountPhone').textContent=authState?.phone||'شماره تأییدشده';
@@ -724,7 +809,8 @@ function openAccountPanel(){
 
 function openModal(type){
   if(authState?.authenticated && (type!=='host' || authState.role==='host')){
-    showAccountPanel();
+    if(authState.profileComplete===false) showProfileStep();
+    else showAccountPanel();
     return;
   }
   stopOtpCountdown();
@@ -739,7 +825,10 @@ function openModal(type){
   document.getElementById('otpCode').value='';
   document.getElementById('phoneStep').hidden=false;
   document.getElementById('otpStep').hidden=true;
+  document.getElementById('profileStep').hidden=true;
   document.getElementById('accountStep').hidden=true;
+  document.getElementById('profileForm').reset();
+  setAuthStatus('profileStatus','');
   document.getElementById('sendOtpBtn').disabled=false;
   document.getElementById('sendOtpBtn').textContent='دریافت کد تأیید';
   document.getElementById('resendOtpBtn').disabled=true;
@@ -867,20 +956,75 @@ async function verifyOtp(){
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok) throw new Error(data.message||'کد تأیید نشد.');
     stopOtpCountdown();
-    authState={authenticated:true,role:data.role||userType,phone:data.phone||phone};
+    authState={authenticated:true,role:data.role||userType,phone:data.phone||phone,profileComplete:false};
     const verifiedState=await loadAuthState();
     if(!verifiedState){
-      authState={authenticated:true,role:data.role||userType,phone:data.phone||phone};
+      authState={authenticated:true,role:data.role||userType,phone:data.phone||phone,profileComplete:false};
       renderAuthState();
     }
-    showAccountPanel(userType==='host'
-      ?'شماره شما تأیید شد. حساب میزبان شما فعال است.'
-      :'حساب مهمان شما فعال شد. می‌توانید از امکانات مسافران استفاده کنید.');
+    if(authState?.profileComplete) {
+      showAccountPanel('خوش آمدید. ورود شما به مسافران با موفقیت انجام شد.');
+    } else {
+      showProfileStep();
+    }
   }catch(error){
     setAuthStatus('otpStatus',error.message||'بررسی کد انجام نشد.','error');
   }finally{
     button.disabled=false;
     button.textContent='تأیید کد و ورود';
+  }
+}
+
+function toggleProfilePassword(inputId,button){
+  const input=document.getElementById(inputId);
+  const visible=input.type==='password';
+  input.type=visible?'text':'password';
+  input.classList.toggle('password-visible',visible);
+  button.textContent=visible?'◎':'◉';
+  button.setAttribute('aria-label',visible?'مخفی کردن رمز عبور':'نمایش رمز عبور');
+}
+
+function setProfileStatus(message,kind=''){
+  const el=document.getElementById('profileStatus');
+  el.textContent=message||'';
+  el.className='profile-status'+(kind?' '+kind:'');
+  el.hidden=!message;
+}
+
+async function saveProfile(event){
+  event.preventDefault();
+  const firstName=document.getElementById('profileFirstName').value.trim();
+  const lastName=document.getElementById('profileLastName').value.trim();
+  const password=document.getElementById('profilePassword').value;
+  const passwordConfirm=document.getElementById('profilePasswordConfirm').value;
+
+  if(firstName.length<2){setProfileStatus('نام باید حداقل ۲ نویسه باشد.','error');return;}
+  if(lastName.length<2){setProfileStatus('نام خانوادگی باید حداقل ۲ نویسه باشد.','error');return;}
+  if(password.length<8){setProfileStatus('رمز عبور باید حداقل ۸ نویسه باشد.','error');return;}
+  if(password!==passwordConfirm){setProfileStatus('رمز عبور و تکرار آن یکسان نیستند.','error');return;}
+
+  const button=document.getElementById('saveProfileBtn');
+  button.disabled=true;
+  button.textContent='در حال ثبت اطلاعات...';
+  setProfileStatus('در حال ذخیره امن اطلاعات حساب شما...');
+  try{
+    const response=await fetch('/api/profile/complete',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify({firstName,lastName,password,passwordConfirm})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok) throw new Error(data.message||'ثبت اطلاعات انجام نشد.');
+    authState={...(authState||{}),authenticated:true,profileComplete:true,firstName,lastName,name:data.name||firstName+' '+lastName};
+    renderAuthState();
+    document.getElementById('profileForm').reset();
+    showAccountPanel('اطلاعات شخصی شما با موفقیت ثبت شد. به مسافران خوش آمدید.');
+  }catch(error){
+    setProfileStatus(error.message||'ثبت اطلاعات انجام نشد. دوباره تلاش کنید.','error');
+  }finally{
+    button.disabled=false;
+    button.textContent='ثبت اطلاعات و ورود به مسافران';
   }
 }
 
