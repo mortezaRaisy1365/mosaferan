@@ -154,9 +154,39 @@ document.querySelectorAll('[data-status]').forEach(button=>{
     button.classList.add('active');selectedStatus=button.dataset.status;loadPhotos(false);
   });
 });
-refreshBtn.addEventListener('click',()=>loadPhotos(false));
+let legacyMigrationCursor=null;
+let legacyMigrationFinished=false;
+async function migrateLegacyPhotoBatch(){
+  if(legacyMigrationFinished)return {migrated:0,remaining:false};
+  const url='/api/admin/host-photos/migrate'+(legacyMigrationCursor?'?cursor='+encodeURIComponent(legacyMigrationCursor):'');
+  const response=await fetch(url,{method:'POST',credentials:'include',cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.message||'آماده‌سازی عکس‌های قبلی انجام نشد.');
+  legacyMigrationCursor=data.nextCursor||null;
+  legacyMigrationFinished=!legacyMigrationCursor;
+  return {migrated:Number(data.migrated)||0,remaining:!legacyMigrationFinished};
+}
+async function refreshAdminPanel(){
+  showMessage('در حال شناسایی و آماده‌سازی عکس‌های قبلی...');
+  let totalMigrated=0,batches=0;
+  try{
+    let result={remaining:!legacyMigrationFinished};
+    while(result.remaining&&batches<20){
+      result=await migrateLegacyPhotoBatch();
+      totalMigrated+=result.migrated;
+      batches++;
+    }
+    await loadPhotos(false);
+    if(totalMigrated>0)showMessage(totalMigrated+' عکس قبلی هم به فهرست بررسی مدیر اضافه شد.','success');
+    if(!legacyMigrationFinished)showMessage('بخشی از عکس‌های قبلی شناسایی شد. برای ادامهٔ بررسی عکس‌های قدیمی، دوباره «به‌روزرسانی» را بزنید.','success');
+  }catch(error){
+    await loadPhotos(false);
+    showMessage(error.message||'آماده‌سازی عکس‌های قبلی انجام نشد.','error');
+  }
+}
+refreshBtn.addEventListener('click',refreshAdminPanel);
 loadMoreBtn.addEventListener('click',()=>loadPhotos(true));
-loadPhotos(false);
+refreshAdminPanel();
 </script>
 </body>
 </html>
