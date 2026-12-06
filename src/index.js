@@ -6,7 +6,7 @@ const JSON_HEADERS = {
 
 const OTP_TTL_SECONDS = 300;
 const RESEND_WAIT_SECONDS = 60;
-const MAX_SENDS_PER_PHONE_PER_DAY = 5;
+const MAX_SENDS_PER_PHONE_PER_DAY = 10;
 const MAX_SENDS_PER_IP_PER_DAY = 20;
 const MAX_VERIFY_ATTEMPTS = 5;
 // Cloudflare Workers enforces a 100,000-iteration PBKDF2 ceiling.
