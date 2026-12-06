@@ -1529,6 +1529,58 @@ async function handleAdminHostPhotos(request, env) {
 
 
 
+async function handleAdminHostAddresses(request, env) {
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  const access = await getAdminSession(request, env);
+  if (access.response) return access.response;
+  const kv = env.KV_BINDING;
+  const cursor = new URL(request.url).searchParams.get("cursor") || undefined;
+  try {
+    const listed = await kv.list({
+      prefix: "host:address:",
+      limit: 50,
+      ...(cursor ? { cursor } : {})
+    });
+    const addresses = await Promise.all((listed.keys || []).map(async key => {
+      const hostPhone = normaliseIranianPhone(key.name.slice("host:address:".length));
+      if (!hostPhone) return null;
+      const raw = await kv.get(key.name);
+      if (!raw) return null;
+      try {
+        const address = JSON.parse(raw);
+        if (!address || !String(address.fullAddress || "").trim()) return null;
+        let hostName = "";
+        const profileRaw = await kv.get("user:profile:" + hostPhone);
+        if (profileRaw) {
+          try {
+            const profile = JSON.parse(profileRaw);
+            hostName = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+          } catch {}
+        }
+        return {
+          hostPhoneMasked: maskPhone(hostPhone),
+          hostName,
+          country: String(address.country || ""),
+          fullAddress: String(address.fullAddress || ""),
+          postalCode: String(address.postalCode || ""),
+          updatedAt: Number(address.updatedAt) || null
+        };
+      } catch {
+        return null;
+      }
+    }));
+    return json({
+      ok: true,
+      addresses: addresses.filter(Boolean),
+      nextCursor: listed.list_complete ? null : (listed.cursor || null)
+    });
+  } catch (error) {
+    console.error("Admin host address list failed", { errorName: String(error?.name || "Error") });
+    return json({ ok: false, message: "دریافت نشانی اقامتگاه‌ها انجام نشد." }, 503);
+  }
+}
+
 async function handleAdminPhotoMigration(request, env) {
   if (request.method !== "POST") {
     return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
@@ -1710,6 +1762,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
   if (url.pathname === "/api/host/address") return handleHostAddress(request, env);
   if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
+  if (url.pathname === "/api/admin/host-addresses") return handleAdminHostAddresses(request, env);
   if (url.pathname === "/api/admin/host-photos/migrate") return handleAdminPhotoMigration(request, env);
   if (url.pathname === "/api/admin/host-photos") return handleAdminHostPhotos(request, env);
   const adminPhotoFileMatch = /^\/api\/admin\/host-photos\/([0-9a-f-]{36})\/file$/i.exec(url.pathname);
