@@ -495,15 +495,13 @@ async function completeProfile(request, env) {
   const lastName = normaliseProfileName(body.lastName);
   const persianNamePattern = /^[\p{Script=Arabic}\p{M}]+(?:[ \u00A0\u200c.'’ʼ-][\p{Script=Arabic}\p{M}]+)*$/u;
   const englishNamePattern = /^[\p{Script=Latin}\p{M}]+(?:[ \u00A0.'’ʼ-][\p{Script=Latin}\p{M}]+)*$/u;
-  const validProfileName = value => persianNamePattern.test(value) || englishNamePattern.test(value);
+  const bothPersian = persianNamePattern.test(firstName) && persianNamePattern.test(lastName);
+  const bothEnglish = englishNamePattern.test(firstName) && englishNamePattern.test(lastName);
   const password = String(body.password || "");
   const passwordConfirm = String(body.passwordConfirm || "");
 
-  if (firstName.length < 2 || !validProfileName.test(firstName)) {
-    return json({ ok: false, message: "نام را فقط به فارسی یا فقط به انگلیسی وارد کنید؛ ترکیب دو زبان مجاز نیست." }, 400);
-  }
-  if (lastName.length < 2 || !validProfileName.test(lastName)) {
-    return json({ ok: false, message: "نام خانوادگی را فقط به فارسی یا فقط به انگلیسی وارد کنید؛ ترکیب دو زبان مجاز نیست." }, 400);
+  if (firstName.length < 2 || lastName.length < 2 || (!bothPersian && !bothEnglish)) {
+    return json({ ok: false, message: "نام و نام خانوادگی را هر دو به فارسی یا هر دو به انگلیسی وارد کنید؛ ترکیب دو زبان مجاز نیست." }, 400);
   }
   if (password.length < 8 || password.length > 128) {
     return json({ ok: false, message: "رمز عبور باید حداقل ۸ و حداکثر ۱۲۸ نویسه باشد." }, 400);
