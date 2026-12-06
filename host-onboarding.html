@@ -1100,6 +1100,7 @@ async function saveHostAddress(event){
     const response=await fetch('/api/host/address',{
       method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
       body:JSON.stringify({
+        countryCode:values.countryCode,
         country:values.country,
         province:values.province,
         county:values.county,
