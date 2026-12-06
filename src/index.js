@@ -1022,7 +1022,7 @@ async function handleHostDocumentUpload(request, env) {
     const previousRaw = await env.KV_BINDING.get(kvKey);
     let previousRecord = null;
     try { previousRecord = previousRaw ? JSON.parse(previousRaw) : null; } catch {}
-    await env.KV_BINDING.put(storageKey, upload.bytes);
+    await env.KV_BINDING.put(storageKey, upload.bytes.buffer.slice(upload.bytes.byteOffset, upload.bytes.byteOffset + upload.bytes.byteLength));
     await env.KV_BINDING.put(kvKey, JSON.stringify(record));
     if (previousRecord?.storageKey && previousRecord.storageKey !== storageKey) {
       try { await env.KV_BINDING.delete(previousRecord.storageKey); }
@@ -1461,7 +1461,7 @@ async function handleHostPhotoUpload(request, env, session, kv, listKey, readLis
     };
     const globalMeta = { ...meta, hostPhone: session.phone, storageKey, storageStatus: "stored" };
 
-    await kv.put(storageKey, upload.bytes);
+    await kv.put(storageKey, upload.bytes.buffer.slice(upload.bytes.byteOffset, upload.bytes.byteOffset + upload.bytes.byteLength));
     try {
       await kv.put("host:photo:meta:" + id, JSON.stringify(globalMeta));
       photos.push(meta);
