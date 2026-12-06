@@ -29,10 +29,13 @@ h1{font-size:23px;margin:0 0 8px;color:#183e32}
 .meta{color:var(--muted);font-size:11px;line-height:2;overflow-wrap:anywhere;white-space:pre-line}
 .status{display:inline-block;border-radius:8px;padding:4px 8px;font-size:10px;margin-top:8px;background:#fff5e3;color:#805b18}
 .status.approved{background:#eaf6ed;color:#216b43}.status.rejected{background:#fff0ed;color:#a3332a}
+.status.removal_requested{background:#fff5e3;color:#805b18}.status.archived{background:#eef1f0;color:#586b61}
 .note{width:100%;min-height:54px;border:1px solid #dce5dc;border-radius:9px;padding:8px;font:inherit;font-size:11px;margin-top:10px;resize:vertical}
 .actions{display:flex;gap:7px;margin-top:10px}
 .btn-approve{background:#1e654b;border-color:#1e654b;color:#fff;flex:1}
 .btn-reject{background:#fff1ee;border-color:#f0d7d2;color:#9a342c;flex:1}
+.btn-remove{background:#1e5949;border-color:#1e5949;color:#fff;flex:1}
+.btn-keep{background:#eef4f0;border-color:#d6e2d8;color:#285642;flex:1}
 .empty,.message{padding:18px;border:1px dashed #d2dfd4;border-radius:12px;color:var(--muted);font-size:13px;line-height:2;text-align:center}
 .message.error{background:#fff0ed;border-style:solid;border-color:#f2d5d0;color:#9a342c}
 .message.success{background:#edf7ef;border-style:solid;border-color:#d5ead9;color:#216b43}
@@ -55,6 +58,8 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:20px}
         <button type="button" class="active" data-status="pending">در انتظار بررسی</button>
         <button type="button" data-status="approved">تأییدشده‌ها</button>
         <button type="button" data-status="rejected">ردشده‌ها</button>
+        <button type="button" data-status="removal_requested">درخواست‌های حذف</button>
+        <button type="button" data-status="archived">خارج‌شده از مجموعه</button>
         <button type="button" data-status="all">همه عکس‌ها</button>
       </div>
       <button type="button" class="btn" id="refreshBtn">به‌روزرسانی</button>
@@ -80,8 +85,20 @@ function showMessage(text,kind=''){
   messageBox.className='message'+(kind?' '+kind:'');
   messageBox.hidden=!text;
 }
+const areaLabels={
+  exterior:'نمای بیرونی',living_room:'پذیرایی و نشیمن',bedroom:'اتاق خواب',kitchen:'آشپزخانه',
+  bathroom:'حمام',toilet:'سرویس بهداشتی',terrace:'تراس',balcony:'بالکن',pool:'استخر',
+  yard:'حیاط و محوطه',view:'منظره و چشم‌انداز',parking:'پارکینگ',other:'سایر بخش‌ها'
+};
 function statusLabel(status){
-  return status==='approved'?'تأییدشده':status==='rejected'?'ردشده':'در انتظار بررسی';
+  const labels={
+    pending:'در انتظار بررسی عکس',
+    approved:'عکس تأیید شده',
+    rejected:'عکس رد شده',
+    removal_requested:'درخواست حذف منتظر تصمیم مدیر',
+    archived:'با تأیید مدیر از مجموعه فعال خارج شده'
+  };
+  return labels[status]||'در انتظار بررسی عکس';
 }
 function createPhotoCard(photo){
   const card=document.createElement('article');card.className='photo-card';
@@ -90,9 +107,14 @@ function createPhotoCard(photo){
   const body=document.createElement('div');body.className='photo-body';
   const name=document.createElement('p');name.className='file-name';name.textContent=photo.name||'عکس بدون نام';
   const meta=document.createElement('div');meta.className='meta';
+  const address=photo.hostAddress
+    ? [photo.hostAddress.country,photo.hostAddress.fullAddress,photo.hostAddress.postalCode?'کدپستی: '+photo.hostAddress.postalCode:''].filter(Boolean).join('، ')
+    : 'نشانی میزبان ثبت نشده است';
   meta.textContent='میزبان: '+(photo.hostName||'نام ثبت نشده')+' · '+(photo.hostPhoneMasked||'')+
+    '\nبخش اقامتگاه: '+(areaLabels[photo.area]||'سایر بخش‌ها')+
     '\nحجم: '+(Number(photo.size||0)/1024/1024).toFixed(2)+' مگابایت'+
     '\nتاریخ ارسال: '+(photo.uploadedAt?new Date(photo.uploadedAt).toLocaleString('fa-IR'):'نامشخص')+
+    '\nنشانی: '+address+
     '\nنسخه ایمیلی: '+(photo.adminNotified?'ارسال‌شده':'ارسال نشده؛ در پنل موجود است');
   const status=document.createElement('span');status.className='status '+(photo.reviewStatus||'pending');
   status.textContent=statusLabel(photo.reviewStatus||'pending');body.append(name,meta,status);
@@ -105,6 +127,15 @@ function createPhotoCard(photo){
     const reject=document.createElement('button');reject.type='button';reject.className='btn btn-reject';reject.textContent='رد عکس';
     reject.addEventListener('click',()=>reviewPhoto(photo,'rejected',note.value,reject));
     actions.append(approve,reject);body.append(note,actions);
+  }else if(photo.reviewStatus==='removal_requested'){
+    const note=document.createElement('textarea');note.className='note';note.maxLength=500;
+    note.placeholder='توضیح مدیر (اختیاری)';
+    const actions=document.createElement('div');actions.className='actions';
+    const archive=document.createElement('button');archive.type='button';archive.className='btn btn-remove';archive.textContent='تأیید خروج از مجموعه';
+    archive.addEventListener('click',()=>reviewPhoto(photo,'approve_removal',note.value,archive));
+    const keep=document.createElement('button');keep.type='button';keep.className='btn btn-keep';keep.textContent='رد درخواست؛ نگه‌داشتن عکس';
+    keep.addEventListener('click',()=>reviewPhoto(photo,'deny_removal',note.value,keep));
+    actions.append(archive,keep);body.append(note,actions);
   }else if(photo.reviewNote){
     const note=document.createElement('div');note.className='meta';note.textContent='یادداشت مدیر: '+photo.reviewNote;body.append(note);
   }
