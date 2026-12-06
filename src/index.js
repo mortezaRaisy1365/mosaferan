@@ -407,6 +407,39 @@ async function sendSupportEmail(request, env) {
   }
 }
 
+async function sendKavenegarWelcomeSms(env, phone) {
+  if (!env.KAVENEGAR_WELCOME_TEMPLATE) return false;
+
+  const endpoint = new URL(
+    "https://api.kavenegar.com/v1/" +
+    encodeURIComponent(env.KAVENEGAR_API_KEY) +
+    "/verify/lookup.json"
+  );
+  endpoint.searchParams.set("receptor", phone);
+  endpoint.searchParams.set("token", "خوش آمدید");
+  endpoint.searchParams.set("template", env.KAVENEGAR_WELCOME_TEMPLATE);
+  endpoint.searchParams.set("type", "sms");
+
+  try {
+    const response = await fetch(endpoint.toString(), { method: "GET" });
+    const data = await response.json().catch(() => null);
+    const status = Number(data?.return?.status);
+    if (!response.ok || !data || status !== 200) {
+      console.error("Kavenegar welcome SMS rejected", {
+        httpStatus: response.status,
+        apiStatus: Number.isFinite(status) ? status : null
+      });
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Kavenegar welcome SMS network error", {
+      errorName: String(error?.name || "Error")
+    });
+    return false;
+  }
+}
+
 async function verifyOtp(request, env) {
   if (request.method !== "POST") return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
   const body = await readJson(request);
@@ -489,6 +522,27 @@ async function verifyOtp(request, env) {
         errorName: String(error?.name || "Error")
       });
     }
+  }
+
+  // Send a one-time welcome SMS only after a successful OTP verification.
+  // SMS delivery failure must never prevent the user from entering the site.
+  const welcomeSentKey = "user:welcome-sms-sent:" + phone;
+  const welcomeAttemptKey = "user:welcome-sms-attempt:" + phone;
+  try {
+    if (env.KAVENEGAR_WELCOME_TEMPLATE &&
+        !(await kv.get(welcomeSentKey)) &&
+        !(await kv.get(welcomeAttemptKey))) {
+      await kv.put(welcomeAttemptKey, "1", { expirationTtl: 900 });
+      const welcomeAccepted = await sendKavenegarWelcomeSms(env, phone);
+      if (welcomeAccepted) {
+        await kv.put(welcomeSentKey, String(now));
+        await kv.delete(welcomeAttemptKey);
+      }
+    }
+  } catch (error) {
+    console.error("Welcome SMS bookkeeping failed", {
+      errorName: String(error?.name || "Error")
+    });
   }
 
   const response = json({
