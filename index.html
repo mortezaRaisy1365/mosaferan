@@ -760,7 +760,13 @@ async function loadAuthState(){
   try{
     const response=await fetch('/api/auth/me',{method:'GET',cache:'no-store',credentials:'same-origin'});
     const data=await response.json().catch(()=>({}));
-    authState=response.ok&&data.authenticated?data:null;
+    authState=response.ok&&data.authenticated?{
+      ...data,
+      // Older Worker deployments may not yet include profileComplete.
+      // Treat a missing flag as an incomplete profile so the user is
+      // always routed to the registration form instead of the account panel.
+      profileComplete:data.profileComplete===true || !!(data.firstName && data.lastName)
+    }:null;
   }catch(error){
     authState=null;
   }
