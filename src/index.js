@@ -638,7 +638,8 @@ async function updateProfileAvatar(request, env) {
 
 async function completeProfile(request, env) {
   if (request.method !== "POST") return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
-  const session = await getSession(request, env);
+  const resolvedSession = await resolveSession(request, env);
+  const session = resolvedSession?.session || null;
   if (!session) return json({ ok: false, message: "نشست ورود معتبر نیست. دوباره با پیامک وارد شوید." }, 401);
 
   const body = await readJson(request);
@@ -690,7 +691,7 @@ async function completeProfile(request, env) {
     await env.KV_BINDING.put("user:profile:" + session.phone, JSON.stringify(profile));
 
     session.name = firstName + " " + lastName;
-    const sessionToken = readSessionToken(request);
+    const sessionToken = resolvedSession.token;
     if (!sessionToken) {
       console.error("Profile completion missing session cookie");
       return json({ ok: false, message: "نشست ورود منقضی شده است. دوباره با پیامک وارد شوید." }, 401);
