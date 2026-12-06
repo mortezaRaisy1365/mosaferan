@@ -75,13 +75,16 @@ legend,.section-label{font-size:13px;font-weight:900;color:#344f42;margin:6px 0 
 .photo-area-select{width:100%;margin-top:7px;border:1px solid #dce5dc;border-radius:8px;padding:7px;background:#fff;color:#355346;font-size:10px}
 .photo-remove-request{display:block;width:100%;margin-top:8px;border:1px solid #ead8d5;border-radius:8px;padding:6px;background:#fff3f1;color:#9a342c;font-size:10px;cursor:pointer}
 .photo-remove-request:disabled{opacity:.55;cursor:wait}
-.address-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.address-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .address-field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .address-field.full{grid-column:1/-1}
 .address-field label{font-size:12px;font-weight:800;color:#344f42}
-.address-input{width:100%;border:1px solid #dce5dc;border-radius:10px;padding:11px 12px;font:inherit;font-size:12px;color:#294a3b;background:#fff}
+.address-input{width:100%;min-width:0;border:1px solid #dce5dc;border-radius:10px;padding:11px 12px;font:inherit;font-size:12px;color:#171717;background:#fff}
 .address-input:focus,.photo-area-select:focus{outline:2px solid #43816644;border-color:#438166}
+.address-input:disabled{background:#f1f3f0;color:#7a827c;cursor:not-allowed}
 .address-field textarea{min-height:100px;resize:vertical;line-height:2}
+.address-hint{font-size:10px;line-height:1.8;color:#171717;margin:0}
+#addressDataStatus{display:block}
 .empty-photos{font-size:11px;color:#171717;border:1px dashed #d9e2d8;border-radius:12px;padding:14px;text-align:center;margin-top:12px}
 .status{font-size:12px;line-height:1.9;margin:12px 0;padding:9px 12px;border-radius:10px;background:#f2f5ef;color:#627368}
 .status[hidden]{display:none}
@@ -289,19 +292,64 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
     <form id="hostAddressForm" novalidate>
       <div class="address-grid">
         <div class="address-field">
-          <label for="hostCountry">کشور <span class="req">*</span></label>
-          <input class="address-input" id="hostCountry" name="country" type="text" value="ایران" autocomplete="country-name" maxlength="80" required placeholder="مثال: ایران">
+          <label for="hostCountry">۱. کشور <span class="req">*</span></label>
+          <select class="address-input" id="hostCountry" name="country" required>
+            <option value="IR" selected>ایران</option>
+          </select>
+        </div>
+        <div class="address-field" id="hostIranProvinceField">
+          <label for="hostProvince">۲. استان <span class="req">*</span></label>
+          <select class="address-input" id="hostProvince" name="province" required disabled>
+            <option value="">ابتدا کشور را انتخاب کنید</option>
+          </select>
+        </div>
+        <div class="address-field" id="hostIranCountyField">
+          <label for="hostCounty">۳. شهرستان <span class="req">*</span></label>
+          <select class="address-input" id="hostCounty" name="county" required disabled>
+            <option value="">ابتدا استان را انتخاب کنید</option>
+          </select>
+        </div>
+        <div class="address-field" id="hostIranCityField">
+          <label for="hostCitySelect">۴. شهر <span class="req">*</span></label>
+          <select class="address-input" id="hostCitySelect" name="city" required disabled>
+            <option value="">ابتدا شهرستان را انتخاب کنید</option>
+          </select>
+        </div>
+        <div class="address-field" id="hostIranOtherCityField" hidden>
+          <label for="hostCityOther">نام روستا یا شهر ثبت‌نشده <span class="req">*</span></label>
+          <input class="address-input" id="hostCityOther" type="text" maxlength="120" placeholder="نام روستا یا آبادی">
+        </div>
+        <div class="address-field" id="hostIranOtherCountyField" hidden>
+          <label for="hostCountyOther">نام شهرستان <span class="req">*</span></label>
+          <input class="address-input" id="hostCountyOther" type="text" maxlength="120" placeholder="نام شهرستان">
+        </div>
+        <div class="address-field" id="hostForeignProvinceField" hidden>
+          <label for="hostProvinceOther">استان / ایالت <span class="req">*</span></label>
+          <input class="address-input" id="hostProvinceOther" type="text" maxlength="120" placeholder="نام استان یا ایالت">
+        </div>
+        <div class="address-field" id="hostForeignCountyField" hidden>
+          <label for="hostCountyForeign">شهرستان / منطقه (اختیاری)</label>
+          <input class="address-input" id="hostCountyForeign" type="text" maxlength="120" placeholder="نام شهرستان یا منطقه">
+        </div>
+        <div class="address-field" id="hostForeignCityField" hidden>
+          <label for="hostCityForeign">شهر / روستا <span class="req">*</span></label>
+          <input class="address-input" id="hostCityForeign" type="text" maxlength="120" placeholder="نام شهر یا روستا">
+        </div>
+        <div class="address-field full">
+          <label for="hostLocality">بخش، دهستان یا محله (اختیاری)</label>
+          <input class="address-input" id="hostLocality" type="text" maxlength="160" placeholder="نام بخش، دهستان، محله یا منطقه">
+        </div>
+        <div class="address-field full">
+          <label for="hostFullAddress">نشانی دقیق اقامتگاه <span class="req">*</span></label>
+          <textarea class="address-input" id="hostFullAddress" name="fullAddress" maxlength="1000" required placeholder="خیابان، کوچه، پلاک، نام ساختمان، طبقه و هر توضیحی که پیدا کردن اقامتگاه را آسان می‌کند"></textarea>
         </div>
         <div class="address-field">
           <label for="hostPostalCode">کد پستی (اختیاری)</label>
           <input class="address-input" id="hostPostalCode" name="postalCode" type="text" maxlength="30" autocomplete="postal-code" placeholder="کد پستی اقامتگاه">
         </div>
-        <div class="address-field full">
-          <label for="hostFullAddress">آدرس کامل اقامتگاه <span class="req">*</span></label>
-          <textarea class="address-input" id="hostFullAddress" name="fullAddress" maxlength="1000" required placeholder="استان، شهر، روستا، خیابان، کوچه، پلاک و نشانی دقیق اقامتگاه"></textarea>
-        </div>
       </div>
-      <p class="note">نشانی کامل برای بررسی و مدیریت پرونده دریافت می‌شود و در این مرحله به‌صورت عمومی برای بازدیدکنندگان نمایش داده نمی‌شود.</p>
+      <p class="security" id="addressDataStatus" role="status" aria-live="polite">در حال بارگذاری فهرست کشورها، استان‌ها و شهرستان‌ها...</p>
+      <p class="note">برای ایران، استان، شهرستان و شهر از فهرست انتخاب می‌شوند. اگر نام روستا یا شهر شما در فهرست نبود، گزینه «روستا یا شهر دیگر» را انتخاب و نام آن را وارد کنید. نشانی کامل فقط در پنل خصوصی مدیر نمایش داده می‌شود.</p>
       <div class="actions">
         <button class="btn btn-primary" id="saveHostAddressBtn" type="submit">ذخیره آدرس اقامتگاه</button>
       </div>
@@ -353,6 +401,160 @@ let hostDraftSaveQueue=Promise.resolve();
 let hostDraftTimer=null;
 let hostDraftRestoring=false;
 let hostDraftProcessedPhotos=new WeakMap();
+let hostAddressReferenceData=null;
+let hostServerAddress=null;
+
+function setAddressDataStatus(message,isError=false){
+  const element=document.getElementById('addressDataStatus');
+  if(!element)return;
+  element.textContent=message;
+  element.style.color=isError?'#a3332a':'#171717';
+}
+function replaceSelectOptions(select,items,placeholder,valueOf,labelOf){
+  if(!select)return;
+  select.replaceChildren();
+  const first=document.createElement('option');
+  first.value='';
+  first.textContent=placeholder;
+  select.append(first);
+  items.forEach(item=>{
+    const option=document.createElement('option');
+    option.value=String(valueOf(item));
+    option.textContent=String(labelOf(item));
+    select.append(option);
+  });
+}
+async function loadAddressReferenceData(){
+  const response=await fetch('/address-data-ir.json',{method:'GET',cache:'force-cache'});
+  if(!response.ok)throw new Error('فهرست کشورها و تقسیمات کشوری بارگذاری نشد.');
+  const data=await response.json();
+  if(!Array.isArray(data.countries)||!Array.isArray(data.provinces)||!Array.isArray(data.counties)||!Array.isArray(data.cities)){
+    throw new Error('ساختار فهرست نشانی معتبر نیست.');
+  }
+  hostAddressReferenceData=data;
+  const countries=[...data.countries].sort((a,b)=>{
+    if(a.code==='IR')return -1;
+    if(b.code==='IR')return 1;
+    return a.name.localeCompare(b.name,'fa');
+  });
+  replaceSelectOptions(document.getElementById('hostCountry'),countries,'انتخاب کشور',item=>item.code,item=>item.name);
+  document.getElementById('hostCountry').value='IR';
+  replaceSelectOptions(document.getElementById('hostProvince'),[...data.provinces].sort((a,b)=>a.name.localeCompare(b.name,'fa')),'انتخاب استان',item=>item.id,item=>item.name);
+  setAddressCountryMode();
+  setAddressDataStatus('فهرست '+countries.length+' کشور، '+data.provinces.length+' استان، '+data.counties.length+' شهرستان و '+data.cities.length+' شهر آماده است.');
+}
+function updateAddressCountyOptions(selectedCounty=''){
+  const provinceId=Number(document.getElementById('hostProvince').value||0);
+  const select=document.getElementById('hostCounty');
+  const counties=(hostAddressReferenceData?.counties||[]).filter(item=>Number(item.provinceId)===provinceId).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+  replaceSelectOptions(select,counties,provinceId?'انتخاب شهرستان':'ابتدا استان را انتخاب کنید',item=>item.id,item=>item.name);
+  select.disabled=!provinceId||!counties.length;
+  document.getElementById('hostIranOtherCountyField').hidden=true;
+  document.getElementById('hostCountyOther').value='';
+  if(selectedCounty){
+    const match=counties.find(item=>String(item.id)===String(selectedCounty)||item.name===selectedCounty);
+    if(match)select.value=String(match.id);
+    else if(provinceId){
+      const other=document.createElement('option');other.value='other';other.textContent='شهرستان دیگر (تکمیل دستی)';
+      select.append(other);select.value='other';
+      document.getElementById('hostIranOtherCountyField').hidden=false;
+      document.getElementById('hostCountyOther').value=selectedCounty;
+    }
+  }
+  updateAddressCityOptions();
+}
+function updateAddressCityOptions(selectedCity=''){
+  const countyId=Number(document.getElementById('hostCounty').value||0);
+  const select=document.getElementById('hostCitySelect');
+  const cities=(hostAddressReferenceData?.cities||[]).filter(item=>Number(item.countyId)===countyId).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+  replaceSelectOptions(select,cities,countyId?'انتخاب شهر':'ابتدا شهرستان را انتخاب کنید',item=>item.id,item=>item.name);
+  if(countyId){
+    const other=document.createElement('option');other.value='other';other.textContent='روستا یا شهر دیگر (تکمیل دستی)';
+    select.append(other);
+  }
+  select.disabled=!countyId;
+  document.getElementById('hostIranOtherCityField').hidden=true;
+  document.getElementById('hostCityOther').value='';
+  if(selectedCity){
+    const match=cities.find(item=>String(item.id)===String(selectedCity)||item.name===selectedCity);
+    if(match)select.value=String(match.id);
+    else if(countyId){
+      select.value='other';
+      document.getElementById('hostIranOtherCityField').hidden=false;
+      document.getElementById('hostCityOther').value=selectedCity;
+    }
+  }
+}
+function setAddressCountryMode(){
+  const isIran=document.getElementById('hostCountry').value==='IR';
+  document.getElementById('hostIranProvinceField').hidden=!isIran;
+  document.getElementById('hostIranCountyField').hidden=!isIran;
+  document.getElementById('hostIranCityField').hidden=!isIran;
+  document.getElementById('hostForeignProvinceField').hidden=isIran;
+  document.getElementById('hostForeignCountyField').hidden=isIran;
+  document.getElementById('hostForeignCityField').hidden=isIran;
+  document.getElementById('hostProvince').required=isIran;
+  document.getElementById('hostCounty').required=isIran;
+  document.getElementById('hostCitySelect').required=isIran;
+  document.getElementById('hostProvinceOther').required=!isIran;
+  document.getElementById('hostCityForeign').required=!isIran;
+  if(isIran)updateAddressCountyOptions();
+  else{
+    document.getElementById('hostIranOtherCityField').hidden=true;
+    document.getElementById('hostIranOtherCountyField').hidden=true;
+  }
+}
+function currentAddressFormValues(){
+  const countrySelect=document.getElementById('hostCountry');
+  const isIran=countrySelect.value==='IR';
+  let province='',county='',city='';
+  if(isIran){
+    province=document.getElementById('hostProvince').selectedOptions[0]?.textContent||'';
+    county=document.getElementById('hostCounty').value==='other'
+      ? document.getElementById('hostCountyOther').value.trim()
+      : (document.getElementById('hostCounty').selectedOptions[0]?.textContent||'');
+    city=document.getElementById('hostCitySelect').value==='other'
+      ? document.getElementById('hostCityOther').value.trim()
+      : (document.getElementById('hostCitySelect').selectedOptions[0]?.textContent||'');
+  }else{
+    province=document.getElementById('hostProvinceOther').value.trim();
+    county=document.getElementById('hostCountyForeign').value.trim();
+    city=document.getElementById('hostCityForeign').value.trim();
+  }
+  return {
+    countryCode:countrySelect.value,
+    country:countrySelect.selectedOptions[0]?.textContent||'',
+    province,county,city,
+    locality:document.getElementById('hostLocality').value.trim(),
+    addressLine:document.getElementById('hostFullAddress').value.trim(),
+    postalCode:document.getElementById('hostPostalCode').value.trim()
+  };
+}
+function applyHostAddressToForm(address){
+  if(!address||!hostAddressReferenceData)return;
+  const countrySelect=document.getElementById('hostCountry');
+  let countryCode=String(address.countryCode||'');
+  if(!countryCode){
+    const matched=hostAddressReferenceData.countries.find(item=>item.name===String(address.country||'').trim());
+    countryCode=matched?.code||'IR';
+  }
+  if(![...countrySelect.options].some(option=>option.value===countryCode))countryCode='IR';
+  countrySelect.value=countryCode;
+  setAddressCountryMode();
+  if(countryCode==='IR'){
+    const province=(hostAddressReferenceData.provinces||[]).find(item=>item.name===address.province);
+    document.getElementById('hostProvince').value=province?String(province.id):'';
+    updateAddressCountyOptions(address.county||'');
+    updateAddressCityOptions(address.city||'');
+  }else{
+    document.getElementById('hostProvinceOther').value=address.province||'';
+    document.getElementById('hostCountyForeign').value=address.county||'';
+    document.getElementById('hostCityForeign').value=address.city||'';
+  }
+  document.getElementById('hostLocality').value=address.locality||'';
+  document.getElementById('hostFullAddress').value=address.addressLine||address.fullAddress||'';
+  document.getElementById('hostPostalCode').value=address.postalCode||'';
+}
 
 function setHostDraftStatus(message,isError=false){
   const element=document.getElementById('hostDraftStatus');
@@ -429,11 +631,7 @@ async function buildHostDraftRecord(){
     updatedAt:Date.now(),
     accommodationType:document.querySelector('input[name="accommodationType"]:checked')?.value||'',
     rentalType:document.querySelector('input[name="rentalType"]:checked')?.value||'',
-    address:{
-      country:document.getElementById('hostCountry')?.value||'ایران',
-      fullAddress:document.getElementById('hostFullAddress')?.value||'',
-      postalCode:document.getElementById('hostPostalCode')?.value||''
-    },
+    address:currentAddressFormValues(),
     documents:{
       property:document.getElementById('hostPropertyDocument')?.files?.[0]||null,
       permit:document.getElementById('hostTourismPermit')?.files?.[0]||null
@@ -491,9 +689,17 @@ async function restoreHostDraft(){
     }
     markSelectedTypes();
     if(draft.address){
-      document.getElementById('hostCountry').value=draft.address.country||'ایران';
-      document.getElementById('hostFullAddress').value=draft.address.fullAddress||'';
-      document.getElementById('hostPostalCode').value=draft.address.postalCode||'';
+      applyHostAddressToForm({
+        ...(hostServerAddress||{}),
+        ...draft.address,
+        countryCode:draft.address.countryCode||hostServerAddress?.countryCode||'',
+        country:draft.address.country||hostServerAddress?.country||'ایران',
+        province:draft.address.province||hostServerAddress?.province||'',
+        county:draft.address.county||hostServerAddress?.county||'',
+        city:draft.address.city||hostServerAddress?.city||'',
+        locality:draft.address.locality||hostServerAddress?.locality||'',
+        addressLine:draft.address.addressLine||draft.address.fullAddress||hostServerAddress?.addressLine||hostServerAddress?.fullAddress||''
+      });
     }
     const propertyFile=draft.documents?.property;
     const permitFile=draft.documents?.permit;
@@ -870,27 +1076,42 @@ async function loadHostAddress(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.message||'دریافت نشانی اقامتگاه انجام نشد.');
   if(data.address){
-    document.getElementById('hostCountry').value=data.address.country||'ایران';
-    document.getElementById('hostFullAddress').value=data.address.fullAddress||'';
-    document.getElementById('hostPostalCode').value=data.address.postalCode||'';
+    hostServerAddress=data.address;
+    applyHostAddressToForm(data.address);
     showStatus('hostAddressStatus','نشانی قبلی شما بارگذاری شد؛ در صورت نیاز آن را ویرایش و ذخیره کنید.','success');
   }
 }
 async function saveHostAddress(event){
   event.preventDefault();
-  const country=document.getElementById('hostCountry').value.trim();
-  const fullAddress=document.getElementById('hostFullAddress').value.trim();
-  const postalCode=document.getElementById('hostPostalCode').value.trim();
-  if(!country){showStatus('hostAddressStatus','لطفاً کشور را وارد کنید.','error');return}
-  if(fullAddress.length<8){showStatus('hostAddressStatus','لطفاً آدرس کامل اقامتگاه را وارد کنید.','error');return}
+  const values=currentAddressFormValues();
+  const fullAddress=values.addressLine;
+  if(!values.country){showStatus('hostAddressStatus','لطفاً کشور را انتخاب کنید.','error');return}
+  if(values.countryCode==='IR'){
+    if(!values.province){showStatus('hostAddressStatus','لطفاً استان را انتخاب کنید.','error');return}
+    if(!values.county){showStatus('hostAddressStatus','لطفاً شهرستان را انتخاب کنید.','error');return}
+    if(!values.city){showStatus('hostAddressStatus','لطفاً شهر یا روستا را مشخص کنید.','error');return}
+  }else{
+    if(!values.province){showStatus('hostAddressStatus','لطفاً استان یا ایالت را وارد کنید.','error');return}
+    if(!values.city){showStatus('hostAddressStatus','لطفاً شهر یا روستا را وارد کنید.','error');return}
+  }
+  if(fullAddress.length<8){showStatus('hostAddressStatus','لطفاً نشانی دقیق، شامل خیابان، کوچه یا پلاک را وارد کنید.','error');return}
   const button=document.getElementById('saveHostAddressBtn');button.disabled=true;
   try{
     const response=await fetch('/api/host/address',{
       method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-      body:JSON.stringify({country,fullAddress,postalCode})
+      body:JSON.stringify({
+        country:values.country,
+        province:values.province,
+        county:values.county,
+        city:values.city,
+        locality:values.locality,
+        addressLine:values.addressLine,
+        postalCode:values.postalCode
+      })
     });
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok)throw new Error(data.message||'ذخیره نشانی انجام نشد.');
+    hostServerAddress=data.address||null;
     await saveHostDraftNow().catch(()=>{});
     showStatus('hostAddressStatus',data.message||'نشانی ذخیره شد.','success');
   }catch(error){showStatus('hostAddressStatus',error.message||'ذخیره نشانی انجام نشد.','error');}
@@ -910,6 +1131,26 @@ document.querySelectorAll('.host-photo-input').forEach(input=>input.addEventList
   renderSelectedPreviews();
   scheduleHostDraftSave(100);
 }));
+document.getElementById('hostCountry').addEventListener('change',()=>{
+  setAddressCountryMode();
+  scheduleHostDraftSave(100);
+});
+document.getElementById('hostProvince').addEventListener('change',()=>{
+  document.getElementById('hostIranOtherCountyField').hidden=true;
+  document.getElementById('hostCountyOther').value='';
+  updateAddressCountyOptions();
+  scheduleHostDraftSave(100);
+});
+document.getElementById('hostCounty').addEventListener('change',()=>{
+  const isOther=document.getElementById('hostCounty').value==='other';
+  document.getElementById('hostIranOtherCountyField').hidden=!isOther;
+  updateAddressCityOptions();
+  scheduleHostDraftSave(100);
+});
+document.getElementById('hostCitySelect').addEventListener('change',()=>{
+  document.getElementById('hostIranOtherCityField').hidden=document.getElementById('hostCitySelect').value!=='other';
+  scheduleHostDraftSave(100);
+});
 document.getElementById('hostAddressForm').addEventListener('input',()=>scheduleHostDraftSave(250));
 document.getElementById('hostAddressForm').addEventListener('change',()=>scheduleHostDraftSave(100));
 document.getElementById('hostOnboardingForm').addEventListener('submit',saveHostOnboarding);
@@ -966,6 +1207,8 @@ async function initHostPage(){
   }
 
   document.getElementById('hostPage').hidden=false;
+  try{await loadAddressReferenceData();}
+  catch(error){setAddressDataStatus(error.message||'دریافت فهرست نشانی انجام نشد.',true);}
   try{await loadHostOnboarding();}
   catch(error){showStatus('hostOnboardingStatus',error.message||'دریافت اطلاعات اقامتگاه انجام نشد.','error');}
   try{await loadHostPhotos();}
