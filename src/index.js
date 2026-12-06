@@ -24,13 +24,17 @@ const AVATAR_PRESETS = new Set(["leaf", "mountain", "flower", "wave", "sunrise",
 const MAX_HOST_DOCUMENT_BYTES = 5 * 1024 * 1024;
 const MAX_HOST_ONBOARDING_REQUEST_BYTES = 15 * 1024 * 1024;
 const MAX_HOST_PHOTO_BYTES = 2 * 1024 * 1024;
-const MAX_HOST_PHOTO_COUNT = 10;
+const MAX_HOST_PHOTO_COUNT = 30;
 const HOST_ACCOMMODATION_TYPES = new Set([
   "villa", "apartment", "cabin", "house", "suite", "hotel_apartment",
   "hostel", "guesthouse", "traditional_hotel", "pension", "eco_lodge",
   "rural_nomadic"
 ]);
 const HOST_RENTAL_TYPES = new Set(["entire", "semi_private", "shared"]);
+const HOST_PHOTO_AREAS = new Set([
+  "exterior", "living_room", "bedroom", "kitchen", "bathroom", "toilet",
+  "terrace", "balcony", "pool", "yard", "view", "parking", "other"
+]);
 
 
 function json(data, status = 200, extraHeaders = {}) {
@@ -617,6 +621,7 @@ async function notifyAdminPhotoUpload(env, record, meta) {
           "یک عکس جدید از طرف میزبان در مسافران بارگذاری شده است.",
           "",
           "نام فایل: " + String(record.name || "photo"),
+          "بخش اقامتگاه: " + String(record.area || "other"),
           "شماره میزبان: " + maskPhone(meta.hostPhone),
           "وضعیت: در انتظار بررسی مدیر",
           "",
@@ -1025,6 +1030,51 @@ async function handleHostOnboarding(request, env) {
 }
 
 
+async function handleHostAddress(request, env) {
+  if (!env.KV_BINDING) {
+    return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  }
+  const session = await getSession(request, env);
+  if (!session) return json({ ok: false, message: "برای ثبت نشانی ابتدا وارد حساب شوید." }, 401);
+  if (session.role !== "host") return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
+
+  const key = "host:address:" + session.phone;
+  if (request.method === "GET") {
+    try {
+      const raw = await env.KV_BINDING.get(key);
+      const address = raw ? JSON.parse(raw) : null;
+      return json({
+        ok: true,
+        address: address ? {
+          country: String(address.country || ""),
+          fullAddress: String(address.fullAddress || ""),
+          postalCode: String(address.postalCode || ""),
+          updatedAt: Number(address.updatedAt) || null
+        } : null
+      });
+    } catch {
+      return json({ ok: false, message: "دریافت نشانی اقامتگاه انجام نشد." }, 503);
+    }
+  }
+  if (request.method !== "POST") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+
+  const body = await readJson(request);
+  if (!body) return json({ ok: false, message: "اطلاعات نشانی معتبر نیست." }, 400);
+  const country = String(body.country || "").trim().slice(0, 80);
+  const fullAddress = String(body.fullAddress || "").trim().slice(0, 1000);
+  const postalCode = String(body.postalCode || "").trim().slice(0, 30);
+  if (!country) return json({ ok: false, message: "لطفاً کشور اقامتگاه را مشخص کنید." }, 400);
+  if (!fullAddress || fullAddress.length < 8) return json({ ok: false, message: "لطفاً آدرس کامل اقامتگاه را وارد کنید." }, 400);
+  try {
+    const address = { country, fullAddress, postalCode, updatedAt: Date.now() };
+    await env.KV_BINDING.put(key, JSON.stringify(address));
+    return json({ ok: true, message: "نشانی اقامتگاه با موفقیت ذخیره شد.", address });
+  } catch (error) {
+    console.error("Host address save failed", { errorName: String(error?.name || "Error") });
+    return json({ ok: false, message: "ذخیره نشانی انجام نشد. دوباره تلاش کنید." }, 503);
+  }
+}
+
 async function readHostPhotoJson(request) {
   const declaredLength = Number(request.headers.get("content-length") || 0);
   const maxRequestBytes = Math.ceil(MAX_HOST_PHOTO_BYTES / 3) * 4 + 64 * 1024;
@@ -1083,6 +1133,8 @@ function validateHostPhoto(file) {
     return { record: null, error: "محتوای فایل با نوع عکس انتخاب‌شده مطابقت ندارد." };
   }
 
+  const area = HOST_PHOTO_AREAS.has(String(file.area || "other"))
+    ? String(file.area || "other") : "other";
   const safeName = String(file.name || "photo")
     .replace(/[\\/\u0000-\u001f\u007f]/g, "_")
     .slice(0, 120);
@@ -1092,6 +1144,7 @@ function validateHostPhoto(file) {
       mimeType,
       size: decoded.length,
       dataUrl: file.dataUrl,
+      area,
       uploadedAt: Date.now()
     },
     error: null
@@ -1103,12 +1156,8 @@ async function handleHostPhotos(request, env) {
     return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
   }
   const session = await getSession(request, env);
-  if (!session) {
-    return json({ ok: false, message: "برای بارگذاری عکس‌ها ابتدا وارد حساب شوید." }, 401);
-  }
-  if (session.role !== "host") {
-    return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
-  }
+  if (!session) return json({ ok: false, message: "برای بارگذاری عکس‌ها ابتدا وارد حساب شوید." }, 401);
+  if (session.role !== "host") return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
 
   const kv = env.KV_BINDING;
   const listKey = "host:photos:list:" + session.phone;
@@ -1127,7 +1176,7 @@ async function handleHostPhotos(request, env) {
 
   if (request.method === "GET") {
     try {
-      return json({ ok: true, photos: await readList() });
+      return json({ ok: true, photos: await readList(), maxActivePhotos: MAX_HOST_PHOTO_COUNT });
     } catch {
       return json({ ok: false, message: "دریافت عکس‌های ثبت‌شده انجام نشد." }, 503);
     }
@@ -1135,18 +1184,73 @@ async function handleHostPhotos(request, env) {
 
   if (request.method === "POST") {
     const body = await readHostPhotoJson(request);
-    if (!body) {
-      return json({ ok: false, message: "فایل ارسالی معتبر نیست یا حجم آن بیش از حد مجاز است." }, 400);
+    if (!body) return json({ ok: false, message: "فایل یا درخواست ارسالی معتبر نیست." }, 400);
+
+    if (body.action === "request_removal") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false, message: "شناسه عکس معتبر نیست." }, 400);
+      try {
+        const photos = await readList();
+        const index = photos.findIndex(photo => photo.id === id);
+        if (index < 0) return json({ ok: false, message: "عکس موردنظر در پرونده شما پیدا نشد." }, 404);
+        const photo = photos[index];
+        if (photo.reviewStatus === "archived") {
+          return json({ ok: false, message: "این عکس قبلاً با تأیید مدیر از مجموعه فعال خارج شده است." }, 409);
+        }
+        if (photo.reviewStatus === "removal_requested") {
+          return json({ ok: true, message: "درخواست خروج این عکس قبلاً برای مدیر ارسال شده است.", photos });
+        }
+        const requestedAt = Date.now();
+        const previousReviewStatus = ["approved", "pending", "rejected"].includes(photo.reviewStatus)
+          ? photo.reviewStatus : "pending";
+        const nextPhoto = {
+          ...photo,
+          reviewStatus: "removal_requested",
+          previousReviewStatus,
+          removalRequestedAt: requestedAt
+        };
+        photos[index] = nextPhoto;
+        const metaKey = "host:photo:meta:" + id;
+        const rawMeta = await kv.get(metaKey);
+        const oldMeta = rawMeta ? JSON.parse(rawMeta) : {};
+        await kv.put(metaKey, JSON.stringify({
+          ...oldMeta,
+          ...nextPhoto,
+          hostPhone: session.phone,
+          storageStatus: "stored"
+        }));
+        await kv.put(listKey, JSON.stringify(photos));
+        await kv.put("host:photo:review:" + id + ":" + requestedAt, JSON.stringify({
+          photoId: id,
+          hostPhone: session.phone,
+          decision: "removal_requested",
+          note: String(body.note || "").trim().slice(0, 500),
+          reviewedAt: requestedAt,
+          reviewedBy: session.phone
+        }));
+        return json({
+          ok: true,
+          message: "درخواست حذف برای مدیر ارسال شد. عکس تا زمان بررسی مدیر نگهداری می‌شود و شما نمی‌توانید آن را شخصاً حذف کنید.",
+          photos
+        });
+      } catch (error) {
+        console.error("Host photo removal request failed", { errorName: String(error?.name || "Error") });
+        return json({ ok: false, message: "ثبت درخواست حذف انجام نشد." }, 503);
+      }
     }
+
     const validation = validateHostPhoto(body.photo);
     if (validation.error) return json({ ok: false, message: validation.error }, 400);
-
-    let photos;
     try {
-      photos = await readList();
-      const activeCount = photos.filter(photo => photo.reviewStatus !== "rejected").length;
+      const photos = await readList();
+      const activeCount = photos.filter(photo =>
+        !["rejected", "removal_requested", "archived"].includes(photo.reviewStatus)
+      ).length;
       if (activeCount >= MAX_HOST_PHOTO_COUNT) {
-        return json({ ok: false, message: "حداکثر ۱۰ عکس در انتظار بررسی یا تأییدشده برای هر اقامتگاه می‌توانید داشته باشید. عکس‌های ردشده محفوظ می‌مانند و می‌توانید عکس جایگزین بفرستید." }, 400);
+        return json({
+          ok: false,
+          message: "حداکثر ۳۰ عکس فعال در انتظار بررسی یا تأییدشده برای هر اقامتگاه می‌توانید داشته باشید. ابتدا برای عکس‌های قدیمی درخواست خروج از مجموعه بدهید تا پس از بررسی مدیر، عکس‌های جایگزین اضافه کنید."
+        }, 400);
       }
 
       const id = crypto.randomUUID();
@@ -1158,27 +1262,21 @@ async function handleHostPhotos(request, env) {
         name: record.name,
         mimeType: record.mimeType,
         size: record.size,
+        area: record.area,
         uploadedAt: record.uploadedAt,
         reviewStatus: "pending",
         reviewedAt: null,
         reviewNote: "",
         adminNotified: false
       };
-      const globalMeta = {
-        ...meta,
-        hostPhone: session.phone,
-        storageStatus: "stored"
-      };
+      const globalMeta = { ...meta, hostPhone: session.phone, storageStatus: "stored" };
 
-      // Photo records have no KV expiration. The application never deletes them.
-      // A separate metadata key lets the admin review queue find every upload.
+      // Original image data is retained without an application expiry or host-side delete path.
       await kv.put(photoKey, JSON.stringify(record));
       await kv.put(globalMetaKey, JSON.stringify(globalMeta));
       photos.push(meta);
       await kv.put(listKey, JSON.stringify(photos));
 
-      // Send a second copy as an email attachment to the manager's mailbox.
-      // A mail-provider failure must never delete or undo the saved photo.
       const notification = await notifyAdminPhotoUpload(env, record, globalMeta);
       if (notification.sent) {
         meta.adminNotified = true;
@@ -1194,8 +1292,8 @@ async function handleHostPhotos(request, env) {
       return json({
         ok: true,
         message: notification.sent
-          ? "عکس در حساب شما ذخیره شد و یک نسخه هم برای مدیر مسافران ایمیل شد. عکس اکنون در انتظار بررسی مدیر است."
-          : "عکس در فضای خصوصی مسافران ذخیره شد و در صف بررسی مدیر قرار گرفت؛ ارسال نسخه ایمیلی مدیر انجام نشد.",
+          ? "عکس در فضای خصوصی ذخیره شد، نسخه‌ای برای مدیر ایمیل شد و در انتظار بررسی است."
+          : "عکس در فضای خصوصی ذخیره و در صف بررسی مدیر ثبت شد؛ ارسال ایمیل مدیر انجام نشد.",
         photo: meta,
         photos,
         emailNotificationSent: notification.sent
@@ -1205,24 +1303,20 @@ async function handleHostPhotos(request, env) {
         errorName: String(error?.name || "Error"),
         errorMessage: String(error?.message || "No details").slice(0, 160)
       });
-      return json({ ok: false, message: "ذخیره یا ثبت عکس انجام نشد. پیش از ارسال دوباره، فهرست عکس‌های ثبت‌شده را بررسی کنید." }, 503);
+      return json({ ok: false, message: "ذخیره عکس انجام نشد. پیش از ارسال دوباره، فهرست عکس‌های ثبت‌شده را بررسی کنید." }, 503);
     }
   }
 
   if (request.method === "DELETE") {
-    return json({
-      ok: false,
-      message: "برای حفظ سوابق و جلوگیری از حذف ناخواسته، عکس‌های بارگذاری‌شده قابل حذف نیستند."
-    }, 403);
+    return json({ ok: false, message: "حذف مستقیم عکس توسط میزبان مجاز نیست؛ فقط می‌توانید درخواست حذف برای بررسی مدیر ثبت کنید." }, 403);
   }
-
   return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
 }
 
+
+
 async function handleAdminHostPhotos(request, env) {
-  if (!env.KV_BINDING) {
-    return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
-  }
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
   const access = await getAdminSession(request, env);
   if (access.response) return access.response;
   const adminSession = access.session;
@@ -1231,16 +1325,12 @@ async function handleAdminHostPhotos(request, env) {
 
   if (request.method === "GET") {
     const status = url.searchParams.get("status") || "pending";
-    if (!["pending", "approved", "rejected", "all"].includes(status)) {
+    if (!["pending", "approved", "rejected", "removal_requested", "archived", "all"].includes(status)) {
       return json({ ok: false, message: "فیلتر وضعیت معتبر نیست." }, 400);
     }
     const cursor = url.searchParams.get("cursor") || undefined;
     try {
-      const listed = await kv.list({
-        prefix: "host:photo:meta:",
-        limit: 50,
-        ...(cursor ? { cursor } : {})
-      });
+      const listed = await kv.list({ prefix: "host:photo:meta:", limit: 50, ...(cursor ? { cursor } : {}) });
       const entries = await Promise.all((listed.keys || []).map(async key => {
         const raw = await kv.get(key.name);
         if (!raw) return null;
@@ -1249,7 +1339,8 @@ async function handleAdminHostPhotos(request, env) {
           if (!meta || meta.storageStatus !== "stored" ||
               !/^[0-9a-f-]{36}$/i.test(String(meta.id || "")) ||
               !/^09\d{9}$/.test(String(meta.hostPhone || ""))) return null;
-          if (status !== "all" && (meta.reviewStatus || "pending") !== status) return null;
+          const reviewStatus = meta.reviewStatus || "pending";
+          if (status !== "all" && reviewStatus !== status) return null;
           const profileRaw = await kv.get("user:profile:" + meta.hostPhone);
           let hostName = "";
           if (profileRaw) {
@@ -1258,23 +1349,37 @@ async function handleAdminHostPhotos(request, env) {
               hostName = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
             } catch {}
           }
+          let hostAddress = null;
+          const addressRaw = await kv.get("host:address:" + meta.hostPhone);
+          if (addressRaw) {
+            try {
+              const address = JSON.parse(addressRaw);
+              hostAddress = {
+                country: String(address.country || ""),
+                fullAddress: String(address.fullAddress || ""),
+                postalCode: String(address.postalCode || "")
+              };
+            } catch {}
+          }
           return {
             id: meta.id,
             hostPhone: meta.hostPhone,
             hostPhoneMasked: maskPhone(meta.hostPhone),
             hostName,
+            hostAddress,
             name: meta.name,
             mimeType: meta.mimeType,
             size: Number(meta.size) || 0,
+            area: HOST_PHOTO_AREAS.has(meta.area) ? meta.area : "other",
             uploadedAt: Number(meta.uploadedAt) || null,
-            reviewStatus: meta.reviewStatus || "pending",
+            reviewStatus,
             reviewedAt: Number(meta.reviewedAt) || null,
             reviewNote: String(meta.reviewNote || ""),
+            previousReviewStatus: String(meta.previousReviewStatus || ""),
+            removalRequestedAt: Number(meta.removalRequestedAt) || null,
             adminNotified: !!meta.adminNotified
           };
-        } catch {
-          return null;
-        }
+        } catch { return null; }
       }));
       entries.sort((a, b) => Number(b?.uploadedAt || 0) - Number(a?.uploadedAt || 0));
       return json({
@@ -1283,9 +1388,7 @@ async function handleAdminHostPhotos(request, env) {
         nextCursor: listed.list_complete ? null : (listed.cursor || null)
       });
     } catch (error) {
-      console.error("Admin photo queue read failed", {
-        errorName: String(error?.name || "Error")
-      });
+      console.error("Admin photo queue read failed", { errorName: String(error?.name || "Error") });
       return json({ ok: false, message: "دریافت صف بررسی عکس‌ها انجام نشد." }, 503);
     }
   }
@@ -1297,7 +1400,7 @@ async function handleAdminHostPhotos(request, env) {
     const decision = String(body?.decision || "");
     const note = String(body?.note || "").trim().slice(0, 500);
     if (!/^[0-9a-f-]{36}$/i.test(id) || !hostPhone ||
-        !["approved", "rejected"].includes(decision)) {
+        !["approved", "rejected", "approve_removal", "deny_removal"].includes(decision)) {
       return json({ ok: false, message: "اطلاعات بررسی عکس معتبر نیست." }, 400);
     }
 
@@ -1310,63 +1413,74 @@ async function handleAdminHostPhotos(request, env) {
         return json({ ok: false, message: "عکس موردنظر پیدا نشد." }, 404);
       }
 
-      const reviewedAt = Date.now();
-      const nextMeta = {
-        ...meta,
-        reviewStatus: decision,
-        reviewedAt,
-        reviewedBy: adminSession.phone,
-        reviewNote: note
-      };
-      await kv.put(metaKey, JSON.stringify(nextMeta));
+      let nextStatus=decision;
+      let previousReviewStatus=meta.previousReviewStatus;
+      let message="";
+      if(decision==="approve_removal"){
+        if(meta.reviewStatus!=="removal_requested")return json({ok:false,message:"این عکس درخواست حذف در انتظار تأیید ندارد."},409);
+        nextStatus="archived";
+        message="عکس از مجموعه فعال خارج شد؛ نسخه اصلی و سوابق آن همچنان محفوظ است.";
+      }else if(decision==="deny_removal"){
+        if(meta.reviewStatus!=="removal_requested")return json({ok:false,message:"این عکس درخواست حذف در انتظار تأیید ندارد."},409);
+        nextStatus=["approved","pending","rejected"].includes(meta.previousReviewStatus)?meta.previousReviewStatus:"pending";
+        message="درخواست حذف پذیرفته نشد؛ عکس در پرونده میزبان باقی ماند.";
+      }else{
+        if(meta.reviewStatus!=="pending")return json({ok:false,message:"فقط عکس‌های در انتظار بررسی را می‌توان تأیید یا رد کرد."},409);
+        message=decision==="approved"?"عکس تأیید شد.":"عکس رد شد؛ نسخهٔ آن همچنان محفوظ است.";
+      }
 
-      const hostListKey = "host:photos:list:" + hostPhone;
-      const rawList = await kv.get(hostListKey);
-      if (rawList) {
-        let photos = [];
-        try { photos = JSON.parse(rawList) || []; } catch {}
-        const index = Array.isArray(photos) ? photos.findIndex(photo => photo?.id === id) : -1;
-        if (index >= 0) {
-          photos[index] = {
+      const reviewedAt=Date.now();
+      const nextMeta={
+        ...meta,
+        reviewStatus:nextStatus,
+        reviewedAt,
+        reviewedBy:adminSession.phone,
+        reviewNote:note || (decision==="approve_removal"?"درخواست حذف با تأیید مدیر انجام شد.":meta.reviewNote||""),
+        ...(decision==="approve_removal"?{archivedAt:reviewedAt,archivedBy:adminSession.phone}:{}),
+        ...(decision==="deny_removal"?{removalDeniedAt:reviewedAt}:{}),
+        ...(decision==="approve_removal"||decision==="deny_removal"?{previousReviewStatus:""}:{})
+      };
+      await kv.put(metaKey,JSON.stringify(nextMeta));
+
+      const hostListKey="host:photos:list:"+hostPhone;
+      const rawList=await kv.get(hostListKey);
+      if(rawList){
+        let photos=[];
+        try{photos=JSON.parse(rawList)||[];}catch{}
+        const index=Array.isArray(photos)?photos.findIndex(photo=>photo?.id===id):-1;
+        if(index>=0){
+          photos[index]={
             ...photos[index],
-            reviewStatus: decision,
+            reviewStatus:nextStatus,
             reviewedAt,
-            reviewNote: note
+            reviewNote:nextMeta.reviewNote,
+            previousReviewStatus:nextMeta.previousReviewStatus||"",
+            ...(decision==="approve_removal"?{archivedAt:reviewedAt}:{}),
+            ...(decision==="deny_removal"?{removalDeniedAt:reviewedAt}:{})
           };
-          await kv.put(hostListKey, JSON.stringify(photos));
+          await kv.put(hostListKey,JSON.stringify(photos));
         }
       }
 
-      // Append-only review audit. The original image object is never changed or deleted.
-      await kv.put("host:photo:review:" + id + ":" + reviewedAt, JSON.stringify({
-        photoId: id,
-        hostPhone,
-        decision,
-        note,
-        reviewedAt,
-        reviewedBy: adminSession.phone
+      await kv.put("host:photo:review:"+id+":"+reviewedAt,JSON.stringify({
+        photoId:id,hostPhone,decision,note,reviewedAt,reviewedBy:adminSession.phone,
+        resultingStatus:nextStatus
       }));
 
       return json({
-        ok: true,
-        message: decision === "approved" ? "عکس تأیید شد." : "عکس رد شد؛ نسخهٔ آن همچنان محفوظ است.",
-        photo: {
-          id,
-          reviewStatus: decision,
-          reviewedAt,
-          reviewNote: note
-        }
+        ok:true,
+        message,
+        photo:{id,reviewStatus:nextStatus,reviewedAt,reviewNote:nextMeta.reviewNote}
       });
     } catch (error) {
-      console.error("Admin photo review update failed", {
-        errorName: String(error?.name || "Error")
-      });
+      console.error("Admin photo review update failed", { errorName: String(error?.name || "Error") });
       return json({ ok: false, message: "ثبت نتیجه بررسی انجام نشد." }, 503);
     }
   }
-
   return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
 }
+
+
 
 async function handleAdminPhotoMigration(request, env) {
   if (request.method !== "POST") {
@@ -1416,6 +1530,7 @@ async function handleAdminPhotoMigration(request, env) {
           name: String(photo.name || record.name || "photo").slice(0, 120),
           mimeType: record.mimeType,
           size: Number(photo.size || record.size) || 0,
+          area: HOST_PHOTO_AREAS.has(photo.area || record.area) ? (photo.area || record.area) : "other",
           uploadedAt: Number(photo.uploadedAt || record.uploadedAt) || Date.now(),
           reviewStatus: ["pending", "approved", "rejected"].includes(photo.reviewStatus)
             ? photo.reviewStatus : "pending",
@@ -1544,6 +1659,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
+  if (url.pathname === "/api/host/address") return handleHostAddress(request, env);
   if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
   if (url.pathname === "/api/admin/host-photos/migrate") return handleAdminPhotoMigration(request, env);
   if (url.pathname === "/api/admin/host-photos") return handleAdminHostPhotos(request, env);
