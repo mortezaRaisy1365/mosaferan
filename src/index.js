@@ -1135,8 +1135,14 @@ async function handleHostAddress(request, env) {
       return json({
         ok: true,
         address: address ? {
+          countryCode: String(address.countryCode || ""),
           country: String(address.country || ""),
-          fullAddress: String(address.fullAddress || ""),
+          province: String(address.province || ""),
+          county: String(address.county || ""),
+          city: String(address.city || ""),
+          locality: String(address.locality || ""),
+          addressLine: String(address.addressLine || address.fullAddress || ""),
+          fullAddress: String(address.fullAddress || address.addressLine || ""),
           postalCode: String(address.postalCode || ""),
           updatedAt: Number(address.updatedAt) || null
         } : null
@@ -1149,13 +1155,31 @@ async function handleHostAddress(request, env) {
 
   const body = await readJson(request);
   if (!body) return json({ ok: false, message: "اطلاعات نشانی معتبر نیست." }, 400);
+  const countryCode = String(body.countryCode || "").trim().slice(0, 2).toUpperCase();
   const country = String(body.country || "").trim().slice(0, 80);
-  const fullAddress = String(body.fullAddress || "").trim().slice(0, 1000);
+  const province = String(body.province || "").trim().slice(0, 120);
+  const county = String(body.county || "").trim().slice(0, 120);
+  const city = String(body.city || "").trim().slice(0, 120);
+  const locality = String(body.locality || "").trim().slice(0, 160);
+  const addressLine = String(body.addressLine || body.fullAddress || "").trim().slice(0, 1000);
   const postalCode = String(body.postalCode || "").trim().slice(0, 30);
   if (!country) return json({ ok: false, message: "لطفاً کشور اقامتگاه را مشخص کنید." }, 400);
-  if (!fullAddress || fullAddress.length < 8) return json({ ok: false, message: "لطفاً آدرس کامل اقامتگاه را وارد کنید." }, 400);
+  const hasHierarchy = !!(province || county || city || locality);
+  if (hasHierarchy && country === "ایران" && (!province || !county || !city)) {
+    return json({ ok: false, message: "برای نشانی ایران، استان، شهرستان و شهر یا روستا را کامل کنید." }, 400);
+  }
+  if (hasHierarchy && country !== "ایران" && (!province || !city)) {
+    return json({ ok: false, message: "برای نشانی خارج از ایران، استان یا ایالت و شهر را مشخص کنید." }, 400);
+  }
+  if (!addressLine || addressLine.length < 8) {
+    return json({ ok: false, message: "لطفاً نشانی دقیق، شامل خیابان، کوچه یا پلاک را وارد کنید." }, 400);
+  }
+  const fullAddress = [province, county, city, locality, addressLine].filter(Boolean).join("، ");
   try {
-    const address = { country, fullAddress, postalCode, updatedAt: Date.now() };
+    const address = {
+      countryCode, country, province, county, city, locality, addressLine,
+      fullAddress, postalCode, updatedAt: Date.now()
+    };
     await env.KV_BINDING.put(key, JSON.stringify(address));
     return json({ ok: true, message: "نشانی اقامتگاه با موفقیت ذخیره شد.", address });
   } catch (error) {
