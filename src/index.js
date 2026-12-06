@@ -486,16 +486,22 @@ async function completeProfile(request, env) {
   const body = await readJson(request);
   if (!body) return json({ ok: false, message: "اطلاعات ارسالی معتبر نیست." }, 400);
 
-  const firstName = String(body.firstName || "").trim().replace(/\s+/g, " ").slice(0, 60);
-  const lastName = String(body.lastName || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  const normaliseProfileName = value => String(value || "")
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+  const firstName = normaliseProfileName(body.firstName);
+  const lastName = normaliseProfileName(body.lastName);
+  const validProfileName = /^[\p{L}\p{M}]+(?:[ \u00A0\u200c.'’ʼ-][\p{L}\p{M}]+)*$/u;
   const password = String(body.password || "");
   const passwordConfirm = String(body.passwordConfirm || "");
 
-  if (firstName.length < 2) {
-    return json({ ok: false, message: "نام باید حداقل ۲ نویسه باشد." }, 400);
+  if (firstName.length < 2 || !validProfileName.test(firstName)) {
+    return json({ ok: false, message: "نام را با حروف فارسی یا انگلیسی وارد کنید. فاصله، خط تیره و آپاستروف هم مجاز است." }, 400);
   }
-  if (lastName.length < 2) {
-    return json({ ok: false, message: "نام خانوادگی باید حداقل ۲ نویسه باشد." }, 400);
+  if (lastName.length < 2 || !validProfileName.test(lastName)) {
+    return json({ ok: false, message: "نام خانوادگی را با حروف فارسی یا انگلیسی وارد کنید. فاصله، خط تیره و آپاستروف هم مجاز است." }, 400);
   }
   if (password.length < 8 || password.length > 128) {
     return json({ ok: false, message: "رمز عبور باید حداقل ۸ و حداکثر ۱۲۸ نویسه باشد." }, 400);
