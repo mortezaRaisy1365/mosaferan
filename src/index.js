@@ -851,32 +851,14 @@ function safeStoredFileName(value, fallback = "file") {
 async function readBoundedUpload(request, maxBytes) {
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > maxBytes) return { bytes: null, error: "too_large" };
-  if (!request.body) return { bytes: null, error: "empty" };
-  const reader = request.body.getReader();
-  const chunks = [];
-  let total = 0;
   try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      total += part.value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        return { bytes: null, error: "too_large" };
-      }
-      chunks.push(part.value);
-    }
+    const buffer = await request.arrayBuffer();
+    if (buffer.byteLength > maxBytes) return { bytes: null, error: "too_large" };
+    if (!buffer.byteLength) return { bytes: null, error: "empty" };
+    return { bytes: new Uint8Array(buffer), error: null };
   } catch {
     return { bytes: null, error: "read_failed" };
   }
-  if (!total) return { bytes: null, error: "empty" };
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return { bytes, error: null };
 }
 
 function isValidStoredFileContent(bytes, mimeType) {
@@ -1037,11 +1019,22 @@ async function handleHostDocumentUpload(request, env) {
   const record = { name, mimeType, size: upload.bytes.byteLength, objectKey, uploadedAt: Date.now() };
   const kvKey = "host:document:" + documentType + ":" + session.phone;
   try {
+    const previousRaw = await env.KV_BINDING.get(kvKey);
+    let previousRecord = null;
+    try { previousRecord = previousRaw ? JSON.parse(previousRaw) : null; } catch {}
     await env.R2_BUCKET.put(objectKey, upload.bytes, {
       httpMetadata: { contentType: mimeType, contentDisposition: "inline" },
       customMetadata: { ownerPhone: session.phone, documentType }
     });
     await env.KV_BINDING.put(kvKey, JSON.stringify(record));
+    if (previousRecord?.objectKey && previousRecord.objectKey !== objectKey) {
+      try { await env.R2_BUCKET.delete(previousRecord.objectKey); }
+      catch (cleanupError) {
+        console.error("Previous host document cleanup failed", {
+          errorName: String(cleanupError?.name || "Error")
+        });
+      }
+    }
     return json({
       ok: true,
       message: documentType === "property" ? "مدرک مالکیت یا اجاره‌نامه در فضای خصوصی ذخیره شد." : "مجوز گردشگری در فضای خصوصی ذخیره شد.",
