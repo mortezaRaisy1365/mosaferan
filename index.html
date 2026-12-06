@@ -156,10 +156,10 @@ footer a{display:block;margin:7px 0}
 .profile-form input:focus{border-color:#5f927d;box-shadow:0 0 0 3px #236b5812}
 .profile-form input::placeholder{color:#a0aaa2}
 .profile-form input[type="password"],.profile-form input.password-visible{padding-left:48px}
-.profile-password-toggle{position:absolute;left:8px;top:50%;transform:translateY(-36%);width:34px;height:34px;border:0;border-radius:9px;background:#edf3ee;color:#4f6c5d;cursor:pointer;display:grid;place-items:center;transition:background .2s, color .2s}
-.profile-password-toggle:hover{background:#e2eee4;color:#174b3f}
-.profile-password-toggle:focus-visible{outline:2px solid #d9a441;outline-offset:2px}
-.profile-password-toggle svg{width:19px;height:19px;display:block}
+.profile-password-toggle{position:absolute;left:7px;top:50%;transform:translateY(-42%);width:42px;height:40px;border:1px solid #d5e3d8;border-radius:11px;background:#e8f1e9;color:#174b3f;cursor:pointer;display:grid;place-items:center;transition:background .2s, color .2s, border-color .2s;box-shadow:0 2px 6px #174b3f12}
+.profile-password-toggle:hover{background:#dcebdd;color:#103d32;border-color:#a9c8b1}
+.profile-password-toggle:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+.profile-password-toggle svg{width:27px;height:27px;display:block;flex-shrink:0}
 .profile-password-toggle .eye-icon-closed{display:none}
 .profile-password-toggle.is-visible .eye-icon-open{display:none}
 .profile-password-toggle.is-visible .eye-icon-closed{display:block}
@@ -637,38 +637,39 @@ footer a{display:block;margin:7px 0}
           <p>برای ساخت حساب شخصی، مشخصات خود را وارد کنید. این اطلاعات فقط برای مدیریت حساب شما استفاده می‌شود.</p>
         </div>
       </div>
-      <form id="profileForm" class="profile-form" onsubmit="saveProfile(event)">
+      <form id="profileForm" class="profile-form" novalidate onsubmit="saveProfile(event)">
         <p class="profile-language-note">نام و نام خانوادگی را می‌توانید به فارسی یا English وارد کنید.</p>
         <div class="profile-form-grid">
           <div>
             <label for="profileFirstName">نام / First name <span style="color:#c24b45">*</span></label>
-            <input id="profileFirstName" name="firstName" type="text" autocomplete="given-name" maxlength="60" dir="auto" spellcheck="false" autocapitalize="words" placeholder="مثلاً سمیه / Somayeh" oninvalid="this.setCustomValidity('تکمیل کردن این بخش اجباری است')" oninput="this.setCustomValidity('')" required>
+            <input id="profileFirstName" name="firstName" type="text" autocomplete="given-name" maxlength="60" dir="auto" spellcheck="false" autocapitalize="words" placeholder="مثلاً سمیه / Somayeh" required>
           </div>
           <div>
             <label for="profileLastName">نام خانوادگی / Last name <span style="color:#c24b45">*</span></label>
-            <input id="profileLastName" name="lastName" type="text" autocomplete="family-name" maxlength="60" dir="auto" spellcheck="false" autocapitalize="words" placeholder="مثلاً رئیسی / Raeisi" oninvalid="this.setCustomValidity('تکمیل کردن این بخش اجباری است')" oninput="this.setCustomValidity('')" required>
+            <input id="profileLastName" name="lastName" type="text" autocomplete="family-name" maxlength="60" dir="auto" spellcheck="false" autocapitalize="words" placeholder="مثلاً رئیسی / Raeisi" required>
           </div>
         </div>
         <div>
           <label for="profilePassword">رمز عبور <span style="color:#c24b45">*</span></label>
           <div class="profile-field">
-            <input id="profilePassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="حداقل ۸ نویسه وارد کنید" oninvalid="this.setCustomValidity('تکمیل کردن این بخش اجباری است')" oninput="this.setCustomValidity('')" required>
+            <input id="profilePassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="حداقل ۸ نویسه وارد کنید" required>
             <button class="profile-password-toggle" type="button" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز عبور" onclick="toggleProfilePassword('profilePassword',this)">
-              <svg class="eye-icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.5 9.8-6.5S21.8 12 21.8 12s-3.5 6.5-9.8 6.5S2.2 12 2.2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-              <svg class="eye-icon-closed" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 3 18 18M10.6 5.7c.5-.1.9-.2 1.4-.2 6.3 0 9.8 6.5 9.8 6.5a16.7 16.7 0 0 1-3.2 3.8M6.2 6.3C3.6 8.1 2.2 12 2.2 12s3.5 6.5 9.8 6.5c1.2 0 2.3-.3 3.2-.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg class="eye-icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M1.5 12s3.7-7 10.5-7 10.5 7 10.5 7-3.7 7-10.5 7S1.5 12 1.5 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
+              <svg class="eye-icon-closed" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6.5 10-6.5c2.2 0 4.1.8 5.7 1.9M21.5 12s-1.2 2.2-3.5 4M9.8 18.2c.7.2 1.4.3 2.2.3 6.5 0 10-6.5 10-6.5M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
             </button>
           </div>
         </div>
+        <p class="profile-hint">برای امنیت بیشتر رمز حساب، حداقل ۸ نویسه وارد کنید و حتماً یک حرف بزرگ انگلیسی (A تا Z) و یک عدد (۰ تا ۹) داشته باشد.</p>
         <div>
           <label for="profilePasswordConfirm">تکرار رمز عبور <span style="color:#c24b45">*</span></label>
           <div class="profile-field">
-            <input id="profilePasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="رمز عبور را دوباره وارد کنید" oninvalid="this.setCustomValidity('تکمیل کردن این بخش اجباری است')" oninput="this.setCustomValidity('')" required>
+            <input id="profilePasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="رمز عبور را دوباره وارد کنید" required>
             <button class="profile-password-toggle" type="button" aria-label="نمایش تکرار رمز عبور" aria-pressed="false" title="نمایش تکرار رمز عبور" onclick="toggleProfilePassword('profilePasswordConfirm',this)">
-              <svg class="eye-icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.5 9.8-6.5S21.8 12 21.8 12s-3.5 6.5-9.8 6.5S2.2 12 2.2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-              <svg class="eye-icon-closed" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 3 18 18M10.6 5.7c.5-.1.9-.2 1.4-.2 6.3 0 9.8 6.5 9.8 6.5a16.7 16.7 0 0 1-3.2 3.8M6.2 6.3C3.6 8.1 2.2 12 2.2 12s3.5 6.5 9.8 6.5c1.2 0 2.3-.3 3.2-.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg class="eye-icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M1.5 12s3.7-7 10.5-7 10.5 7 10.5 7-3.7 7-10.5 7S1.5 12 1.5 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
+              <svg class="eye-icon-closed" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6.5 10-6.5c2.2 0 4.1.8 5.7 1.9M21.5 12s-1.2 2.2-3.5 4M9.8 18.2c.7.2 1.4.3 2.2.3 6.5 0 10-6.5 10-6.5M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
             </button>
           </div>
-          <p class="profile-hint">رمز عبور باید حداقل ۸ نویسه داشته باشد. آن را با دیگران به اشتراک نگذارید.</p>
+          
         </div>
         <p id="profileStatus" class="profile-status" role="status" aria-live="polite" hidden></p>
         <button class="btn btn-primary profile-submit" id="saveProfileBtn" type="submit">ثبت اطلاعات و ورود به مسافران</button>
@@ -1032,6 +1033,8 @@ async function saveProfile(event){
   const bothEnglish=englishNamePattern.test(normalFirst)&&englishNamePattern.test(normalLast);
   if(firstName.length<2||lastName.length<2||(!bothPersian&&!bothEnglish)){setProfileStatus('نام و نام خانوادگی را هر دو به فارسی یا هر دو به انگلیسی وارد کنید؛ ترکیب دو زبان مجاز نیست.','error');return;}
   if(password.length<8){setProfileStatus('رمز عبور باید حداقل ۸ نویسه باشد.','error');return;}
+  if(!/[A-Z]/.test(password)){setProfileStatus('برای امنیت بیشتر، حداقل یک حرف بزرگ انگلیسی (A تا Z) در رمز عبور وارد کنید.','error');return;}
+  if(!/[0-9]/.test(password)){setProfileStatus('برای امنیت بیشتر، حداقل یک عدد انگلیسی (۰ تا ۹) در رمز عبور وارد کنید.','error');return;}
   if(password!==passwordConfirm){setProfileStatus('رمز عبور و تکرار آن یکسان نیستند.','error');return;}
 
   const button=document.getElementById('saveProfileBtn');
