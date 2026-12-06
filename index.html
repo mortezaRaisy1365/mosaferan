@@ -156,8 +156,13 @@ footer a{display:block;margin:7px 0}
 .profile-form input:focus{border-color:#5f927d;box-shadow:0 0 0 3px #236b5812}
 .profile-form input::placeholder{color:#a0aaa2}
 .profile-form input[type="password"],.profile-form input.password-visible{padding-left:48px}
-.profile-password-toggle{position:absolute;left:8px;top:50%;transform:translateY(-36%);width:32px;height:32px;border:0;border-radius:9px;background:#edf3ee;color:#4f6c5d;cursor:pointer;font-size:15px}
-.profile-password-toggle:hover{background:#e2eee4}
+.profile-password-toggle{position:absolute;left:8px;top:50%;transform:translateY(-36%);width:34px;height:34px;border:0;border-radius:9px;background:#edf3ee;color:#4f6c5d;cursor:pointer;display:grid;place-items:center;transition:background .2s, color .2s}
+.profile-password-toggle:hover{background:#e2eee4;color:#174b3f}
+.profile-password-toggle:focus-visible{outline:2px solid #d9a441;outline-offset:2px}
+.profile-password-toggle svg{width:19px;height:19px;display:block}
+.profile-password-toggle .eye-icon-closed{display:none}
+.profile-password-toggle.is-visible .eye-icon-open{display:none}
+.profile-password-toggle.is-visible .eye-icon-closed{display:block}
 .profile-hint{font-size:10px;color:#87938a;line-height:1.8;margin:0 0 7px}
 .profile-status{font-size:12px;line-height:1.9;margin:6px 0;color:var(--muted)}
 .profile-status.error{color:#b42318}
@@ -637,25 +642,31 @@ footer a{display:block;margin:7px 0}
         <div class="profile-form-grid">
           <div>
             <label for="profileFirstName">نام / First name <span style="color:#c24b45">*</span></label>
-            <input id="profileFirstName" name="firstName" type="text" autocomplete="given-name" maxlength="60" dir="auto" spellcheck="false" autocapitalize="words" placeholder="مثلاً سمیه / Somayeh" required>
+            <input id="profileFirstName" name="firstName" type="text" autocomplete="given-name" maxlength="60" dir="auto" spellcheck="false" autocapitalize="words" placeholder="مثلاً سمیه / Somayeh" oninvalid="this.setCustomValidity('تکمیل کردن این بخش اجباری است')" oninput="this.setCustomValidity('')" required>
           </div>
           <div>
             <label for="profileLastName">نام خانوادگی / Last name <span style="color:#c24b45">*</span></label>
-            <input id="profileLastName" name="lastName" type="text" autocomplete="family-name" maxlength="60" dir="auto" spellcheck="false" autocapitalize="words" placeholder="مثلاً رئیسی / Raeisi" required>
+            <input id="profileLastName" name="lastName" type="text" autocomplete="family-name" maxlength="60" dir="auto" spellcheck="false" autocapitalize="words" placeholder="مثلاً رئیسی / Raeisi" oninvalid="this.setCustomValidity('تکمیل کردن این بخش اجباری است')" oninput="this.setCustomValidity('')" required>
           </div>
         </div>
         <div>
           <label for="profilePassword">رمز عبور <span style="color:#c24b45">*</span></label>
           <div class="profile-field">
-            <input id="profilePassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="حداقل ۸ نویسه وارد کنید" required>
-            <button class="profile-password-toggle" type="button" aria-label="نمایش رمز عبور" onclick="toggleProfilePassword('profilePassword',this)">◉</button>
+            <input id="profilePassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="حداقل ۸ نویسه وارد کنید" oninvalid="this.setCustomValidity('تکمیل کردن این بخش اجباری است')" oninput="this.setCustomValidity('')" required>
+            <button class="profile-password-toggle" type="button" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز عبور" onclick="toggleProfilePassword('profilePassword',this)">
+              <svg class="eye-icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.5 9.8-6.5S21.8 12 21.8 12s-3.5 6.5-9.8 6.5S2.2 12 2.2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              <svg class="eye-icon-closed" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 3 18 18M10.6 5.7c.5-.1.9-.2 1.4-.2 6.3 0 9.8 6.5 9.8 6.5a16.7 16.7 0 0 1-3.2 3.8M6.2 6.3C3.6 8.1 2.2 12 2.2 12s3.5 6.5 9.8 6.5c1.2 0 2.3-.3 3.2-.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
           </div>
         </div>
         <div>
           <label for="profilePasswordConfirm">تکرار رمز عبور <span style="color:#c24b45">*</span></label>
           <div class="profile-field">
-            <input id="profilePasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="رمز عبور را دوباره وارد کنید" required>
-            <button class="profile-password-toggle" type="button" aria-label="نمایش تکرار رمز عبور" onclick="toggleProfilePassword('profilePasswordConfirm',this)">◉</button>
+            <input id="profilePasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="رمز عبور را دوباره وارد کنید" oninvalid="this.setCustomValidity('تکمیل کردن این بخش اجباری است')" oninput="this.setCustomValidity('')" required>
+            <button class="profile-password-toggle" type="button" aria-label="نمایش تکرار رمز عبور" aria-pressed="false" title="نمایش تکرار رمز عبور" onclick="toggleProfilePassword('profilePasswordConfirm',this)">
+              <svg class="eye-icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.5 9.8-6.5S21.8 12 21.8 12s-3.5 6.5-9.8 6.5S2.2 12 2.2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              <svg class="eye-icon-closed" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 3 18 18M10.6 5.7c.5-.1.9-.2 1.4-.2 6.3 0 9.8 6.5 9.8 6.5a16.7 16.7 0 0 1-3.2 3.8M6.2 6.3C3.6 8.1 2.2 12 2.2 12s3.5 6.5 9.8 6.5c1.2 0 2.3-.3 3.2-.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
           </div>
           <p class="profile-hint">رمز عبور باید حداقل ۸ نویسه داشته باشد. آن را با دیگران به اشتراک نگذارید.</p>
         </div>
@@ -992,8 +1003,11 @@ function toggleProfilePassword(inputId,button){
   const visible=input.type==='password';
   input.type=visible?'text':'password';
   input.classList.toggle('password-visible',visible);
-  button.textContent=visible?'◎':'◉';
-  button.setAttribute('aria-label',visible?'مخفی کردن رمز عبور':'نمایش رمز عبور');
+  button.classList.toggle('is-visible',visible);
+  button.setAttribute('aria-pressed',String(visible));
+  const label=visible?'مخفی کردن رمز عبور':'نمایش رمز عبور';
+  button.setAttribute('aria-label',label);
+  button.setAttribute('title',label);
 }
 
 function setProfileStatus(message,kind=''){
