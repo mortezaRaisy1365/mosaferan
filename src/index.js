@@ -1214,6 +1214,39 @@ async function handleAdminHostDocumentFile(request, env, documentType) {
   }
 }
 
+async function handleAdminHostDocuments(request, env) {
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  const access = await getAdminSession(request, env);
+  if (access.response) return access.response;
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  const hostPhone = normaliseIranianPhone(new URL(request.url).searchParams.get("phone"));
+  if (!hostPhone) return json({ ok: false, message: "شماره موبایل میزبان معتبر نیست." }, 400);
+  try {
+    const [propertyRaw, tourismRaw, onboardingRaw] = await Promise.all([
+      env.KV_BINDING.get("host:document:property:" + hostPhone),
+      env.KV_BINDING.get("host:document:tourism:" + hostPhone),
+      env.KV_BINDING.get("host:onboarding:" + hostPhone)
+    ]);
+    let propertyDocument = null;
+    let tourismPermit = null;
+    let onboarding = null;
+    try { propertyDocument = propertyRaw ? JSON.parse(propertyRaw) : null; } catch {}
+    try { tourismPermit = tourismRaw ? JSON.parse(tourismRaw) : null; } catch {}
+    try { onboarding = onboardingRaw ? JSON.parse(onboardingRaw) : null; } catch {}
+    propertyDocument = propertyDocument || onboarding?.propertyDocument || null;
+    tourismPermit = tourismPermit || onboarding?.tourismPermit || null;
+    return json({
+      ok: true,
+      phoneMasked: maskPhone(hostPhone),
+      propertyDocument: publicHostDocumentMeta(propertyDocument),
+      tourismPermit: publicHostDocumentMeta(tourismPermit)
+    });
+  } catch (error) {
+    console.error("Admin host documents list failed", { errorName: String(error?.name || "Error") });
+    return json({ ok: false, message: "دریافت مدارک میزبان انجام نشد." }, 503);
+  }
+}
+
 async function notifyAdminPhotoRemovalRequest(env, meta) {
   if (!env.RESEND_API_KEY) return false;
   try {
@@ -2024,6 +2057,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
   if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
+  if (url.pathname === "/api/admin/host-documents") return handleAdminHostDocuments(request, env);
   if (url.pathname === "/api/host/documents") return handleHostDocumentUpload(request, env);
   const hostDocumentMatch = /^\/api\/host\/documents\/(property|tourism)\/file$/i.exec(url.pathname);
   if (hostDocumentMatch) return handleHostDocumentFile(request, env, hostDocumentMatch[1].toLowerCase());
