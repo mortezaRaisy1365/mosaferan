@@ -67,7 +67,7 @@ async function hashProfilePassword(password) {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(password),
-    "PBKDF2",
+    { name: "PBKDF2" },
     false,
     ["deriveBits"]
   );
@@ -516,6 +516,7 @@ async function completeProfile(request, env) {
     return json({ ok: false, message: "رمز عبور و تکرار آن یکسان نیستند." }, 400);
   }
 
+  let stage = "password-hash";
   try {
     const passwordRecord = await hashProfilePassword(password);
     const now = Date.now();
@@ -526,10 +527,18 @@ async function completeProfile(request, env) {
       createdAt: now,
       updatedAt: now
     };
+
+    stage = "profile-kv-write";
     await env.KV_BINDING.put("user:profile:" + session.phone, JSON.stringify(profile));
 
     session.name = firstName + " " + lastName;
     const sessionToken = readCookie(request, "mosaferan_session");
+    if (!sessionToken) {
+      console.error("Profile completion missing session cookie");
+      return json({ ok: false, message: "نشست ورود منقضی شده است. دوباره با پیامک وارد شوید." }, 401);
+    }
+
+    stage = "session-kv-write";
     await env.KV_BINDING.put("session:" + sessionToken, JSON.stringify(session), {
       expirationTtl: SESSION_TTL_SECONDS
     });
@@ -543,10 +552,17 @@ async function completeProfile(request, env) {
       profileComplete: true
     });
   } catch (error) {
-    console.error("Profile completion storage failed", {
-      errorName: String(error?.name || "Error")
+    console.error("Profile completion failed", {
+      stage,
+      errorName: String(error?.name || "Error"),
+      errorMessage: String(error?.message || "No details").slice(0, 180)
     });
-    return json({ ok: false, message: "ثبت اطلاعات انجام نشد. لطفاً دوباره تلاش کنید." }, 503);
+    return json({
+      ok: false,
+      message: "ثبت اطلاعات انجام نشد. خطای داخلی در مرحله " +
+        (stage === "password-hash" ? "رمزنگاری رمز" : stage === "profile-kv-write" ? "ذخیره مشخصات" : "ثبت نشست ورود") +
+        ". لطفاً دوباره تلاش کنید."
+    }, 503);
   }
 }
 
