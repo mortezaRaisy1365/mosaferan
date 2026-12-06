@@ -23,6 +23,8 @@ const MAX_AVATAR_BYTES = 128 * 1024;
 const AVATAR_PRESETS = new Set(["leaf", "mountain", "flower", "wave", "sunrise", "sparkle"]);
 const MAX_HOST_DOCUMENT_BYTES = 5 * 1024 * 1024;
 const MAX_HOST_ONBOARDING_REQUEST_BYTES = 15 * 1024 * 1024;
+const MAX_HOST_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_HOST_PHOTO_COUNT = 10;
 const HOST_ACCOMMODATION_TYPES = new Set([
   "villa", "apartment", "cabin", "house", "suite", "hotel_apartment",
   "hostel", "guesthouse", "traditional_hotel", "pension", "eco_lodge",
@@ -926,6 +928,188 @@ async function handleHostOnboarding(request, env) {
   }
 }
 
+
+async function readHostPhotoJson(request) {
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  const maxRequestBytes = Math.ceil(MAX_HOST_PHOTO_BYTES / 3) * 4 + 64 * 1024;
+  if (declaredLength > maxRequestBytes) return null;
+  try {
+    const raw = await request.text();
+    if (raw.length > maxRequestBytes) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function validateHostPhoto(file) {
+  if (!file || typeof file !== "object" || typeof file.dataUrl !== "string") {
+    return { record: null, error: "لطفاً یک عکس معتبر انتخاب کنید." };
+  }
+  const mimeType = String(file.mimeType || "");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+    return { record: null, error: "فرمت عکس باید JPG، PNG یا WebP باشد." };
+  }
+  const prefix = "data:" + mimeType + ";base64,";
+  if (!file.dataUrl.startsWith(prefix)) {
+    return { record: null, error: "محتوای عکس با فرمت اعلام‌شده مطابقت ندارد." };
+  }
+  const encoded = file.dataUrl.slice(prefix.length);
+  if (!encoded || encoded.length > Math.ceil(MAX_HOST_PHOTO_BYTES / 3) * 4 + 4 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+    return { record: null, error: "حجم عکس بیش از ۲ مگابایت است یا فایل معتبر نیست." };
+  }
+  let decoded;
+  try {
+    decoded = atob(encoded);
+  } catch {
+    return { record: null, error: "خواندن عکس ارسالی ممکن نشد." };
+  }
+  if (!decoded.length || decoded.length > MAX_HOST_PHOTO_BYTES) {
+    return { record: null, error: "حجم هر عکس باید حداکثر ۲ مگابایت باشد." };
+  }
+
+  let signatureIsValid = false;
+  if (mimeType === "image/jpeg") {
+    signatureIsValid = decoded.length >= 3 &&
+      decoded.charCodeAt(0) === 0xff &&
+      decoded.charCodeAt(1) === 0xd8 &&
+      decoded.charCodeAt(2) === 0xff;
+  } else if (mimeType === "image/png") {
+    signatureIsValid = decoded.length >= 8 &&
+      decoded.slice(0, 8) === "\x89PNG\r\n\x1a\n";
+  } else if (mimeType === "image/webp") {
+    signatureIsValid = decoded.length >= 12 &&
+      decoded.slice(0, 4) === "RIFF" &&
+      decoded.slice(8, 12) === "WEBP";
+  }
+  if (!signatureIsValid) {
+    return { record: null, error: "محتوای فایل با نوع عکس انتخاب‌شده مطابقت ندارد." };
+  }
+
+  const safeName = String(file.name || "photo")
+    .replace(/[\\/\u0000-\u001f\u007f]/g, "_")
+    .slice(0, 120);
+  return {
+    record: {
+      name: safeName,
+      mimeType,
+      size: decoded.length,
+      dataUrl: file.dataUrl,
+      uploadedAt: Date.now()
+    },
+    error: null
+  };
+}
+
+async function handleHostPhotos(request, env) {
+  if (!env.KV_BINDING) {
+    return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  }
+  const session = await getSession(request, env);
+  if (!session) {
+    return json({ ok: false, message: "برای بارگذاری عکس‌ها ابتدا وارد حساب شوید." }, 401);
+  }
+  if (session.role !== "host") {
+    return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
+  }
+
+  const kv = env.KV_BINDING;
+  const listKey = "host:photos:list:" + session.phone;
+  const readList = async () => {
+    const raw = await kv.get(listKey);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(item =>
+        item && typeof item.id === "string" && typeof item.name === "string"
+      ) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  if (request.method === "GET") {
+    try {
+      return json({ ok: true, photos: await readList() });
+    } catch {
+      return json({ ok: false, message: "دریافت فهرست عکس‌ها انجام نشد." }, 503);
+    }
+  }
+
+  if (request.method === "POST") {
+    const body = await readHostPhotoJson(request);
+    if (!body) {
+      return json({ ok: false, message: "فایل ارسالی معتبر نیست یا حجم آن بیش از حد مجاز است." }, 400);
+    }
+    const validation = validateHostPhoto(body.photo);
+    if (validation.error) return json({ ok: false, message: validation.error }, 400);
+
+    let photos;
+    try {
+      photos = await readList();
+      if (photos.length >= MAX_HOST_PHOTO_COUNT) {
+        return json({ ok: false, message: "حداکثر ۱۰ عکس برای هر اقامتگاه می‌توانید ثبت کنید." }, 400);
+      }
+      const id = crypto.randomUUID();
+      const photoKey = "host:photo:" + session.phone + ":" + id;
+      const record = validation.record;
+      const meta = {
+        id,
+        name: record.name,
+        mimeType: record.mimeType,
+        size: record.size,
+        uploadedAt: record.uploadedAt
+      };
+      await kv.put(photoKey, JSON.stringify(record));
+      photos.push(meta);
+      try {
+        await kv.put(listKey, JSON.stringify(photos));
+      } catch (error) {
+        await kv.delete(photoKey);
+        throw error;
+      }
+      return json({
+        ok: true,
+        message: "عکس با موفقیت در فضای خصوصی حساب میزبان ذخیره شد.",
+        photo: meta,
+        photos
+      });
+    } catch (error) {
+      console.error("Host photo upload failed", {
+        errorName: String(error?.name || "Error"),
+        errorMessage: String(error?.message || "No details").slice(0, 160)
+      });
+      return json({ ok: false, message: "ذخیره عکس انجام نشد. دوباره تلاش کنید." }, 503);
+    }
+  }
+
+  if (request.method === "DELETE") {
+    const body = await readHostPhotoJson(request);
+    const id = String(body?.id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+      return json({ ok: false, message: "شناسه عکس معتبر نیست." }, 400);
+    }
+    try {
+      const photos = await readList();
+      const nextPhotos = photos.filter(photo => photo.id !== id);
+      if (nextPhotos.length === photos.length) {
+        return json({ ok: false, message: "این عکس در پرونده شما پیدا نشد." }, 404);
+      }
+      await kv.delete("host:photo:" + session.phone + ":" + id);
+      await kv.put(listKey, JSON.stringify(nextPhotos));
+      return json({ ok: true, message: "عکس از پرونده میزبانی حذف شد.", photos: nextPhotos });
+    } catch (error) {
+      console.error("Host photo deletion failed", {
+        errorName: String(error?.name || "Error")
+      });
+      return json({ ok: false, message: "حذف عکس انجام نشد. دوباره تلاش کنید." }, 503);
+    }
+  }
+
+  return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+}
+
 async function handleApi(request, env) {
   const url = new URL(request.url);
   if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
@@ -936,6 +1120,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
+  if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
 
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
     const sessionToken = readSessionToken(request);
