@@ -501,22 +501,24 @@ async function verifyOtp(request, env) {
   return expireLegacySessionCookies(response);
 }
 
-function readCookie(request, name) {
+function readCookieValues(request, name) {
   const cookieHeader = request.headers.get("Cookie") || "";
+  const values = [];
   for (const part of cookieHeader.split(";")) {
     const separator = part.indexOf("=");
     if (separator < 0) continue;
     const key = part.slice(0, separator).trim();
     if (key !== name) continue;
     const value = part.slice(separator + 1).trim();
-    return /^[a-f0-9]{64}$/i.test(value) ? value : null;
+    if (/^[a-f0-9]{64}$/i.test(value) && !values.includes(value)) {
+      values.push(value);
+    }
   }
-  return null;
+  return values;
 }
 
-function readSessionToken(request) {
-  return readCookie(request, SESSION_COOKIE_NAME) ||
-    readCookie(request, LEGACY_SESSION_COOKIE_NAME);
+function readCookie(request, name) {
+  return readCookieValues(request, name)[0] || null;
 }
 
 function createSessionCookie(token) {
@@ -540,16 +542,33 @@ function expireLegacySessionCookies(response) {
   return response;
 }
 
-async function getSession(request, env) {
-  const token = readSessionToken(request);
-  if (!token || !env.KV_BINDING) return null;
-  const raw = await env.KV_BINDING.get("session:" + token);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
+async function resolveSession(request, env) {
+  if (!env.KV_BINDING) return null;
+  // Browsers can temporarily retain duplicate cookies (host-only and domain-wide).
+  // Check every candidate instead of trusting the first stale cookie value.
+  const candidates = [
+    ...readCookieValues(request, SESSION_COOKIE_NAME),
+    ...readCookieValues(request, LEGACY_SESSION_COOKIE_NAME)
+  ];
+  for (const token of candidates) {
+    try {
+      const raw = await env.KV_BINDING.get("session:" + token);
+      if (!raw) continue;
+      const session = JSON.parse(raw);
+      if (session && /^09\d{9}$/.test(String(session.phone || "")) &&
+          (session.role === "host" || session.role === "guest")) {
+        return { token, session };
+      }
+    } catch {
+      // Continue to the next cookie candidate if a stale value cannot be read.
+    }
   }
+  return null;
+}
+
+async function getSession(request, env) {
+  const resolved = await resolveSession(request, env);
+  return resolved?.session || null;
 }
 
 async function readAvatarJson(request) {
@@ -1170,9 +1189,10 @@ async function handleApi(request, env) {
   if (hostPhotoMatch) return handleHostPhotoFile(request, env, hostPhotoMatch[1]);
 
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
-    const sessionToken = readSessionToken(request);
-    const session = await getSession(request, env);
-    if (!session) return json({ ok: true, authenticated: false });
+    const resolvedSession = await resolveSession(request, env);
+    if (!resolvedSession) return json({ ok: true, authenticated: false });
+    const sessionToken = resolvedSession.token;
+    const session = resolvedSession.session;
 
     // Sliding seven-day session: refresh the KV expiry and browser cookie on account checks.
     try {
@@ -1219,10 +1239,11 @@ async function handleApi(request, env) {
   }
 
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
-    const currentToken = readCookie(request, SESSION_COOKIE_NAME);
-    const legacyToken = readCookie(request, LEGACY_SESSION_COOKIE_NAME);
+    const tokens = [...new Set([
+      ...readCookieValues(request, SESSION_COOKIE_NAME),
+      ...readCookieValues(request, LEGACY_SESSION_COOKIE_NAME)
+    ])];
     if (env.KV_BINDING) {
-      const tokens = [...new Set([currentToken, legacyToken].filter(Boolean))];
       await Promise.all(tokens.map(token => env.KV_BINDING.delete("session:" + token)));
     }
     const response = json({ ok: true }, 200, {
