@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#123f37">
+<title>بررسی عکس‌های اقامتگاه | مسافران</title>
+<style>
+:root{color-scheme:light;--green:#164b40;--ink:#20352c;--muted:#6d7d73;--line:#e1e9e2;--bg:#f4f7f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(115deg,#103e36,#236a56);color:#fff;padding:19px 16px}
+.top{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font-weight:900;font-size:19px}.top a{color:#e4f3ea;text-decoration:none;font-size:12px}
+.wrap{max-width:1120px;margin:28px auto;padding:0 16px 48px}
+h1{font-size:23px;margin:0 0 8px;color:#183e32}
+.intro{font-size:13px;color:var(--muted);line-height:2;margin:0 0 20px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 26px #173f2910}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.filters{display:flex;gap:7px;flex-wrap:wrap}
+.filters button,.btn{border:1px solid #d6e2d8;background:#f5f8f4;color:#285642;border-radius:10px;padding:9px 13px;font:inherit;font-size:12px;cursor:pointer}
+.filters button.active{background:#1e5949;color:white;border-color:#1e5949}
+.btn:disabled{opacity:.55;cursor:wait}#refreshBtn{background:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.photo-card{min-width:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.photo-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#edf2ed}
+.photo-body{padding:12px}.file-name{font-size:12px;font-weight:800;overflow-wrap:anywhere;margin:0 0 8px}
+.meta{color:var(--muted);font-size:11px;line-height:2;overflow-wrap:anywhere;white-space:pre-line}
+.status{display:inline-block;border-radius:8px;padding:4px 8px;font-size:10px;margin-top:8px;background:#fff5e3;color:#805b18}
+.status.approved{background:#eaf6ed;color:#216b43}.status.rejected{background:#fff0ed;color:#a3332a}
+.note{width:100%;min-height:54px;border:1px solid #dce5dc;border-radius:9px;padding:8px;font:inherit;font-size:11px;margin-top:10px;resize:vertical}
+.actions{display:flex;gap:7px;margin-top:10px}
+.btn-approve{background:#1e654b;border-color:#1e654b;color:#fff;flex:1}
+.btn-reject{background:#fff1ee;border-color:#f0d7d2;color:#9a342c;flex:1}
+.empty,.message{padding:18px;border:1px dashed #d2dfd4;border-radius:12px;color:var(--muted);font-size:13px;line-height:2;text-align:center}
+.message.error{background:#fff0ed;border-style:solid;border-color:#f2d5d0;color:#9a342c}
+.message.success{background:#edf7ef;border-style:solid;border-color:#d5ead9;color:#216b43}
+#message[hidden],#empty[hidden],#loadMoreWrap[hidden]{display:none}
+#loadMoreWrap{text-align:center;margin-top:18px}
+.small{color:var(--muted);font-size:11px;line-height:1.9}
+footer{text-align:center;color:#8b968d;font-size:10px;padding:20px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.wrap{margin:20px auto;padding:0 12px 35px}h1{font-size:20px}.panel{padding:12px}.grid{grid-template-columns:1fr}.toolbar{align-items:stretch}.filters button{flex:1}.actions .btn{padding:10px 8px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">مسافران | پنل مدیریت</div><a href="/">بازگشت به سایت</a></div></header>
+<main class="wrap">
+  <h1>بررسی و تأیید عکس‌های اقامتگاه</h1>
+  <p class="intro">عکس‌های ارسالی میزبان‌ها در این بخش فقط برای مدیر مجاز قابل مشاهده هستند. با تأیید یا رد هر عکس، نتیجه در پرونده میزبان ثبت می‌شود. نسخه اصلی عکس‌ها حذف نمی‌شود و سوابق بررسی نیز نگهداری می‌شود.</p>
+  <section class="panel">
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="فیلتر عکس‌ها">
+        <button type="button" class="active" data-status="pending">در انتظار بررسی</button>
+        <button type="button" data-status="approved">تأییدشده‌ها</button>
+        <button type="button" data-status="rejected">ردشده‌ها</button>
+        <button type="button" data-status="all">همه عکس‌ها</button>
+      </div>
+      <button type="button" class="btn" id="refreshBtn">به‌روزرسانی</button>
+    </div>
+    <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+    <div id="photoGrid" class="grid"></div>
+    <div id="empty" class="empty" hidden>در این بخش عکسی برای نمایش وجود ندارد.</div>
+    <div id="loadMoreWrap" hidden><button type="button" class="btn" id="loadMoreBtn">نمایش موارد بیشتر</button></div>
+    <p class="small">برای مشاهده عکس‌ها باید با همان شماره موبایلی وارد شده باشید که به‌عنوان شماره مدیر در تنظیمات امن سایت ثبت شده است.</p>
+  </section>
+</main>
+<footer>مسافران | مدیریت بررسی تصاویر</footer>
+<script>
+const grid=document.getElementById('photoGrid');
+const messageBox=document.getElementById('message');
+const emptyBox=document.getElementById('empty');
+const loadMoreWrap=document.getElementById('loadMoreWrap');
+const loadMoreBtn=document.getElementById('loadMoreBtn');
+const refreshBtn=document.getElementById('refreshBtn');
+let selectedStatus='pending',nextCursor=null,loading=false;
+function showMessage(text,kind=''){
+  messageBox.textContent=text||'';
+  messageBox.className='message'+(kind?' '+kind:'');
+  messageBox.hidden=!text;
+}
+function statusLabel(status){
+  return status==='approved'?'تأییدشده':status==='rejected'?'ردشده':'در انتظار بررسی';
+}
+function createPhotoCard(photo){
+  const card=document.createElement('article');card.className='photo-card';
+  const img=document.createElement('img');img.loading='lazy';img.alt=photo.name||'عکس اقامتگاه';
+  img.src='/api/admin/host-photos/'+encodeURIComponent(photo.id)+'/file?phone='+encodeURIComponent(photo.hostPhone);
+  const body=document.createElement('div');body.className='photo-body';
+  const name=document.createElement('p');name.className='file-name';name.textContent=photo.name||'عکس بدون نام';
+  const meta=document.createElement('div');meta.className='meta';
+  meta.textContent='میزبان: '+(photo.hostName||'نام ثبت نشده')+' · '+(photo.hostPhoneMasked||'')+
+    '\nحجم: '+(Number(photo.size||0)/1024/1024).toFixed(2)+' مگابایت'+
+    '\nتاریخ ارسال: '+(photo.uploadedAt?new Date(photo.uploadedAt).toLocaleString('fa-IR'):'نامشخص')+
+    '\nنسخه ایمیلی: '+(photo.adminNotified?'ارسال‌شده':'ارسال نشده؛ در پنل موجود است');
+  const status=document.createElement('span');status.className='status '+(photo.reviewStatus||'pending');
+  status.textContent=statusLabel(photo.reviewStatus||'pending');body.append(name,meta,status);
+  if((photo.reviewStatus||'pending')==='pending'){
+    const note=document.createElement('textarea');note.className='note';note.maxLength=500;
+    note.placeholder='یادداشت مدیر (برای رد عکس، دلیل را بنویسید)';
+    const actions=document.createElement('div');actions.className='actions';
+    const approve=document.createElement('button');approve.type='button';approve.className='btn btn-approve';approve.textContent='تأیید عکس';
+    approve.addEventListener('click',()=>reviewPhoto(photo,'approved','',approve));
+    const reject=document.createElement('button');reject.type='button';reject.className='btn btn-reject';reject.textContent='رد عکس';
+    reject.addEventListener('click',()=>reviewPhoto(photo,'rejected',note.value,reject));
+    actions.append(approve,reject);body.append(note,actions);
+  }else if(photo.reviewNote){
+    const note=document.createElement('div');note.className='meta';note.textContent='یادداشت مدیر: '+photo.reviewNote;body.append(note);
+  }
+  card.append(img,body);
+  img.addEventListener('error',()=>{img.alt='بارگذاری تصویر ممکن نشد؛ اتصال یا دسترسی مدیر را بررسی کنید';});
+  return card;
+}
+async function loadPhotos(append=false){
+  if(loading)return;
+  loading=true;refreshBtn.disabled=true;loadMoreBtn.disabled=true;
+  if(!append){grid.replaceChildren();emptyBox.hidden=true;nextCursor=null;showMessage('در حال دریافت عکس‌ها...');}
+  try{
+    const params=new URLSearchParams({status:selectedStatus});
+    if(append&&nextCursor)params.set('cursor',nextCursor);
+    const response=await fetch('/api/admin/host-photos?'+params.toString(),{method:'GET',credentials:'include',cache:'no-store'});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok){
+      let text=data.message||'دریافت عکس‌ها انجام نشد.';
+      if(response.status===401)text='ابتدا از صفحه اصلی با شماره موبایل مدیر وارد حساب مسافران شوید و سپس به این صفحه بازگردید.';
+      if(response.status===403)text='این شماره موبایل به‌عنوان مدیر مجاز نیست. تنظیم امن ADMIN_PHONE باید با شماره مدیر مطابقت داشته باشد.';
+      showMessage(text,'error');if(!append)grid.replaceChildren();return;
+    }
+    const photos=Array.isArray(data.photos)?data.photos:[];
+    photos.forEach(photo=>grid.append(createPhotoCard(photo)));
+    nextCursor=data.nextCursor||null;loadMoreWrap.hidden=!nextCursor;
+    emptyBox.hidden=grid.children.length>0;
+    showMessage(photos.length?'عکس‌ها با موفقیت دریافت شدند.':'',photos.length?'success':'');
+  }catch(error){showMessage(error.message||'ارتباط با سرور برقرار نشد.','error');}
+  finally{loading=false;refreshBtn.disabled=false;loadMoreBtn.disabled=false;}
+}
+async function reviewPhoto(photo,decision,note,button){
+  if(decision==='rejected'&&!String(note||'').trim()){
+    showMessage('برای رد عکس، دلیل رد را در کادر یادداشت بنویسید.','error');return;
+  }
+  button.disabled=true;
+  try{
+    const response=await fetch('/api/admin/host-photos',{method:'POST',credentials:'include',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({id:photo.id,hostPhone:photo.hostPhone,decision,note})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.message||'ثبت نتیجه بررسی انجام نشد.');
+    showMessage(data.message||'نتیجه بررسی ثبت شد.','success');await loadPhotos(false);
+  }catch(error){button.disabled=false;showMessage(error.message||'ثبت نتیجه بررسی انجام نشد.','error');}
+}
+document.querySelectorAll('[data-status]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    document.querySelectorAll('[data-status]').forEach(item=>item.classList.remove('active'));
+    button.classList.add('active');selectedStatus=button.dataset.status;loadPhotos(false);
+  });
+});
+refreshBtn.addEventListener('click',()=>loadPhotos(false));
+loadMoreBtn.addEventListener('click',()=>loadPhotos(true));
+loadPhotos(false);
+</script>
+</body>
+</html>
