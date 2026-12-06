@@ -517,10 +517,6 @@ function readCookieValues(request, name) {
   return values;
 }
 
-function readCookie(request, name) {
-  return readCookieValues(request, name)[0] || null;
-}
-
 function createSessionCookie(token) {
   const expires = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toUTCString();
   return SESSION_COOKIE_NAME + "=" + token +
