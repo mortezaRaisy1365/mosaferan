@@ -506,6 +506,12 @@ async function completeProfile(request, env) {
   if (password.length < 8 || password.length > 128) {
     return json({ ok: false, message: "رمز عبور باید حداقل ۸ و حداکثر ۱۲۸ نویسه باشد." }, 400);
   }
+  if (!/[A-Z]/.test(password)) {
+    return json({ ok: false, message: "رمز عبور باید حداقل یک حرف بزرگ انگلیسی (A تا Z) داشته باشد." }, 400);
+  }
+  if (!/[0-9]/.test(password)) {
+    return json({ ok: false, message: "رمز عبور باید حداقل یک عدد انگلیسی (۰ تا ۹) داشته باشد." }, 400);
+  }
   if (password !== passwordConfirm) {
     return json({ ok: false, message: "رمز عبور و تکرار آن یکسان نیستند." }, 400);
   }
