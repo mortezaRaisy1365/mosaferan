@@ -146,31 +146,7 @@ footer a{display:block;margin:7px 0}
 .auth-legal a{color:var(--green2);font-weight:800;text-decoration:underline}
 .modal-bottom-close{margin-top:8px!important}
 .account-card{display:flex;align-items:center;gap:12px;background:#f2f6f1;border:1px solid #e1e9df;border-radius:15px;padding:14px;margin:12px 0}
-.account-avatar{width:45px;height:45px;flex:0 0 45px;border-radius:14px;background:#dce9df;color:var(--green);font-size:22px;font-weight:900;display:grid;place-items:center}
-.account-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
-.account-details strong{color:var(--green);font-size:14px}
-.account-details span{font-size:12px;color:var(--muted);letter-spacing:.3px}
-.account-check{width:25px;height:25px;border-radius:50%;background:#dff1e4;color:#237448;display:grid;place-items:center;font-weight:900}
-.account-status{font-size:12px;color:var(--muted);line-height:1.9;margin:8px 0 14px}
-.account-details small{font-size:11px;color:#7a897f}
-.account-avatar,.account-nav-avatar{overflow:hidden}
-.account-avatar img,.account-nav-avatar img{width:100%;height:100%;display:block;object-fit:cover}
-.account-avatar.has-photo{background:#e5eee7}
-.account-btn{display:inline-flex!important;align-items:center;gap:7px;max-width:205px}
-.account-nav-avatar{width:25px;height:25px;flex:0 0 25px;border-radius:50%;display:grid;place-items:center;background:#dce9df;color:var(--green);font-size:14px;line-height:1}
-.account-nav-name{display:block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.avatar-editor{border:1px solid #e6ece5;background:#fbfcfa;border-radius:15px;padding:13px;margin:12px 0}
-.avatar-editor-title{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
-.avatar-editor-title strong{color:var(--green);font-size:13px}
-.avatar-editor-title small{color:var(--muted);font-size:11px;line-height:1.8}
-.avatar-upload-button{width:100%;border:1px solid #cbd9ce;border-radius:11px;background:#edf5ef;color:#235943;font:inherit;font-weight:800;padding:11px;cursor:pointer}
-.avatar-presets{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:12px}
-.avatar-choice{width:43px;height:43px;border:2px solid #e0e8e0;border-radius:50%;background:#f0f5ef;font-size:21px;cursor:pointer;display:grid;place-items:center}
-.avatar-choice[aria-pressed="true"]{border-color:#277052;box-shadow:0 0 0 3px #27705220;background:#e4f0e5}
-.avatar-choice:disabled,.avatar-upload-button:disabled{opacity:.55;cursor:wait}
-.avatar-status{font-size:11px;line-height:1.8;margin:9px 0 0;color:var(--muted)}
-.avatar-status.error{color:#b43e35}
-.avatar-status.success{color:#28764f}
+.account-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f2f6f1;border:1px solid #e1e9df;border-radius:15px;padding:14px;margin:12px 0}
 @media(max-width:560px){.navactions .account-btn{max-width:145px}.account-nav-name{max-width:92px}}
 
 .profile-step{padding-top:2px}
@@ -402,7 +378,7 @@ footer a{display:block;margin:7px 0}
 <header><div class="navwrap">
 <a class="brand" href="#"><span class="brandmark">⌂</span> مسافران</a>
 <nav class="navlinks"><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a><a href="#about">با ما آشنا شو</a><a href="#memories">خاطرات شما</a><a href="#download">دانلود اپلیکیشن</a><a href="/terms.html">قوانین و مقررات</a></nav>
-<div class="navactions"><button class="nav-auth-link" id="navAuthLink" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" id="guestLoginBtn" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" onclick="openModal('host')">میزبان شوید</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden><span class="account-nav-avatar" id="accountNavAvatar" aria-hidden="true">م</span><span class="account-nav-name" id="accountNavName">حساب من</span></button></div>
+<div class="navactions"><button class="nav-auth-link" id="navAuthLink" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" id="guestLoginBtn" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" onclick="openModal('host')">میزبان شوید</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden><span class="account-nav-name" id="accountNavName">حساب من</span></button></div>
 </div></header>
 <main>
 <section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود" loading="eager" fetchpriority="high" decoding="async"><div class="hero-copy">
@@ -721,7 +697,7 @@ footer a{display:block;margin:7px 0}
 
     <div id="accountStep" hidden>
       <div class="account-card">
-        <div class="account-avatar" id="accountAvatar" aria-label="تصویر پروفایل">م</div>
+        
         <div class="account-details">
           <strong id="accountName">حساب کاربری</strong>
           <span id="accountPhone" dir="ltr"></span>
@@ -729,24 +705,6 @@ footer a{display:block;margin:7px 0}
         </div>
         <span class="account-check" aria-label="تأیید شده">✓</span>
       </div>
-      <div class="avatar-editor">
-        <div class="avatar-editor-title">
-          <strong>تصویر پروفایل</strong>
-          <small>عکس را انتخاب کن؛ مسافران آن را خودکار به JPG کم‌حجم تبدیل و در حساب ذخیره می‌کند. فرمت‌های رایج عکس پشتیبانی می‌شوند.</small>
-        </div>
-        <input id="avatarFileInput" type="file" accept="image/*,.heic,.heif" hidden onchange="uploadProfileAvatar(this)">
-        <button class="avatar-upload-button" id="avatarUploadBtn" type="button" onclick="openAvatarFilePicker()">بارگذاری عکس شخصی</button>
-        <div class="avatar-presets" aria-label="انتخاب آواتار">
-          <button class="avatar-choice" type="button" data-avatar-id="leaf" aria-label="آواتار طبیعت" aria-pressed="false" onclick="selectProfileAvatar('leaf')">🌿</button>
-          <button class="avatar-choice" type="button" data-avatar-id="mountain" aria-label="آواتار کوهستان" aria-pressed="false" onclick="selectProfileAvatar('mountain')">🏔️</button>
-          <button class="avatar-choice" type="button" data-avatar-id="flower" aria-label="آواتار گل" aria-pressed="false" onclick="selectProfileAvatar('flower')">🌸</button>
-          <button class="avatar-choice" type="button" data-avatar-id="wave" aria-label="آواتار دریا" aria-pressed="false" onclick="selectProfileAvatar('wave')">🌊</button>
-          <button class="avatar-choice" type="button" data-avatar-id="sunrise" aria-label="آواتار طلوع" aria-pressed="false" onclick="selectProfileAvatar('sunrise')">🌅</button>
-          <button class="avatar-choice" type="button" data-avatar-id="sparkle" aria-label="آواتار ستاره" aria-pressed="false" onclick="selectProfileAvatar('sparkle')">✨</button>
-        </div>
-        <p id="avatarStatus" class="avatar-status" role="status" aria-live="polite" hidden></p>
-      </div>
-
       <section class="host-account-next" id="hostOnboardingSection" hidden aria-labelledby="hostOnboardingTitle">
         <div class="host-account-next-icon" aria-hidden="true">⌂</div>
         <div class="host-account-next-copy">
@@ -862,44 +820,9 @@ function startOtpCountdown(seconds){
   }
 }
 
-const PROFILE_AVATARS={
-  leaf:'🌿',
-  mountain:'🏔️',
-  flower:'🌸',
-  wave:'🌊',
-  sunrise:'🌅',
-  sparkle:'✨'
-};
-
 function currentProfileName(){
   const names=[authState?.firstName,authState?.lastName].filter(Boolean).join(' ').trim();
   return names||String(authState?.name||'').trim();
-}
-
-function paintAvatar(element,avatar,displayName){
-  if(!element) return;
-  element.textContent='';
-  element.classList.remove('has-photo');
-  const photoIsSafe=avatar?.kind==='photo'&&typeof avatar.dataUrl==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl);
-  if(photoIsSafe){
-    const image=document.createElement('img');
-    image.src=avatar.dataUrl;
-    image.alt='عکس پروفایل';
-    element.appendChild(image);
-    element.classList.add('has-photo');
-    return;
-  }
-  const preset=avatar?.kind==='preset'&&PROFILE_AVATARS[avatar.id]?PROFILE_AVATARS[avatar.id]:'';
-  element.textContent=preset||(String(displayName||'').trim().charAt(0)||'م');
-}
-
-function renderAvatarUI(){
-  const name=currentProfileName();
-  paintAvatar(document.getElementById('accountNavAvatar'),authState?.avatar,name);
-  paintAvatar(document.getElementById('accountAvatar'),authState?.avatar,name);
-  document.querySelectorAll('.avatar-choice[data-avatar-id]').forEach(button=>{
-    button.setAttribute('aria-pressed',String(authState?.avatar?.kind==='preset'&&authState.avatar.id===button.dataset.avatarId));
-  });
 }
 
 function renderAuthState(){
@@ -918,7 +841,6 @@ function renderAuthState(){
     const nameElement=document.getElementById('accountNavName');
     if(nameElement) nameElement.textContent=label;
   }
-  renderAvatarUI();
 }
 
 let authStateCheckFailed=false;
@@ -981,7 +903,6 @@ function showAccountPanel(message){
   document.getElementById('accountRole').textContent=isHost?'حساب میزبان':'حساب مهمان';
   document.getElementById('accountPhone').textContent=authState?.phone||'شماره تأییدشده';
   document.getElementById('accountStatus').textContent=message||'شماره موبایل شما تأیید شده و ورود شما فعال است.';
-  setAvatarStatus('','');
   renderAvatarUI();
   document.getElementById('logoutBtn').disabled=false;
   document.getElementById('logoutBtn').textContent='خروج از حساب';
@@ -1164,7 +1085,6 @@ async function verifyOtp(){
       firstName:data.firstName||'',
       lastName:data.lastName||'',
       name:data.name||'',
-      avatar:null
     };
     authStateCheckFailed=false;
     renderAuthState();
@@ -1241,208 +1161,6 @@ async function saveProfile(event){
   }finally{
     button.disabled=false;
     button.textContent='ثبت اطلاعات و ورود به مسافران';
-  }
-}
-
-function setAvatarStatus(message,kind=''){
-  const element=document.getElementById('avatarStatus');
-  if(!element) return;
-  element.textContent=message||'';
-  element.className='avatar-status'+(kind?' '+kind:'');
-  element.hidden=!message;
-}
-
-const AVATAR_MAX_INPUT_BYTES=20*1024*1024;
-const AVATAR_MAX_OUTPUT_BYTES=128*1024;
-
-function openAvatarFilePicker(){
-  const input=document.getElementById('avatarFileInput');
-  if(!input) return;
-  input.value='';
-  input.click();
-}
-
-function getAvatarFileFormat(file){
-  const type=String(file?.type||'').toLowerCase();
-  const extension=String(file?.name||'').toLowerCase().split('.').pop();
-  const extensions={
-    jpg:'image/jpeg',
-    jpeg:'image/jpeg',
-    png:'image/png',
-    webp:'image/webp',
-    gif:'image/gif',
-    bmp:'image/bmp',
-    avif:'image/avif',
-    heic:'image/heic',
-    heif:'image/heif',
-    tif:'image/tiff',
-    tiff:'image/tiff'
-  };
-  const supported=new Set(Object.values(extensions));
-  if(supported.has(type)) return type;
-  return extensions[extension]||'';
-}
-
-function readAvatarFileAsDataUrl(file){
-  return new Promise((resolve,reject)=>{
-    const reader=new FileReader();
-    reader.onload=()=>resolve(String(reader.result||''));
-    reader.onerror=()=>reject(new Error('خواندن فایل عکس ممکن نشد. یک بار دیگر فایل را انتخاب کنید.'));
-    reader.onabort=()=>reject(new Error('خواندن فایل عکس لغو شد.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-async function decodeAvatarImage(file){
-  if(typeof createImageBitmap==='function'){
-    try{
-      const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
-      return {
-        image:bitmap,
-        width:bitmap.width,
-        height:bitmap.height,
-        cleanup:()=>bitmap.close?.()
-      };
-    }catch(error){
-      try{
-        const bitmap=await createImageBitmap(file);
-        return {
-          image:bitmap,
-          width:bitmap.width,
-          height:bitmap.height,
-          cleanup:()=>bitmap.close?.()
-        };
-      }catch(fallbackError){
-        // Continue with the FileReader + Image path for older browsers.
-      }
-    }
-  }
-
-  const dataUrl=await readAvatarFileAsDataUrl(file);
-  return new Promise((resolve,reject)=>{
-    const image=new Image();
-    image.onload=()=>resolve({
-      image,
-      width:image.naturalWidth||image.width,
-      height:image.naturalHeight||image.height,
-      cleanup:()=>{image.onload=null;image.onerror=null;image.src='';}
-    });
-    image.onerror=()=>reject(new Error(
-      'این مرورگر نتوانست این فرمت عکس را باز کند. عکس را به JPG یا PNG تبدیل کنید و دوباره بارگذاری کنید.'
-    ));
-    image.src=dataUrl;
-  });
-}
-
-async function createAvatarImageData(file){
-  let decoded=null;
-  try{
-    decoded=await decodeAvatarImage(file);
-    const width=Number(decoded.width)||0;
-    const height=Number(decoded.height)||0;
-    if(!width||!height) throw new Error('ابعاد عکس قابل تشخیص نیست.');
-    if(width*height>60000000) throw new Error('ابعاد عکس بیش از حد بزرگ است؛ نسخه کوچک‌تری انتخاب کنید.');
-
-    const side=Math.min(width,height);
-    const left=Math.round((width-side)/2);
-    const top=Math.round((height-side)/2);
-    const canvas=document.createElement('canvas');
-    const context=canvas.getContext('2d');
-    if(!context) throw new Error('مرورگر امکان آماده‌سازی عکس را ندارد.');
-
-    // Try several quality/size combinations so the final JPEG always fits the API limit.
-    for(const dimension of [256,192,160]){
-      canvas.width=dimension;
-      canvas.height=dimension;
-      context.clearRect(0,0,dimension,dimension);
-      context.drawImage(decoded.image,left,top,side,side,0,0,dimension,dimension);
-      for(const quality of [0.84,0.74,0.64,0.54]){
-        const dataUrl=canvas.toDataURL('image/jpeg',quality);
-        if(!dataUrl.startsWith('data:image/jpeg;base64,')) {
-          throw new Error('مرورگر نتوانست عکس را به JPG تبدیل کند.');
-        }
-        const encoded=dataUrl.slice(dataUrl.indexOf(',')+1);
-        const estimatedBytes=Math.floor(encoded.length*3/4);
-        if(estimatedBytes>0&&estimatedBytes<=AVATAR_MAX_OUTPUT_BYTES-1024){
-          return dataUrl;
-        }
-      }
-    }
-    throw new Error('حجم عکس پس از فشرده‌سازی هنوز زیاد است. عکس دیگری انتخاب کنید.');
-  }finally{
-    try{decoded?.cleanup?.();}catch(error){}
-  }
-}
-
-async function saveAvatarChoice(payload){
-  if(!authState?.authenticated){
-    setAvatarStatus('برای تغییر تصویر ابتدا وارد حساب شوید.','error');
-    return;
-  }
-  const uploadButton=document.getElementById('avatarUploadBtn');
-  const choices=[...document.querySelectorAll('.avatar-choice')];
-  if(uploadButton) uploadButton.disabled=true;
-  choices.forEach(button=>button.disabled=true);
-  setAvatarStatus('در حال ذخیره تصویر پروفایل...');
-  try{
-    const response=await fetch('/api/profile/avatar',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      credentials:'same-origin',
-      body:JSON.stringify(payload)
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok||!data.ok) throw new Error(data.message||'ذخیره تصویر انجام نشد.');
-    authState={...authState,avatar:data.avatar||null};
-    renderAuthState();
-    document.getElementById('accountName').textContent=currentProfileName()||'حساب کاربری';
-    renderAvatarUI();
-    setAvatarStatus('تصویر پروفایل با موفقیت ذخیره شد.','success');
-  }catch(error){
-    setAvatarStatus(error.message||'ذخیره تصویر انجام نشد. دوباره تلاش کنید.','error');
-  }finally{
-    if(uploadButton) uploadButton.disabled=false;
-    choices.forEach(button=>button.disabled=false);
-  }
-}
-
-async function selectProfileAvatar(avatarId){
-  await saveAvatarChoice({avatarId});
-}
-
-async function uploadProfileAvatar(input){
-  const file=input?.files?.[0];
-  if(!file) return;
-
-  const format=getAvatarFileFormat(file);
-  if(!format){
-    setAvatarStatus('فرمت عکس پشتیبانی نمی‌شود. JPG، PNG، WebP، GIF، BMP، AVIF یا HEIC انتخاب کنید.','error');
-    input.value='';
-    return;
-  }
-  if(!file.size||file.size>AVATAR_MAX_INPUT_BYTES){
-    setAvatarStatus('حجم عکس باید بیشتر از صفر و حداکثر ۲۰ مگابایت باشد.','error');
-    input.value='';
-    return;
-  }
-
-  const button=document.getElementById('avatarUploadBtn');
-  if(button){
-    button.disabled=true;
-    button.textContent='در حال آماده‌سازی عکس...';
-  }
-  setAvatarStatus('در حال بازکردن عکس و آماده‌سازی نسخه کم‌حجم...');
-  try{
-    const dataUrl=await createAvatarImageData(file);
-    await saveAvatarChoice({dataUrl});
-  }catch(error){
-    setAvatarStatus(error.message||'آماده‌سازی عکس انجام نشد. یک عکس JPG یا PNG دیگر امتحان کنید.','error');
-  }finally{
-    input.value='';
-    if(button){
-      button.disabled=false;
-      button.textContent='بارگذاری عکس شخصی';
-    }
   }
 }
 
