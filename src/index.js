@@ -136,6 +136,7 @@ async function sendOtp(request, env) {
   const day = new Date(now).toISOString().slice(0, 10);
   const cooldownKey = "otp:cooldown:" + phone;
   const lockKey = "otp:lock:" + phone;
+  const otpKey = "otp:code:" + phone;
   const phoneDayKey = "otp:phone-day:" + phone + ":" + day;
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const ipHash = await sha256Hex(ip);
@@ -157,6 +158,31 @@ async function sendOtp(request, env) {
   await kv.put(lockKey, "1", { expirationTtl: RESEND_WAIT_SECONDS });
 
   const code = newOtp();
+  const record = {
+    hash: await hmacOtp(env.OTP_HMAC_SECRET, phone, code),
+    expiresAt: now + OTP_TTL_SECONDS * 1000,
+    attempts: 0,
+    role,
+    name,
+    createdAt: now
+  };
+
+  // Save the OTP before contacting the SMS provider. This prevents a delivered
+  // SMS from being followed by a failed KV write that leaves the browser on
+  // the phone-number step with no usable verification code.
+  try {
+    await kv.put(otpKey, JSON.stringify(record), { expirationTtl: OTP_TTL_SECONDS });
+  } catch (error) {
+    await Promise.allSettled([kv.delete(lockKey)]);
+    console.error("OTP storage failed before SMS delivery", {
+      errorName: String(error?.name || "Error")
+    });
+    return json({
+      ok: false,
+      message: "ذخیره امن کد تأیید انجام نشد؛ پیامک ارسال نشده است. لطفاً کمی بعد دوباره تلاش کنید."
+    }, 503);
+  }
+
   const endpoint = new URL(
     "https://api.kavenegar.com/v1/" +
     encodeURIComponent(env.KAVENEGAR_API_KEY) +
@@ -167,65 +193,67 @@ async function sendOtp(request, env) {
   endpoint.searchParams.set("template", env.KAVENEGAR_TEMPLATE);
   endpoint.searchParams.set("type", "sms");
 
+  let providerResponse;
+  let providerData;
   try {
-    const providerResponse = await fetch(endpoint.toString(), { method: "GET" });
-    const providerData = await providerResponse.json().catch(() => null);
-    const providerStatus = Number(providerData?.return?.status);
-    if (!providerResponse.ok || !providerData || providerStatus !== 200) {
-      // Safe diagnostics: never log the API-key URL, recipient number, or OTP.
-      const apiMessage = String(providerData?.return?.message || "پیام خطای قابل‌خواندن از کاوه‌نگار دریافت نشد.")
-        .replace(/\s+/g, " ")
-        .slice(0, 160);
-      const safeApiStatus = Number.isFinite(providerStatus) ? providerStatus : null;
-      console.error("Kavenegar VerifyLookup rejected request", {
-        httpStatus: providerResponse.status,
-        apiStatus: safeApiStatus,
-        apiMessage
-      });
-      await kv.delete(lockKey);
-      return json({
-        ok: false,
-        message: "کاوه‌نگار درخواست پیامک را نپذیرفت. " +
-          (safeApiStatus !== null ? "کد خطا: " + safeApiStatus + ". " : "") +
-          apiMessage,
-        providerError: {
-          httpStatus: providerResponse.status,
-          apiStatus: safeApiStatus
-        }
-      }, 502);
-    }
-
-    const record = {
-      hash: await hmacOtp(env.OTP_HMAC_SECRET, phone, code),
-      expiresAt: now + OTP_TTL_SECONDS * 1000,
-      attempts: 0,
-      role,
-      name,
-      createdAt: now
-    };
-    await kv.put("otp:code:" + phone, JSON.stringify(record), { expirationTtl: OTP_TTL_SECONDS });
-    await kv.put(cooldownKey, "1", { expirationTtl: RESEND_WAIT_SECONDS });
-    await kv.put(phoneDayKey, String(phoneCount + 1), { expirationTtl: 86400 });
-    await kv.put(ipDayKey, String(ipCount + 1), { expirationTtl: 86400 });
-    await kv.delete(lockKey);
-
-    return json({
-      ok: true,
-      message: "کد تأیید پیامک شد.",
-      phone: maskPhone(phone),
-      expiresIn: OTP_TTL_SECONDS,
-      resendAfter: RESEND_WAIT_SECONDS
-    });
+    providerResponse = await fetch(endpoint.toString(), { method: "GET" });
+    providerData = await providerResponse.json().catch(() => null);
   } catch (error) {
-    // Do not log request URL or input data because the URL contains the API key.
+    await Promise.allSettled([kv.delete(otpKey), kv.delete(lockKey)]);
     console.error("Kavenegar VerifyLookup network error", {
       errorName: String(error?.name || "Error")
     });
-    await kv.delete(lockKey);
-    return json({ ok: false, message: "ارتباط با سامانه پیامک برقرار نشد. گزارش خطای Worker را بررسی کنید." }, 502);
+    return json({ ok: false, message: "ارتباط با سامانه پیامک برقرار نشد. دوباره تلاش کنید." }, 502);
   }
-}
 
+  const providerStatus = Number(providerData?.return?.status);
+  if (!providerResponse.ok || !providerData || providerStatus !== 200) {
+    // Safe diagnostics: never log the API-key URL, recipient number, or OTP.
+    const apiMessage = String(providerData?.return?.message || "پیام خطای قابل‌خواندن از کاوه‌نگار دریافت نشد.")
+      .replace(/\s+/g, " ")
+      .slice(0, 160);
+    const safeApiStatus = Number.isFinite(providerStatus) ? providerStatus : null;
+    console.error("Kavenegar VerifyLookup rejected request", {
+      httpStatus: providerResponse.status,
+      apiStatus: safeApiStatus,
+      apiMessage
+    });
+    await Promise.allSettled([kv.delete(otpKey), kv.delete(lockKey)]);
+    return json({
+      ok: false,
+      message: "کاوه‌نگار درخواست پیامک را نپذیرفت. " +
+        (safeApiStatus !== null ? "کد خطا: " + safeApiStatus + ". " : "") +
+        apiMessage,
+      providerError: {
+        httpStatus: providerResponse.status,
+        apiStatus: safeApiStatus
+      }
+    }, 502);
+  }
+
+  // The OTP is already safely stored. Rate-limit bookkeeping is secondary:
+  // a transient failure here must not hide the code-entry step after SMS delivery.
+  const bookkeeping = await Promise.allSettled([
+    kv.put(cooldownKey, "1", { expirationTtl: RESEND_WAIT_SECONDS }),
+    kv.put(phoneDayKey, String(phoneCount + 1), { expirationTtl: 86400 }),
+    kv.put(ipDayKey, String(ipCount + 1), { expirationTtl: 86400 }),
+    kv.delete(lockKey)
+  ]);
+  const bookkeepingFailures = bookkeeping.filter(result => result.status === "rejected").length;
+  if (bookkeepingFailures) {
+    console.error("OTP sent; rate-limit bookkeeping incomplete", {
+      failedOperations: bookkeepingFailures
+    });
+  }
+
+  return json({
+    ok: true,
+    message: "کد تأیید پیامک شد.",
+    phone: maskPhone(phone),
+    expiresIn: OTP_TTL_SECONDS,
+    resendAfter: RESEND_WAIT_SECONDS
+  });
+}
 
 async function sendSupportEmail(request, env) {
   if (request.method !== "POST") {
