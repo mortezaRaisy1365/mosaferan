@@ -9,6 +9,8 @@ const RESEND_WAIT_SECONDS = 60;
 const MAX_SENDS_PER_PHONE_PER_DAY = 5;
 const MAX_SENDS_PER_IP_PER_DAY = 20;
 const MAX_VERIFY_ATTEMPTS = 5;
+// Cloudflare Workers enforces a 100,000-iteration PBKDF2 ceiling.
+const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const SUPPORT_EMAIL = "info@mosaferan365.ir";
 const SUPPORT_SENDER = "Mosaferan <info@mosaferan365.ir>";
@@ -72,7 +74,7 @@ async function hashProfilePassword(password) {
     ["deriveBits"]
   );
   const derived = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 120000 },
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: PASSWORD_HASH_ITERATIONS },
     key,
     256
   );
@@ -80,7 +82,7 @@ async function hashProfilePassword(password) {
     .map(byte => byte.toString(16).padStart(2, "0")).join("");
   return {
     algorithm: "PBKDF2-SHA-256",
-    iterations: 120000,
+    iterations: PASSWORD_HASH_ITERATIONS,
     salt: toHex(salt),
     hash: toHex(derived)
   };
