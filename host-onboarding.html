@@ -779,7 +779,7 @@ async function saveHostOnboarding(event){
     document.getElementById('hostTourismPermit').value='';
     updateDocumentMeta('property',hostOnboardingState?.propertyDocument);
     updateDocumentMeta('tourism',hostOnboardingState?.tourismPermit);
-    await saveHostDraftNow();
+    await saveHostDraftNow().catch(()=>{});
     showStatus('hostOnboardingStatus',data.message||'مشخصات و مدارک اقامتگاه ثبت شد.','success');
   }catch(error){
     showStatus('hostOnboardingStatus',error.message||'ثبت اطلاعات انجام نشد. دوباره تلاش کنید.','error');
@@ -891,7 +891,7 @@ async function saveHostAddress(event){
     });
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok)throw new Error(data.message||'ذخیره نشانی انجام نشد.');
-    await saveHostDraftNow();
+    await saveHostDraftNow().catch(()=>{});
     showStatus('hostAddressStatus',data.message||'نشانی ذخیره شد.','success');
   }catch(error){showStatus('hostAddressStatus',error.message||'ذخیره نشانی انجام نشد.','error');}
   finally{button.disabled=false;}
