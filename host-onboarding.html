@@ -420,6 +420,7 @@ async function initHostPage(){
       });
       if(!response.ok) throw new Error('HTTP '+response.status);
       const data=await response.json().catch(()=>({}));
+      lastError=null;
       if(data.authenticated&&data.role==='host'){
         hostAuthenticated=true;
         lastError=null;
