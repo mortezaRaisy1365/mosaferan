@@ -1110,6 +1110,51 @@ async function handleHostPhotos(request, env) {
   return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
 }
 
+
+async function handleHostPhotoFile(request, env, photoId) {
+  if (request.method !== "GET") {
+    return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(photoId) || !env.KV_BINDING) {
+    return json({ ok: false, message: "عکس پیدا نشد." }, 404);
+  }
+  const session = await getSession(request, env);
+  if (!session || session.role !== "host") {
+    return json({ ok: false, message: "برای مشاهده عکس باید با حساب میزبان وارد شوید." }, 401);
+  }
+  try {
+    const raw = await env.KV_BINDING.get("host:photo:" + session.phone + ":" + photoId);
+    if (!raw) return json({ ok: false, message: "عکس پیدا نشد." }, 404);
+    const record = JSON.parse(raw);
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowed.has(record?.mimeType) || typeof record?.dataUrl !== "string") {
+      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
+    }
+    const prefix = "data:" + record.mimeType + ";base64,";
+    if (!record.dataUrl.startsWith(prefix)) {
+      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
+    }
+    const binary = atob(record.dataUrl.slice(prefix.length));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        "Content-Type": record.mimeType,
+        "Content-Length": String(bytes.length),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": "inline"
+      }
+    });
+  } catch (error) {
+    console.error("Host photo read failed", {
+      errorName: String(error?.name || "Error")
+    });
+    return json({ ok: false, message: "نمایش عکس انجام نشد." }, 503);
+  }
+}
+
 async function handleApi(request, env) {
   const url = new URL(request.url);
   if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
@@ -1121,6 +1166,8 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
   if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
+  const hostPhotoMatch = /^\/api\/host\/photos\/([0-9a-f-]{36})$/i.exec(url.pathname);
+  if (hostPhotoMatch) return handleHostPhotoFile(request, env, hostPhotoMatch[1]);
 
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
     const sessionToken = readSessionToken(request);
