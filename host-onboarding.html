@@ -439,7 +439,9 @@ async function loadAddressReferenceData(){
   });
   replaceSelectOptions(document.getElementById('hostCountry'),countries,'انتخاب کشور',item=>item.code,item=>item.name);
   document.getElementById('hostCountry').value='IR';
-  replaceSelectOptions(document.getElementById('hostProvince'),[...data.provinces].sort((a,b)=>a.name.localeCompare(b.name,'fa')),'انتخاب استان',item=>item.id,item=>item.name);
+  const provinceSelect=document.getElementById('hostProvince');
+  replaceSelectOptions(provinceSelect,[...data.provinces].sort((a,b)=>a.name.localeCompare(b.name,'fa')),'انتخاب استان',item=>item.id,item=>item.name);
+  provinceSelect.disabled=false;
   setAddressCountryMode();
   setAddressDataStatus('فهرست '+countries.length+' کشور، '+data.provinces.length+' استان، '+data.counties.length+' شهرستان و '+data.cities.length+' شهر آماده است.');
 }
@@ -509,13 +511,16 @@ function currentAddressFormValues(){
   const isIran=countrySelect.value==='IR';
   let province='',county='',city='';
   if(isIran){
-    province=document.getElementById('hostProvince').selectedOptions[0]?.textContent||'';
-    county=document.getElementById('hostCounty').value==='other'
+    const provinceSelect=document.getElementById('hostProvince');
+    const countySelect=document.getElementById('hostCounty');
+    const citySelect=document.getElementById('hostCitySelect');
+    province=provinceSelect.value?provinceSelect.selectedOptions[0]?.textContent||'':'';
+    county=countySelect.value==='other'
       ? document.getElementById('hostCountyOther').value.trim()
-      : (document.getElementById('hostCounty').selectedOptions[0]?.textContent||'');
-    city=document.getElementById('hostCitySelect').value==='other'
+      : (countySelect.value?countySelect.selectedOptions[0]?.textContent||'':'');
+    city=citySelect.value==='other'
       ? document.getElementById('hostCityOther').value.trim()
-      : (document.getElementById('hostCitySelect').selectedOptions[0]?.textContent||'');
+      : (citySelect.value?citySelect.selectedOptions[0]?.textContent||'':'');
   }else{
     province=document.getElementById('hostProvinceOther').value.trim();
     county=document.getElementById('hostCountyForeign').value.trim();
@@ -538,7 +543,16 @@ function applyHostAddressToForm(address){
     const matched=hostAddressReferenceData.countries.find(item=>item.name===String(address.country||'').trim());
     countryCode=matched?.code||'IR';
   }
-  if(![...countrySelect.options].some(option=>option.value===countryCode))countryCode='IR';
+  if(![...countrySelect.options].some(option=>option.value===countryCode)){
+    const legacyCountry=String(address.country||'').trim();
+    if(legacyCountry){
+      const option=document.createElement('option');
+      option.value='LEGACY';
+      option.textContent=legacyCountry;
+      countrySelect.append(option);
+      countryCode='LEGACY';
+    }else countryCode='IR';
+  }
   countrySelect.value=countryCode;
   setAddressCountryMode();
   if(countryCode==='IR'){
