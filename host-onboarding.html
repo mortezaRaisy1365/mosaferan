@@ -293,7 +293,7 @@ function renderSavedHostPhotos(){
   });
 }
 async function loadHostPhotos(){
-  const response=await fetch('/api/host/photos',{method:'GET',credentials:'same-origin',cache:'no-store'});
+  const response=await fetch('/api/host/photos',{method:'GET',credentials:'include',cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok) throw new Error(data.message||'دریافت عکس‌های ثبت‌شده انجام نشد.');
   savedHostPhotos=Array.isArray(data.photos)?data.photos:[];
@@ -409,22 +409,49 @@ document.getElementById('hostPhotoFiles').addEventListener('change',renderSelect
 document.getElementById('hostOnboardingForm').addEventListener('submit',saveHostOnboarding);
 
 async function initHostPage(){
-  try{
-    const response=await fetch('/api/auth/me',{method:'GET',credentials:'same-origin',cache:'no-store'});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok||!data.authenticated||data.role!=='host'){
-      document.getElementById('hostAccessBox').style.display='block';
-      return;
-    }
-    document.getElementById('hostPage').hidden=false;
+  let lastError=null;
+  let hostAuthenticated=false;
+  for(let attempt=0;attempt<3;attempt++){
     try{
-      await loadHostOnboarding();
-      await loadHostPhotos();
+      const response=await fetch('/api/auth/me',{
+        method:'GET',
+        credentials:'include',
+        cache:'no-store'
+      });
+      if(!response.ok) throw new Error('HTTP '+response.status);
+      const data=await response.json().catch(()=>({}));
+      if(data.authenticated&&data.role==='host'){
+        hostAuthenticated=true;
+        lastError=null;
+        break;
+      }
+      if(data.authenticated&&data.role!=='host'){
+        lastError=null;
+        break;
+      }
+      // Allow a short retry if KV has not yet returned the session after navigation.
+      if(attempt<2) await new Promise(resolve=>setTimeout(resolve,350));
     }catch(error){
-      showStatus('hostOnboardingStatus',error.message||'دریافت اطلاعات قبلی انجام نشد.','error');
+      lastError=error;
+      if(attempt<2) await new Promise(resolve=>setTimeout(resolve,350));
     }
+  }
+
+  if(!hostAuthenticated){
+    const accessBox=document.getElementById('hostAccessBox');
+    accessBox.style.display='block';
+    if(lastError){
+      accessBox.firstChild.textContent='ارتباط با سرور برای بررسی ورود برقرار نشد. لازم نیست دوباره کد پیامک بگیرید؛ به صفحه اصلی برگردید و پس از بررسی اتصال، حساب خود را باز کنید.';
+    }
+    return;
+  }
+
+  document.getElementById('hostPage').hidden=false;
+  try{
+    await loadHostOnboarding();
+    await loadHostPhotos();
   }catch(error){
-    document.getElementById('hostAccessBox').style.display='block';
+    showStatus('hostOnboardingStatus',error.message||'دریافت اطلاعات قبلی انجام نشد.','error');
   }
 }
 initHostPage();
