@@ -885,8 +885,16 @@ function updateDocumentMeta(kind,record){
   const id=kind==='property'?'hostPropertyDocMeta':'hostTourismPermitMeta';
   const element=document.getElementById(id);
   if(!element) return;
+  element.replaceChildren();
   if(record?.name){
-    element.textContent='ثبت‌شده: '+record.name+' · '+(Number(record.size||0)/1024/1024).toFixed(2)+' مگابایت';
+    const details=document.createElement('span');
+    details.textContent='ثبت‌شده: '+record.name+' · '+(Number(record.size||0)/1024/1024).toFixed(2)+' مگابایت · ';
+    const link=document.createElement('a');
+    link.href=kind==='property'?'/api/host/documents/property/file':'/api/host/documents/tourism/file';
+    link.target='_blank';
+    link.rel='noopener';
+    link.textContent='مشاهده مدرک';
+    element.append(details,link);
   }else{
     element.textContent=kind==='property'?'هنوز مدرکی ثبت نشده است.':'هنوز مجوزی ثبت نشده است.';
   }
