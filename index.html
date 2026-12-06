@@ -142,6 +142,26 @@ footer a{display:block;margin:7px 0}
 .account-details span{font-size:12px;color:var(--muted);letter-spacing:.3px}
 .account-check{width:25px;height:25px;border-radius:50%;background:#dff1e4;color:#237448;display:grid;place-items:center;font-weight:900}
 .account-status{font-size:12px;color:var(--muted);line-height:1.9;margin:8px 0 14px}
+.account-details small{font-size:11px;color:#7a897f}
+.account-avatar,.account-nav-avatar{overflow:hidden}
+.account-avatar img,.account-nav-avatar img{width:100%;height:100%;display:block;object-fit:cover}
+.account-avatar.has-photo{background:#e5eee7}
+.account-btn{display:inline-flex!important;align-items:center;gap:7px;max-width:205px}
+.account-nav-avatar{width:25px;height:25px;flex:0 0 25px;border-radius:50%;display:grid;place-items:center;background:#dce9df;color:var(--green);font-size:14px;line-height:1}
+.account-nav-name{display:block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avatar-editor{border:1px solid #e6ece5;background:#fbfcfa;border-radius:15px;padding:13px;margin:12px 0}
+.avatar-editor-title{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.avatar-editor-title strong{color:var(--green);font-size:13px}
+.avatar-editor-title small{color:var(--muted);font-size:11px;line-height:1.8}
+.avatar-upload-button{width:100%;border:1px solid #cbd9ce;border-radius:11px;background:#edf5ef;color:#235943;font:inherit;font-weight:800;padding:11px;cursor:pointer}
+.avatar-presets{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:12px}
+.avatar-choice{width:43px;height:43px;border:2px solid #e0e8e0;border-radius:50%;background:#f0f5ef;font-size:21px;cursor:pointer;display:grid;place-items:center}
+.avatar-choice[aria-pressed="true"]{border-color:#277052;box-shadow:0 0 0 3px #27705220;background:#e4f0e5}
+.avatar-choice:disabled,.avatar-upload-button:disabled{opacity:.55;cursor:wait}
+.avatar-status{font-size:11px;line-height:1.8;margin:9px 0 0;color:var(--muted)}
+.avatar-status.error{color:#b43e35}
+.avatar-status.success{color:#28764f}
+@media(max-width:560px){.navactions .account-btn{max-width:145px}.account-nav-name{max-width:92px}}
 
 .profile-step{padding-top:2px}
 .profile-intro{display:flex;align-items:flex-start;gap:12px;background:linear-gradient(135deg,#edf5ef,#fbf6e9);border:1px solid #e1eadf;border-radius:17px;padding:15px;margin:12px 0 17px}
@@ -364,7 +384,7 @@ footer a{display:block;margin:7px 0}
 <header><div class="navwrap">
 <a class="brand" href="#"><span class="brandmark">⌂</span> مسافران</a>
 <nav class="navlinks"><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="#why">چرا مسافران؟</a><a href="#about">با ما آشنا شو</a><a href="#memories">خاطرات شما</a><a href="#download">دانلود اپلیکیشن</a><a href="/terms.html">قوانین و مقررات</a></nav>
-<div class="navactions"><button class="nav-auth-link" id="navAuthLink" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" id="guestLoginBtn" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" onclick="openModal('host')">میزبان شوید</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden>حساب مهمان</button></div>
+<div class="navactions"><button class="nav-auth-link" id="navAuthLink" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" id="guestLoginBtn" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" onclick="openModal('host')">میزبان شوید</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden><span class="account-nav-avatar" id="accountNavAvatar" aria-hidden="true">م</span><span class="account-nav-name" id="accountNavName">حساب من</span></button></div>
 </div></header>
 <main>
 <section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود"><div class="hero-copy">
@@ -683,12 +703,30 @@ footer a{display:block;margin:7px 0}
 
     <div id="accountStep" hidden>
       <div class="account-card">
-        <div class="account-avatar">م</div>
+        <div class="account-avatar" id="accountAvatar" aria-label="تصویر پروفایل">م</div>
         <div class="account-details">
-          <strong id="accountRole">حساب مهمان</strong>
+          <strong id="accountName">حساب کاربری</strong>
           <span id="accountPhone" dir="ltr"></span>
+          <small id="accountRole">حساب مهمان</small>
         </div>
         <span class="account-check" aria-label="تأیید شده">✓</span>
+      </div>
+      <div class="avatar-editor">
+        <div class="avatar-editor-title">
+          <strong>تصویر پروفایل</strong>
+          <small>می‌توانی عکس شخصی خودت را بارگذاری کنی یا یکی از آواتارهای زیر را انتخاب کنی.</small>
+        </div>
+        <input id="avatarFileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadProfileAvatar(this)">
+        <button class="avatar-upload-button" id="avatarUploadBtn" type="button" onclick="document.getElementById('avatarFileInput').click()">بارگذاری عکس شخصی</button>
+        <div class="avatar-presets" aria-label="انتخاب آواتار">
+          <button class="avatar-choice" type="button" data-avatar-id="leaf" aria-label="آواتار طبیعت" aria-pressed="false" onclick="selectProfileAvatar('leaf')">🌿</button>
+          <button class="avatar-choice" type="button" data-avatar-id="mountain" aria-label="آواتار کوهستان" aria-pressed="false" onclick="selectProfileAvatar('mountain')">🏔️</button>
+          <button class="avatar-choice" type="button" data-avatar-id="flower" aria-label="آواتار گل" aria-pressed="false" onclick="selectProfileAvatar('flower')">🌸</button>
+          <button class="avatar-choice" type="button" data-avatar-id="wave" aria-label="آواتار دریا" aria-pressed="false" onclick="selectProfileAvatar('wave')">🌊</button>
+          <button class="avatar-choice" type="button" data-avatar-id="sunrise" aria-label="آواتار طلوع" aria-pressed="false" onclick="selectProfileAvatar('sunrise')">🌅</button>
+          <button class="avatar-choice" type="button" data-avatar-id="sparkle" aria-label="آواتار ستاره" aria-pressed="false" onclick="selectProfileAvatar('sparkle')">✨</button>
+        </div>
+        <p id="avatarStatus" class="avatar-status" role="status" aria-live="polite" hidden></p>
       </div>
       <p id="accountStatus" class="account-status">شماره موبایل شما با موفقیت تأیید شده است.</p>
       <button class="btn btn-primary" type="button" onclick="closeModal()">ادامه در مسافران</button>
@@ -779,6 +817,46 @@ function startOtpCountdown(seconds){
   }
 }
 
+const PROFILE_AVATARS={
+  leaf:'🌿',
+  mountain:'🏔️',
+  flower:'🌸',
+  wave:'🌊',
+  sunrise:'🌅',
+  sparkle:'✨'
+};
+
+function currentProfileName(){
+  const names=[authState?.firstName,authState?.lastName].filter(Boolean).join(' ').trim();
+  return names||String(authState?.name||'').trim();
+}
+
+function paintAvatar(element,avatar,displayName){
+  if(!element) return;
+  element.textContent='';
+  element.classList.remove('has-photo');
+  const photoIsSafe=avatar?.kind==='photo'&&typeof avatar.dataUrl==='string'&&/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl);
+  if(photoIsSafe){
+    const image=document.createElement('img');
+    image.src=avatar.dataUrl;
+    image.alt='عکس پروفایل';
+    element.appendChild(image);
+    element.classList.add('has-photo');
+    return;
+  }
+  const preset=avatar?.kind==='preset'&&PROFILE_AVATARS[avatar.id]?PROFILE_AVATARS[avatar.id]:'';
+  element.textContent=preset||(String(displayName||'').trim().charAt(0)||'م');
+}
+
+function renderAvatarUI(){
+  const name=currentProfileName();
+  paintAvatar(document.getElementById('accountNavAvatar'),authState?.avatar,name);
+  paintAvatar(document.getElementById('accountAvatar'),authState?.avatar,name);
+  document.querySelectorAll('.avatar-choice[data-avatar-id]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(authState?.avatar?.kind==='preset'&&authState.avatar.id===button.dataset.avatarId));
+  });
+}
+
 function renderAuthState(){
   const loggedIn=!!(authState&&authState.authenticated);
   const role=authState?.role||'guest';
@@ -791,8 +869,11 @@ function renderAuthState(){
   if(hostRegister) hostRegister.hidden=loggedIn&&role==='host';
   if(accountButton){
     accountButton.hidden=!loggedIn;
-    accountButton.textContent=role==='host'?'حساب میزبان':'حساب مهمان';
+    const label=currentProfileName()||(role==='host'?'حساب میزبان':'حساب مهمان');
+    const nameElement=document.getElementById('accountNavName');
+    if(nameElement) nameElement.textContent=label;
   }
+  renderAvatarUI();
 }
 
 async function loadAuthState(){
@@ -832,9 +913,12 @@ function showAccountPanel(message){
   document.getElementById('modalTitle').textContent=isHost?'حساب میزبان':'حساب مهمان';
   document.getElementById('modalDescription').textContent='ورود شما به مسافران با موفقیت انجام شده است.';
   showAuthStep('accountStep');
+  document.getElementById('accountName').textContent=currentProfileName()||'حساب کاربری';
   document.getElementById('accountRole').textContent=isHost?'حساب میزبان':'حساب مهمان';
   document.getElementById('accountPhone').textContent=authState?.phone||'شماره تأییدشده';
   document.getElementById('accountStatus').textContent=message||'شماره موبایل شما تأیید شده و ورود شما فعال است.';
+  setAvatarStatus('','');
+  renderAvatarUI();
   document.getElementById('logoutBtn').disabled=false;
   document.getElementById('logoutBtn').textContent='خروج از حساب';
   document.getElementById('modal').style.display='flex';
@@ -1073,6 +1157,110 @@ async function saveProfile(event){
   }finally{
     button.disabled=false;
     button.textContent='ثبت اطلاعات و ورود به مسافران';
+  }
+}
+
+function setAvatarStatus(message,kind=''){
+  const element=document.getElementById('avatarStatus');
+  if(!element) return;
+  element.textContent=message||'';
+  element.className='avatar-status'+(kind?' '+kind:'');
+  element.hidden=!message;
+}
+
+function createAvatarImageData(file){
+  return new Promise((resolve,reject)=>{
+    const sourceUrl=URL.createObjectURL(file);
+    const image=new Image();
+    const clean=()=>URL.revokeObjectURL(sourceUrl);
+    image.onload=()=>{
+      try{
+        const width=image.naturalWidth;
+        const height=image.naturalHeight;
+        if(!width||!height||width*height>40000000) throw new Error('ابعاد عکس بیش از حد بزرگ است.');
+        const side=Math.min(width,height);
+        const left=Math.round((width-side)/2);
+        const top=Math.round((height-side)/2);
+        const canvas=document.createElement('canvas');
+        canvas.width=256;
+        canvas.height=256;
+        const context=canvas.getContext('2d');
+        if(!context) throw new Error('مرورگر امکان آماده‌سازی عکس را ندارد.');
+        context.drawImage(image,left,top,side,side,0,0,256,256);
+        const dataUrl=canvas.toDataURL('image/jpeg',0.78);
+        if(dataUrl.length>175000) throw new Error('حجم عکس پس از فشرده‌سازی هنوز زیاد است؛ عکس دیگری انتخاب کنید.');
+        resolve(dataUrl);
+      }catch(error){
+        reject(error);
+      }finally{
+        clean();
+      }
+    };
+    image.onerror=()=>{
+      clean();
+      reject(new Error('بازکردن این فایل تصویر ممکن نشد.'));
+    };
+    image.src=sourceUrl;
+  });
+}
+
+async function saveAvatarChoice(payload){
+  if(!authState?.authenticated){
+    setAvatarStatus('برای تغییر تصویر ابتدا وارد حساب شوید.','error');
+    return;
+  }
+  const uploadButton=document.getElementById('avatarUploadBtn');
+  const choices=[...document.querySelectorAll('.avatar-choice')];
+  if(uploadButton) uploadButton.disabled=true;
+  choices.forEach(button=>button.disabled=true);
+  setAvatarStatus('در حال ذخیره تصویر پروفایل...');
+  try{
+    const response=await fetch('/api/profile/avatar',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify(payload)
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok) throw new Error(data.message||'ذخیره تصویر انجام نشد.');
+    authState={...authState,avatar:data.avatar||null};
+    renderAuthState();
+    document.getElementById('accountName').textContent=currentProfileName()||'حساب کاربری';
+    renderAvatarUI();
+    setAvatarStatus('تصویر پروفایل با موفقیت ذخیره شد.','success');
+  }catch(error){
+    setAvatarStatus(error.message||'ذخیره تصویر انجام نشد. دوباره تلاش کنید.','error');
+  }finally{
+    if(uploadButton) uploadButton.disabled=false;
+    choices.forEach(button=>button.disabled=false);
+  }
+}
+
+async function selectProfileAvatar(avatarId){
+  await saveAvatarChoice({avatarId});
+}
+
+async function uploadProfileAvatar(input){
+  const file=input?.files?.[0];
+  if(!file) return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+    setAvatarStatus('لطفاً یک عکس با فرمت JPG، PNG یا WebP انتخاب کنید.','error');
+    input.value='';
+    return;
+  }
+  if(file.size>8*1024*1024){
+    setAvatarStatus('حجم فایل اولیه نباید بیشتر از ۸ مگابایت باشد.','error');
+    input.value='';
+    return;
+  }
+  try{
+    setAvatarStatus('در حال آماده‌سازی و فشرده‌سازی عکس...');
+    const dataUrl=await createAvatarImageData(file);
+    await saveAvatarChoice({dataUrl});
+  }catch(error){
+    setAvatarStatus(error.message||'آماده‌سازی عکس انجام نشد.','error');
+  }finally{
+    input.value='';
   }
 }
 
