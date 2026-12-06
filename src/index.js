@@ -1368,6 +1368,79 @@ async function handleAdminHostPhotos(request, env) {
   return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
 }
 
+async function handleAdminPhotoMigration(request, env) {
+  if (request.method !== "POST") {
+    return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  }
+  if (!env.KV_BINDING) {
+    return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  }
+  const access = await getAdminSession(request, env);
+  if (access.response) return access.response;
+  const kv = env.KV_BINDING;
+  const url = new URL(request.url);
+  const cursor = url.searchParams.get("cursor") || undefined;
+  const prefix = "host:photos:list:";
+
+  try {
+    const listed = await kv.list({
+      prefix,
+      limit: 25,
+      ...(cursor ? { cursor } : {})
+    });
+    let migrated = 0;
+    for (const key of listed.keys || []) {
+      const hostPhone = normaliseIranianPhone(key.name.slice(prefix.length));
+      if (!hostPhone) continue;
+      const rawList = await kv.get(key.name);
+      if (!rawList) continue;
+      let photos = [];
+      try { photos = JSON.parse(rawList) || []; } catch { continue; }
+      if (!Array.isArray(photos)) continue;
+
+      for (const photo of photos) {
+        const id = String(photo?.id || "");
+        if (!/^[0-9a-f-]{36}$/i.test(id)) continue;
+        const metaKey = "host:photo:meta:" + id;
+        if (await kv.get(metaKey)) continue;
+        const imageRaw = await kv.get("host:photo:" + hostPhone + ":" + id);
+        if (!imageRaw) continue;
+        let record;
+        try { record = JSON.parse(imageRaw); } catch { continue; }
+        if (!record || typeof record.dataUrl !== "string" ||
+            !["image/jpeg", "image/png", "image/webp"].includes(record.mimeType)) continue;
+
+        const meta = {
+          id,
+          hostPhone,
+          name: String(photo.name || record.name || "photo").slice(0, 120),
+          mimeType: record.mimeType,
+          size: Number(photo.size || record.size) || 0,
+          uploadedAt: Number(photo.uploadedAt || record.uploadedAt) || Date.now(),
+          reviewStatus: ["pending", "approved", "rejected"].includes(photo.reviewStatus)
+            ? photo.reviewStatus : "pending",
+          reviewedAt: Number(photo.reviewedAt) || null,
+          reviewNote: String(photo.reviewNote || "").slice(0, 500),
+          adminNotified: false,
+          storageStatus: "stored"
+        };
+        await kv.put(metaKey, JSON.stringify(meta));
+        migrated++;
+      }
+    }
+    return json({
+      ok: true,
+      migrated,
+      nextCursor: listed.list_complete ? null : (listed.cursor || null)
+    });
+  } catch (error) {
+    console.error("Legacy photo metadata migration failed", {
+      errorName: String(error?.name || "Error")
+    });
+    return json({ ok: false, message: "آماده‌سازی عکس‌های قبلی انجام نشد." }, 503);
+  }
+}
+
 async function handleAdminHostPhotoFile(request, env, photoId) {
   if (request.method !== "GET") {
     return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
@@ -1472,6 +1545,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
   if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
+  if (url.pathname === "/api/admin/host-photos/migrate") return handleAdminPhotoMigration(request, env);
   if (url.pathname === "/api/admin/host-photos") return handleAdminHostPhotos(request, env);
   const adminPhotoFileMatch = /^\/api\/admin\/host-photos\/([0-9a-f-]{36})\/file$/i.exec(url.pathname);
   if (adminPhotoFileMatch) return handleAdminHostPhotoFile(request, env, adminPhotoFileMatch[1]);
