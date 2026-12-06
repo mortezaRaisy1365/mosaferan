@@ -654,19 +654,11 @@ async function getAdminSession(request, env) {
 }
 
 async function notifyAdminPhotoUpload(env, record, meta) {
-  if (!env.RESEND_API_KEY || !record?.dataUrl || !record?.mimeType) {
-    return { sent: false, reason: "email_not_configured" };
-  }
-  const comma = record.dataUrl.indexOf(",");
-  if (comma < 0) return { sent: false, reason: "invalid_file" };
-  const base64Content = record.dataUrl.slice(comma + 1);
+  if (!env.RESEND_API_KEY || !record?.mimeType) return { sent: false, reason: "email_not_configured" };
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.RESEND_API_KEY,
-        "Content-Type": "application/json"
-      },
+      headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: SUPPORT_SENDER,
         to: [SUPPORT_EMAIL],
@@ -679,29 +671,20 @@ async function notifyAdminPhotoUpload(env, record, meta) {
           "شماره میزبان: " + maskPhone(meta.hostPhone),
           "وضعیت: در انتظار بررسی مدیر",
           "",
-          "نسخه عکس به این ایمیل پیوست شده است.",
-          "برای بررسی و ثبت تأیید یا رد عکس، وارد پنل خصوصی مدیر شوید:",
+          "فایل در فضای خصوصی ذخیره شده و به ایمیل پیوست نشده است.",
+          "برای مشاهده و بررسی عکس وارد پنل خصوصی مدیر شوید:",
           "https://mosaferan365.ir/admin-review.html"
-        ].join("\n"),
-        attachments: [{
-          filename: String(record.name || "mosaferan-photo").replace(/[\r\n]/g, "_").slice(0, 120),
-          content: base64Content,
-          content_type: record.mimeType
-        }]
+        ].join("\n")
       })
     });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.id) {
-      console.error("Admin photo email notification rejected", {
-        httpStatus: response.status
-      });
+      console.error("Admin photo email notification rejected", { httpStatus: response.status });
       return { sent: false, reason: "provider_rejected" };
     }
     return { sent: true, emailId: data.id };
   } catch (error) {
-    console.error("Admin photo email notification failed", {
-      errorName: String(error?.name || "Error")
-    });
+    console.error("Admin photo email notification failed", { errorName: String(error?.name || "Error") });
     return { sent: false, reason: "network_error" };
   }
 }
@@ -861,6 +844,66 @@ async function completeProfile(request, env) {
 }
 
 
+function safeStoredFileName(value, fallback = "file") {
+  return String(value || fallback).replace(/[\\/\u0000-\u001f\u007f]/g, "_").slice(0, 120) || fallback;
+}
+
+async function readBoundedUpload(request, maxBytes) {
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > maxBytes) return { bytes: null, error: "too_large" };
+  try {
+    const buffer = await request.arrayBuffer();
+    if (buffer.byteLength > maxBytes) return { bytes: null, error: "too_large" };
+    if (!buffer.byteLength) return { bytes: null, error: "empty" };
+    return { bytes: new Uint8Array(buffer), error: null };
+  } catch {
+    return { bytes: null, error: "read_failed" };
+  }
+}
+
+function isValidStoredFileContent(bytes, mimeType) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 4) return false;
+  const first12 = String.fromCharCode(...bytes.subarray(0, Math.min(12, bytes.length)));
+  if (mimeType === "application/pdf") return first12.startsWith("%PDF-");
+  if (mimeType === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mimeType === "image/png") {
+    return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e &&
+      bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  }
+  if (mimeType === "image/webp") return bytes.length >= 12 && first12.slice(0, 4) === "RIFF" && first12.slice(8, 12) === "WEBP";
+  return false;
+}
+
+async function privateStoredFileResponse(env, record) {
+  if (!record || typeof record.mimeType !== "string") return null;
+  let body = null;
+  let size = Number(record.size) || 0;
+  if (typeof record.storageKey === "string" && record.storageKey) {
+    if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی خصوصی فایل‌ها در دسترس نیست." }, 503);
+    const storedBytes = await env.KV_BINDING.get(record.storageKey, "arrayBuffer");
+    if (!storedBytes) return null;
+    body = storedBytes;
+    size = Number(storedBytes.byteLength) || size;
+  } else if (typeof record.dataUrl === "string") {
+    const prefix = "data:" + record.mimeType + ";base64,";
+    if (!record.dataUrl.startsWith(prefix)) return null;
+    let binary;
+    try { binary = atob(record.dataUrl.slice(prefix.length)); } catch { return null; }
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    body = bytes;
+    size = bytes.length;
+  } else return null;
+  const headers = {
+    "Content-Type": record.mimeType,
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(safeStoredFileName(record.name, "file"))
+  };
+  if (size > 0) headers["Content-Length"] = String(size);
+  return new Response(body, { status: 200, headers });
+}
+
 async function readHostOnboardingJson(request) {
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_HOST_ONBOARDING_REQUEST_BYTES) return null;
@@ -952,6 +995,55 @@ function publicHostDocumentMeta(record) {
   };
 }
 
+async function handleHostDocumentUpload(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی خصوصی فایل‌ها در دسترس نیست." }, 503);
+  const session = await getSession(request, env);
+  if (!session) return json({ ok: false, message: "برای بارگذاری مدرک ابتدا وارد حساب شوید." }, 401);
+  if (session.role !== "host") return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
+  const url = new URL(request.url);
+  const documentType = String(url.searchParams.get("type") || "");
+  if (!["property", "tourism"].includes(documentType)) return json({ ok: false, message: "نوع مدرک معتبر نیست." }, 400);
+  const mimeType = String(request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+    return json({ ok: false, message: "فرمت مدرک باید PDF، JPG، PNG یا WebP باشد." }, 400);
+  }
+  const upload = await readBoundedUpload(request, MAX_HOST_DOCUMENT_BYTES);
+  if (upload.error === "too_large") return json({ ok: false, message: "حجم هر مدرک باید حداکثر ۵ مگابایت باشد." }, 413);
+  if (upload.error || !upload.bytes) return json({ ok: false, message: "خواندن فایل ارسالی ممکن نشد." }, 400);
+  if (!isValidStoredFileContent(upload.bytes, mimeType)) return json({ ok: false, message: "محتوای فایل با فرمت اعلام‌شده مطابقت ندارد." }, 400);
+
+  const name = safeStoredFileName(url.searchParams.get("name"), "document");
+  const storageKey = "host:file:document:" + session.phone + ":" + documentType + ":" + crypto.randomUUID();
+  const record = { name, mimeType, size: upload.bytes.byteLength, storageKey, uploadedAt: Date.now() };
+  const kvKey = "host:document:" + documentType + ":" + session.phone;
+  try {
+    const previousRaw = await env.KV_BINDING.get(kvKey);
+    let previousRecord = null;
+    try { previousRecord = previousRaw ? JSON.parse(previousRaw) : null; } catch {}
+    await env.KV_BINDING.put(storageKey, upload.bytes);
+    await env.KV_BINDING.put(kvKey, JSON.stringify(record));
+    if (previousRecord?.storageKey && previousRecord.storageKey !== storageKey) {
+      try { await env.KV_BINDING.delete(previousRecord.storageKey); }
+      catch (cleanupError) {
+        console.error("Previous host document cleanup failed", {
+          errorName: String(cleanupError?.name || "Error")
+        });
+      }
+    }
+    return json({
+      ok: true,
+      message: documentType === "property" ? "مدرک مالکیت یا اجاره‌نامه در فضای خصوصی ذخیره شد." : "مجوز گردشگری در فضای خصوصی ذخیره شد.",
+      document: publicHostDocumentMeta(record)
+    });
+  } catch (error) {
+    await Promise.allSettled([env.KV_BINDING.delete(storageKey)]);
+    console.error("Host document KV upload failed", { errorName: String(error?.name || "Error"), errorMessage: String(error?.message || "No details").slice(0, 160) });
+    return json({ ok: false, message: "ذخیره مدرک در فضای خصوصی انجام نشد. دوباره تلاش کنید." }, 503);
+  }
+}
+
 async function handleHostOnboarding(request, env) {
   if (!env.KV_BINDING) {
     return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
@@ -971,17 +1063,25 @@ async function handleHostOnboarding(request, env) {
 
   if (request.method === "GET") {
     try {
-      const raw = await kv.get(onboardingKey);
+      const [raw, propertyRaw, permitRaw] = await Promise.all([
+        kv.get(onboardingKey), kv.get(propertyDocumentKey), kv.get(tourismPermitKey)
+      ]);
       const onboarding = raw ? JSON.parse(raw) : null;
+      let propertyDocument = null;
+      let tourismPermit = null;
+      try { propertyDocument = propertyRaw ? JSON.parse(propertyRaw) : null; } catch {}
+      try { tourismPermit = permitRaw ? JSON.parse(permitRaw) : null; } catch {}
+      propertyDocument = propertyDocument || onboarding?.propertyDocument || null;
+      tourismPermit = tourismPermit || onboarding?.tourismPermit || null;
       return json({
         ok: true,
-        onboarding: onboarding ? {
-          accommodationType: onboarding.accommodationType || "",
-          rentalType: onboarding.rentalType || "",
-          status: onboarding.status || "draft",
-          submittedAt: onboarding.submittedAt || null,
-          propertyDocument: publicHostDocumentMeta(onboarding.propertyDocument),
-          tourismPermit: publicHostDocumentMeta(onboarding.tourismPermit)
+        onboarding: onboarding || propertyDocument || tourismPermit ? {
+          accommodationType: onboarding?.accommodationType || "",
+          rentalType: onboarding?.rentalType || "",
+          status: onboarding?.status || "draft",
+          submittedAt: onboarding?.submittedAt || null,
+          propertyDocument: publicHostDocumentMeta(propertyDocument),
+          tourismPermit: publicHostDocumentMeta(tourismPermit)
         } : null
       });
     } catch {
@@ -1027,21 +1127,15 @@ async function handleHostOnboarding(request, env) {
       existing = null;
     }
 
-    let existingProperty = existing?.propertyDocument || null;
-    let existingPermit = existing?.tourismPermit || null;
-
-    if (!existingProperty && !propertyValidation.record) {
-      const oldPropertyRaw = await kv.get(propertyDocumentKey);
-      if (oldPropertyRaw) {
-        try { existingProperty = JSON.parse(oldPropertyRaw); } catch { existingProperty = null; }
-      }
-    }
-    if (!existingPermit && !permitValidation.record) {
-      const oldPermitRaw = await kv.get(tourismPermitKey);
-      if (oldPermitRaw) {
-        try { existingPermit = JSON.parse(oldPermitRaw); } catch { existingPermit = null; }
-      }
-    }
+    let existingProperty = null;
+    let existingPermit = null;
+    const [storedPropertyRaw, storedPermitRaw] = await Promise.all([
+      kv.get(propertyDocumentKey), kv.get(tourismPermitKey)
+    ]);
+    try { existingProperty = storedPropertyRaw ? JSON.parse(storedPropertyRaw) : null; } catch {}
+    try { existingPermit = storedPermitRaw ? JSON.parse(storedPermitRaw) : null; } catch {}
+    existingProperty = existingProperty || existing?.propertyDocument || null;
+    existingPermit = existingPermit || existing?.tourismPermit || null;
 
     const propertyDocument = propertyValidation.record || existingProperty;
     const tourismPermit = permitValidation.record || existingPermit;
@@ -1083,6 +1177,72 @@ async function handleHostOnboarding(request, env) {
   }
 }
 
+
+async function handleHostDocumentFile(request, env, documentType) {
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  const session = await getSession(request, env);
+  if (!session || session.role !== "host") return json({ ok: false, message: "برای مشاهده مدرک باید با حساب میزبان وارد شوید." }, 401);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  try {
+    const raw = await env.KV_BINDING.get("host:document:" + documentType + ":" + session.phone);
+    if (!raw) return json({ ok: false, message: "مدرک پیدا نشد." }, 404);
+    const response = await privateStoredFileResponse(env, JSON.parse(raw));
+    return response || json({ ok: false, message: "فایل مدرک پیدا نشد." }, 404);
+  } catch (error) {
+    console.error("Host document read failed", { errorName: String(error?.name || "Error") });
+    return json({ ok: false, message: "نمایش مدرک انجام نشد." }, 503);
+  }
+}
+
+async function handleAdminHostDocumentFile(request, env, documentType) {
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  const access = await getAdminSession(request, env);
+  if (access.response) return access.response;
+  const hostPhone = normaliseIranianPhone(new URL(request.url).searchParams.get("phone"));
+  if (!hostPhone || !env.KV_BINDING) return json({ ok: false, message: "مدرک پیدا نشد." }, 404);
+  try {
+    const raw = await env.KV_BINDING.get("host:document:" + documentType + ":" + hostPhone);
+    if (!raw) return json({ ok: false, message: "مدرک پیدا نشد." }, 404);
+    const response = await privateStoredFileResponse(env, JSON.parse(raw));
+    return response || json({ ok: false, message: "فایل مدرک پیدا نشد." }, 404);
+  } catch (error) {
+    console.error("Admin host document read failed", { errorName: String(error?.name || "Error") });
+    return json({ ok: false, message: "نمایش مدرک انجام نشد." }, 503);
+  }
+}
+
+async function handleAdminHostDocuments(request, env) {
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  const access = await getAdminSession(request, env);
+  if (access.response) return access.response;
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  const hostPhone = normaliseIranianPhone(new URL(request.url).searchParams.get("phone"));
+  if (!hostPhone) return json({ ok: false, message: "شماره موبایل میزبان معتبر نیست." }, 400);
+  try {
+    const [propertyRaw, tourismRaw, onboardingRaw] = await Promise.all([
+      env.KV_BINDING.get("host:document:property:" + hostPhone),
+      env.KV_BINDING.get("host:document:tourism:" + hostPhone),
+      env.KV_BINDING.get("host:onboarding:" + hostPhone)
+    ]);
+    let propertyDocument = null;
+    let tourismPermit = null;
+    let onboarding = null;
+    try { propertyDocument = propertyRaw ? JSON.parse(propertyRaw) : null; } catch {}
+    try { tourismPermit = tourismRaw ? JSON.parse(tourismRaw) : null; } catch {}
+    try { onboarding = onboardingRaw ? JSON.parse(onboardingRaw) : null; } catch {}
+    propertyDocument = propertyDocument || onboarding?.propertyDocument || null;
+    tourismPermit = tourismPermit || onboarding?.tourismPermit || null;
+    return json({
+      ok: true,
+      phoneMasked: maskPhone(hostPhone),
+      propertyDocument: publicHostDocumentMeta(propertyDocument),
+      tourismPermit: publicHostDocumentMeta(tourismPermit)
+    });
+  } catch (error) {
+    console.error("Admin host documents list failed", { errorName: String(error?.name || "Error") });
+    return json({ ok: false, message: "دریافت مدارک میزبان انجام نشد." }, 503);
+  }
+}
 
 async function notifyAdminPhotoRemovalRequest(env, meta) {
   if (!env.RESEND_API_KEY) return false;
@@ -1264,6 +1424,93 @@ function validateHostPhoto(file) {
   };
 }
 
+async function handleHostPhotoUpload(request, env, session, kv, listKey, readList) {
+  if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره عکس در دسترس نیست." }, 503);
+  const mimeType = String(request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+    return json({ ok: false, message: "فرمت عکس باید JPG، PNG یا WebP باشد." }, 400);
+  }
+  const upload = await readBoundedUpload(request, MAX_HOST_PHOTO_BYTES);
+  if (upload.error === "too_large") return json({ ok: false, message: "حجم هر عکس باید حداکثر ۲ مگابایت باشد." }, 413);
+  if (upload.error || !upload.bytes) return json({ ok: false, message: "خواندن عکس ارسالی ممکن نشد." }, 400);
+  if (!isValidStoredFileContent(upload.bytes, mimeType)) {
+    return json({ ok: false, message: "محتوای فایل با نوع عکس انتخاب‌شده مطابقت ندارد." }, 400);
+  }
+
+  const url = new URL(request.url);
+  const areaValue = String(url.searchParams.get("area") || "other");
+  const area = HOST_PHOTO_AREAS.has(areaValue) ? areaValue : "other";
+  const name = safeStoredFileName(url.searchParams.get("name"), "photo");
+  try {
+    const photos = await readList();
+    const activeCount = photos.filter(photo => !["rejected", "removal_requested", "archived"].includes(photo.reviewStatus)).length;
+    if (activeCount >= MAX_HOST_PHOTO_COUNT) {
+      return json({
+        ok: false,
+        message: "حداکثر ۳۰ عکس فعال در انتظار بررسی یا تأییدشده برای هر اقامتگاه می‌توانید داشته باشید. ابتدا برای عکس‌های قدیمی درخواست خروج از مجموعه بدهید تا پس از بررسی مدیر، عکس‌های جایگزین اضافه کنید."
+      }, 400);
+    }
+
+    const id = crypto.randomUUID();
+    const storageKey = "host:file:photo:" + session.phone + ":" + id;
+    const uploadedAt = Date.now();
+    const meta = {
+      id, name, mimeType, size: upload.bytes.byteLength, area, uploadedAt,
+      reviewStatus: "pending", reviewedAt: null, reviewNote: "", adminNotified: false
+    };
+    const globalMeta = { ...meta, hostPhone: session.phone, storageKey, storageStatus: "stored" };
+
+    await kv.put(storageKey, upload.bytes);
+    try {
+      await kv.put("host:photo:meta:" + id, JSON.stringify(globalMeta));
+      photos.push(meta);
+      await kv.put(listKey, JSON.stringify(photos));
+    } catch (error) {
+      await Promise.allSettled([
+        kv.delete(storageKey),
+        kv.delete("host:photo:meta:" + id)
+      ]);
+      throw error;
+    }
+
+    const record = { name, mimeType, size: upload.bytes.byteLength, area, uploadedAt };
+    const notification = await notifyAdminPhotoUpload(env, record, globalMeta);
+    if (notification.sent) {
+      meta.adminNotified = true;
+      globalMeta.adminNotified = true;
+      globalMeta.adminEmailId = notification.emailId;
+      photos[photos.length - 1] = meta;
+      try {
+        await Promise.all([
+          kv.put("host:photo:meta:" + id, JSON.stringify(globalMeta)),
+          kv.put(listKey, JSON.stringify(photos))
+        ]);
+      } catch (error) {
+        console.error("Photo upload succeeded but notification metadata update failed", {
+          errorName: String(error?.name || "Error")
+        });
+      }
+    }
+
+    return json({
+      ok: true,
+      message: notification.sent
+        ? "عکس در فضای خصوصی ذخیره شد، برای بررسی مدیر ثبت شد و اطلاعیه ایمیلی ارسال شد."
+        : "عکس در فضای خصوصی ذخیره و برای بررسی مدیر ثبت شد؛ ارسال اطلاعیه ایمیلی انجام نشد.",
+      photo: meta,
+      photos,
+      emailNotificationSent: notification.sent
+    });
+  } catch (error) {
+    console.error("Host photo KV upload failed", {
+      errorName: String(error?.name || "Error"),
+      errorMessage: String(error?.message || "No details").slice(0, 160)
+    });
+    return json({ ok: false, message: "ذخیره عکس در فضای خصوصی انجام نشد. دوباره تلاش کنید." }, 503);
+  }
+}
+
 async function handleHostPhotos(request, env) {
   if (!env.KV_BINDING) {
     return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
@@ -1296,6 +1543,10 @@ async function handleHostPhotos(request, env) {
   }
 
   if (request.method === "POST") {
+    const contentType = String(request.headers.get("content-type") || "").toLowerCase();
+    if (!contentType.includes("application/json")) {
+      return handleHostPhotoUpload(request, env, session, kv, listKey, readList);
+    }
     const body = await readHostPhotoJson(request);
     if (!body) return json({ ok: false, message: "فایل یا درخواست ارسالی معتبر نیست." }, 400);
 
@@ -1736,9 +1987,7 @@ async function handleAdminPhotoMigration(request, env) {
 }
 
 async function handleAdminHostPhotoFile(request, env, photoId) {
-  if (request.method !== "GET") {
-    return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
-  }
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
   const access = await getAdminSession(request, env);
   if (access.response) return access.response;
   const hostPhone = normaliseIranianPhone(new URL(request.url).searchParams.get("phone"));
@@ -1746,79 +1995,44 @@ async function handleAdminHostPhotoFile(request, env, photoId) {
     return json({ ok: false, message: "عکس پیدا نشد." }, 404);
   }
   try {
+    const metaRaw = await env.KV_BINDING.get("host:photo:meta:" + photoId);
+    if (metaRaw) {
+      const meta = JSON.parse(metaRaw);
+      if (meta?.hostPhone === hostPhone && meta?.storageKey) {
+        const response = await privateStoredFileResponse(env, meta);
+        if (response) return response;
+      }
+    }
     const raw = await env.KV_BINDING.get("host:photo:" + hostPhone + ":" + photoId);
     if (!raw) return json({ ok: false, message: "عکس پیدا نشد." }, 404);
-    const record = JSON.parse(raw);
-    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
-    if (!allowed.has(record?.mimeType) || typeof record?.dataUrl !== "string") {
-      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
-    }
-    const prefix = "data:" + record.mimeType + ";base64,";
-    if (!record.dataUrl.startsWith(prefix)) {
-      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
-    }
-    const binary = atob(record.dataUrl.slice(prefix.length));
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new Response(bytes, {
-      status: 200,
-      headers: {
-        "Content-Type": record.mimeType,
-        "Content-Length": String(bytes.length),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-        "Content-Disposition": "inline"
-      }
-    });
+    const response = await privateStoredFileResponse(env, JSON.parse(raw));
+    return response || json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
   } catch (error) {
-    console.error("Admin photo read failed", {
-      errorName: String(error?.name || "Error")
-    });
+    console.error("Admin photo read failed", { errorName: String(error?.name || "Error") });
     return json({ ok: false, message: "نمایش عکس انجام نشد." }, 503);
   }
 }
 
-
 async function handleHostPhotoFile(request, env, photoId) {
-  if (request.method !== "GET") {
-    return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
-  }
-  if (!/^[0-9a-f-]{36}$/i.test(photoId) || !env.KV_BINDING) {
-    return json({ ok: false, message: "عکس پیدا نشد." }, 404);
-  }
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  if (!/^[0-9a-f-]{36}$/i.test(photoId) || !env.KV_BINDING) return json({ ok: false, message: "عکس پیدا نشد." }, 404);
   const session = await getSession(request, env);
-  if (!session || session.role !== "host") {
-    return json({ ok: false, message: "برای مشاهده عکس باید با حساب میزبان وارد شوید." }, 401);
-  }
+  if (!session || session.role !== "host") return json({ ok: false, message: "برای مشاهده عکس باید با حساب میزبان وارد شوید." }, 401);
   try {
+    const metaRaw = await env.KV_BINDING.get("host:photo:meta:" + photoId);
+    if (metaRaw) {
+      const meta = JSON.parse(metaRaw);
+      if (meta?.hostPhone === session.phone && meta?.storageKey) {
+        const response = await privateStoredFileResponse(env, meta);
+        if (response) return response;
+      }
+    }
     const raw = await env.KV_BINDING.get("host:photo:" + session.phone + ":" + photoId);
     if (!raw) return json({ ok: false, message: "عکس پیدا نشد." }, 404);
-    const record = JSON.parse(raw);
-    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
-    if (!allowed.has(record?.mimeType) || typeof record?.dataUrl !== "string") {
-      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
-    }
-    const prefix = "data:" + record.mimeType + ";base64,";
-    if (!record.dataUrl.startsWith(prefix)) {
-      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
-    }
-    const binary = atob(record.dataUrl.slice(prefix.length));
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new Response(bytes, {
-      status: 200,
-      headers: {
-        "Content-Type": record.mimeType,
-        "Content-Length": String(bytes.length),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-        "Content-Disposition": "inline"
-      }
-    });
+    const response = await privateStoredFileResponse(env, JSON.parse(raw));
+    return response || json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
   } catch (error) {
-    console.error("Host photo read failed", {
-      errorName: String(error?.name || "Error")
-    });
+    console.error("Host photo read failed", { errorName: String(error?.name || "Error") });
     return json({ ok: false, message: "نمایش عکس انجام نشد." }, 503);
   }
 }
@@ -1837,12 +2051,18 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
   if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
+  if (url.pathname === "/api/admin/host-documents") return handleAdminHostDocuments(request, env);
+  if (url.pathname === "/api/host/documents") return handleHostDocumentUpload(request, env);
+  const hostDocumentMatch = /^\/api\/host\/documents\/(property|tourism)\/file$/i.exec(url.pathname);
+  if (hostDocumentMatch) return handleHostDocumentFile(request, env, hostDocumentMatch[1].toLowerCase());
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
   if (url.pathname === "/api/host/address") return handleHostAddress(request, env);
   if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
   if (url.pathname === "/api/admin/host-addresses") return handleAdminHostAddresses(request, env);
   if (url.pathname === "/api/admin/host-photos/migrate") return handleAdminPhotoMigration(request, env);
   if (url.pathname === "/api/admin/host-photos") return handleAdminHostPhotos(request, env);
+  const adminDocumentFileMatch = /^\/api\/admin\/host-documents\/(property|tourism)\/file$/i.exec(url.pathname);
+  if (adminDocumentFileMatch) return handleAdminHostDocumentFile(request, env, adminDocumentFileMatch[1].toLowerCase());
   const adminPhotoFileMatch = /^\/api\/admin\/host-photos\/([0-9a-f-]{36})\/file$/i.exec(url.pathname);
   if (adminPhotoFileMatch) return handleAdminHostPhotoFile(request, env, adminPhotoFileMatch[1]);
   const hostPhotoMatch = /^\/api\/host\/photos\/([0-9a-f-]{36})$/i.exec(url.pathname);
