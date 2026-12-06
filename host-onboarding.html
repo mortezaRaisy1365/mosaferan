@@ -119,6 +119,7 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
     <span class="eyebrow">پنل اختصاصی میزبان</span>
     <h1>ثبت و تکمیل اطلاعات اقامتگاه</h1>
     <p>نوع اقامتگاه و شرایط اجاره را مشخص کنید، مدارک را بفرستید و عکس‌های محل اقامت را اضافه کنید.</p>
+    <p class="security" id="hostDraftStatus" role="status" aria-live="polite">ذخیره خودکار پیشرفت فعال است؛ اطلاعات و فایل‌های انتخابی در همین دستگاه نگهداری می‌شوند.</p>
   </div>
 
   <form id="hostOnboardingForm" novalidate>
@@ -345,6 +346,185 @@ let hostOnboardingState=null;
 let savedHostPhotos=[];
 let selectedPreviewUrls=[];
 let uploadedSelectedPhotoFiles=new WeakSet();
+let hostDraftKey='';
+let hostDraftDbPromise=null;
+let hostDraftCache=null;
+let hostDraftSaveQueue=Promise.resolve();
+let hostDraftTimer=null;
+let hostDraftRestoring=false;
+let hostDraftProcessedPhotos=new WeakMap();
+
+function setHostDraftStatus(message,isError=false){
+  const element=document.getElementById('hostDraftStatus');
+  if(!element)return;
+  element.textContent=message;
+  element.style.color=isError?'#a3332a':'#171717';
+}
+function openHostDraftDatabase(){
+  if(hostDraftDbPromise)return hostDraftDbPromise;
+  hostDraftDbPromise=new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)){
+      reject(new Error('ذخیره‌سازی محلی این مرورگر در دسترس نیست.'));
+      return;
+    }
+    const request=indexedDB.open('mosaferan-host-progress',1);
+    request.onupgradeneeded=()=>{
+      const db=request.result;
+      if(!db.objectStoreNames.contains('drafts'))db.createObjectStore('drafts',{keyPath:'key'});
+    };
+    request.onsuccess=()=>{
+      const db=request.result;
+      db.onversionchange=()=>db.close();
+      resolve(db);
+    };
+    request.onerror=()=>reject(request.error||new Error('بازکردن فضای ذخیره‌سازی پیشرفت انجام نشد.'));
+    request.onblocked=()=>reject(new Error('فضای ذخیره‌سازی در تب دیگری در حال به‌روزرسانی است.'));
+  }).catch(error=>{
+    hostDraftDbPromise=null;
+    throw error;
+  });
+  return hostDraftDbPromise;
+}
+async function readHostDraft(key){
+  const db=await openHostDraftDatabase();
+  return new Promise((resolve,reject)=>{
+    const transaction=db.transaction('drafts','readonly');
+    const request=transaction.objectStore('drafts').get(key);
+    request.onsuccess=()=>resolve(request.result||null);
+    request.onerror=()=>reject(request.error||new Error('بازیابی پیشرفت ذخیره‌شده انجام نشد.'));
+    transaction.onabort=()=>reject(transaction.error||new Error('خواندن پیشرفت ذخیره‌شده متوقف شد.'));
+  });
+}
+async function writeHostDraft(record){
+  const db=await openHostDraftDatabase();
+  return new Promise((resolve,reject)=>{
+    const transaction=db.transaction('drafts','readwrite');
+    transaction.objectStore('drafts').put(record);
+    transaction.oncomplete=()=>resolve(true);
+    transaction.onerror=()=>reject(transaction.error||new Error('ذخیره پیشرفت انجام نشد.'));
+    transaction.onabort=()=>reject(transaction.error||new Error('ذخیره پیشرفت متوقف شد.'));
+  });
+}
+async function prepareHostDraftPhoto(file){
+  if(hostDraftProcessedPhotos.has(file))return hostDraftProcessedPhotos.get(file);
+  const promise=(async()=>{
+    if(file.size<=HOST_PHOTO_TARGET_BYTES)return file;
+    const blob=await compressHostPhoto(file);
+    const name=String(file.name||'photo').replace(/\.(jpe?g|png|webp)$/i,'')+'.jpg';
+    return new File([blob],name,{type:'image/jpeg',lastModified:file.lastModified||Date.now()});
+  })();
+  hostDraftProcessedPhotos.set(file,promise);
+  try{return await promise;}
+  catch(error){hostDraftProcessedPhotos.delete(file);throw error;}
+}
+async function buildHostDraftRecord(){
+  const photoGroups={};
+  for(const input of document.querySelectorAll('.host-photo-input')){
+    const area=input.dataset.photoArea||'other';
+    const pendingFiles=[...(input.files||[])].filter(file=>!uploadedSelectedPhotoFiles.has(file));
+    if(pendingFiles.length)photoGroups[area]=await Promise.all(pendingFiles.map(prepareHostDraftPhoto));
+  }
+  return {
+    key:hostDraftKey,
+    updatedAt:Date.now(),
+    accommodationType:document.querySelector('input[name="accommodationType"]:checked')?.value||'',
+    rentalType:document.querySelector('input[name="rentalType"]:checked')?.value||'',
+    address:{
+      country:document.getElementById('hostCountry')?.value||'ایران',
+      fullAddress:document.getElementById('hostFullAddress')?.value||'',
+      postalCode:document.getElementById('hostPostalCode')?.value||''
+    },
+    documents:{
+      property:document.getElementById('hostPropertyDocument')?.files?.[0]||null,
+      permit:document.getElementById('hostTourismPermit')?.files?.[0]||null
+    },
+    photos:photoGroups
+  };
+}
+function saveHostDraftNow(){
+  if(!hostDraftKey||hostDraftRestoring)return Promise.resolve(false);
+  hostDraftSaveQueue=hostDraftSaveQueue.catch(()=>{}).then(async()=>{
+    const record=await buildHostDraftRecord();
+    await writeHostDraft(record);
+    hostDraftCache=record;
+    setHostDraftStatus('پیشرفت و فایل‌های انتخابی شما در همین دستگاه ذخیره شد.');
+    return true;
+  }).catch(error=>{
+    setHostDraftStatus(error.message||'ذخیره خودکار انجام نشد؛ اتصال و فضای ذخیره‌سازی مرورگر را بررسی کنید.',true);
+    throw error;
+  });
+  return hostDraftSaveQueue;
+}
+function scheduleHostDraftSave(delay=300){
+  if(!hostDraftKey||hostDraftRestoring)return;
+  if(hostDraftTimer)clearTimeout(hostDraftTimer);
+  hostDraftTimer=setTimeout(()=>{
+    hostDraftTimer=null;
+    saveHostDraftNow().catch(()=>{});
+  },delay);
+}
+function restoreHostDraftFiles(input,files){
+  if(!input||!Array.isArray(files)||!files.length)return false;
+  try{
+    const transfer=new DataTransfer();
+    files.forEach(file=>transfer.items.add(file));
+    input.files=transfer.files;
+    return input.files.length===files.length;
+  }catch(error){return false;}
+}
+async function restoreHostDraft(){
+  if(!hostDraftKey)return;
+  const draft=await readHostDraft(hostDraftKey);
+  if(!draft)return;
+  hostDraftCache=draft;
+  hostDraftRestoring=true;
+  try{
+    if(draft.accommodationType){
+      document.querySelectorAll('input[name="accommodationType"]').forEach(input=>{
+        input.checked=input.value===draft.accommodationType;
+      });
+    }
+    if(draft.rentalType){
+      document.querySelectorAll('input[name="rentalType"]').forEach(input=>{
+        input.checked=input.value===draft.rentalType;
+      });
+    }
+    markSelectedTypes();
+    if(draft.address){
+      document.getElementById('hostCountry').value=draft.address.country||'ایران';
+      document.getElementById('hostFullAddress').value=draft.address.fullAddress||'';
+      document.getElementById('hostPostalCode').value=draft.address.postalCode||'';
+    }
+    const propertyFile=draft.documents?.property;
+    const permitFile=draft.documents?.permit;
+    const serverPropertyName=hostOnboardingState?.propertyDocument?.name||'';
+    const serverPermitName=hostOnboardingState?.tourismPermit?.name||'';
+    let restoredDocs=0;
+    if(propertyFile&&(!serverPropertyName||propertyFile.name!==serverPropertyName)){
+      if(restoreHostDraftFiles(document.getElementById('hostPropertyDocument'),[propertyFile])){
+        updateDocumentMeta('property',{name:propertyFile.name,size:propertyFile.size});
+        restoredDocs++;
+      }
+    }
+    if(permitFile&&(!serverPermitName||permitFile.name!==serverPermitName)){
+      if(restoreHostDraftFiles(document.getElementById('hostTourismPermit'),[permitFile])){
+        updateDocumentMeta('tourism',{name:permitFile.name,size:permitFile.size});
+        restoredDocs++;
+      }
+    }
+    let restoredPhotoCount=0;
+    for(const input of document.querySelectorAll('.host-photo-input')){
+      const files=draft.photos?.[input.dataset.photoArea]||[];
+      if(restoreHostDraftFiles(input,files))restoredPhotoCount+=files.length;
+    }
+    renderSelectedPreviews();
+    if(restoredPhotoCount||restoredDocs){
+      setHostDraftStatus('پیشرفت قبلی شما بازیابی شد؛ '+restoredPhotoCount+' عکس و '+restoredDocs+' مدرک انتخاب‌شده نیز برگشت داده شد.');
+    }else{
+      setHostDraftStatus('پیشرفت قبلی شما بازیابی شد و می‌توانید ادامه دهید.');
+    }
+  }finally{hostDraftRestoring=false;}
+}
 
 function showStatus(id,message,kind=''){
   const element=document.getElementById(id);
@@ -599,6 +779,7 @@ async function saveHostOnboarding(event){
     document.getElementById('hostTourismPermit').value='';
     updateDocumentMeta('property',hostOnboardingState?.propertyDocument);
     updateDocumentMeta('tourism',hostOnboardingState?.tourismPermit);
+    await saveHostDraftNow();
     showStatus('hostOnboardingStatus',data.message||'مشخصات و مدارک اقامتگاه ثبت شد.','success');
   }catch(error){
     showStatus('hostOnboardingStatus',error.message||'ثبت اطلاعات انجام نشد. دوباره تلاش کنید.','error');
@@ -638,6 +819,7 @@ async function uploadHostPhotos(){
         savedHostPhotos=Array.isArray(data.photos)?data.photos:savedHostPhotos;
         uploadedSelectedPhotoFiles.add(file);
         uploadedCount++;
+        await saveHostDraftNow().catch(()=>{});
         if(photo.compressed)compressedCount++;
         if(!data.emailNotificationSent) emailCopyFailures++;
         renderSavedHostPhotos();
@@ -709,6 +891,7 @@ async function saveHostAddress(event){
     });
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok)throw new Error(data.message||'ذخیره نشانی انجام نشد.');
+    await saveHostDraftNow();
     showStatus('hostAddressStatus',data.message||'نشانی ذخیره شد.','success');
   }catch(error){showStatus('hostAddressStatus',error.message||'ذخیره نشانی انجام نشد.','error');}
   finally{button.disabled=false;}
@@ -721,10 +904,26 @@ document.getElementById('hostOnboardingForm').addEventListener('change',event=>{
     const file=event.target.files?.[0];
     if(file) document.getElementById(kind==='property'?'hostPropertyDocMeta':'hostTourismPermitMeta').textContent='فایل انتخاب‌شده: '+file.name+' · '+(file.size/1024/1024).toFixed(2)+' مگابایت؛ پس از ثبت ذخیره می‌شود.';
   }
+  scheduleHostDraftSave(100);
 });
-document.querySelectorAll('.host-photo-input').forEach(input=>input.addEventListener('change',renderSelectedPreviews));
+document.querySelectorAll('.host-photo-input').forEach(input=>input.addEventListener('change',()=>{
+  renderSelectedPreviews();
+  scheduleHostDraftSave(100);
+}));
+document.getElementById('hostAddressForm').addEventListener('input',()=>scheduleHostDraftSave(250));
+document.getElementById('hostAddressForm').addEventListener('change',()=>scheduleHostDraftSave(100));
 document.getElementById('hostOnboardingForm').addEventListener('submit',saveHostOnboarding);
 document.getElementById('hostAddressForm').addEventListener('submit',saveHostAddress);
+window.addEventListener('pagehide',()=>{
+  if(hostDraftTimer){clearTimeout(hostDraftTimer);hostDraftTimer=null;}
+  saveHostDraftNow().catch(()=>{});
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+    if(hostDraftTimer){clearTimeout(hostDraftTimer);hostDraftTimer=null;}
+    saveHostDraftNow().catch(()=>{});
+  }
+});
 
 async function initHostPage(){
   let lastError=null;
@@ -741,6 +940,7 @@ async function initHostPage(){
       lastError=null;
       if(data.authenticated&&data.role==='host'){
         hostAuthenticated=true;
+        hostDraftKey='host-onboarding:'+String(data.phone||'').trim();
         lastError=null;
         break;
       }
@@ -766,13 +966,14 @@ async function initHostPage(){
   }
 
   document.getElementById('hostPage').hidden=false;
-  try{
-    await loadHostOnboarding();
-    await loadHostPhotos();
-    await loadHostAddress();
-  }catch(error){
-    showStatus('hostOnboardingStatus',error.message||'دریافت اطلاعات قبلی انجام نشد.','error');
-  }
+  try{await loadHostOnboarding();}
+  catch(error){showStatus('hostOnboardingStatus',error.message||'دریافت اطلاعات اقامتگاه انجام نشد.','error');}
+  try{await loadHostPhotos();}
+  catch(error){showStatus('hostPhotoStatus',error.message||'دریافت عکس‌های قبلی انجام نشد.','error');}
+  try{await loadHostAddress();}
+  catch(error){showStatus('hostAddressStatus',error.message||'دریافت نشانی قبلی انجام نشد.','error');}
+  try{await restoreHostDraft();}
+  catch(error){setHostDraftStatus(error.message||'بازیابی پیشرفت قبلی انجام نشد.',true);}
 }
 initHostPage();
 </script>
