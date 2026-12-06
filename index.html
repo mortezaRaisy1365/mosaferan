@@ -195,6 +195,35 @@ footer a{display:block;margin:7px 0}
 .profile-trust{display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:#89968d;margin-top:10px}
 .profile-trust span{color:#28764f;font-size:14px}
 @media(max-width:480px){.profile-form-grid{grid-template-columns:1fr;gap:0}.profile-intro{padding:12px}.profile-form input{padding:12px}}
+
+.host-onboarding{margin:15px 0;padding:15px;border:1px solid #dfe8df;border-radius:17px;background:#fbfdfb}
+.host-onboarding[hidden]{display:none!important}
+.host-onboarding-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:13px}
+.host-onboarding-icon{width:39px;height:39px;flex:0 0 39px;border-radius:13px;background:#e6f0e7;color:#235943;display:grid;place-items:center;font-size:20px}
+.host-onboarding-head strong{display:block;color:var(--green);font-size:14px}
+.host-onboarding-head p{font-size:11px;color:var(--muted);line-height:1.9;margin-top:2px}
+.host-section-label{display:block;color:#344f42;font-size:12px;font-weight:900;margin:13px 0 7px}
+.host-type-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.host-type-option{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid #e1e9e1;border-radius:12px;background:#fff;cursor:pointer;min-width:0;transition:border-color .15s,background .15s}
+.host-type-option.selected{border-color:#438166;background:#f0f7f1;box-shadow:0 0 0 2px #43816612}
+.host-type-option input{width:16px;height:16px;flex:0 0 16px;margin:3px 0 0;accent-color:#236b58}
+.host-type-copy{display:block;min-width:0}
+.host-type-copy strong{display:block;color:#294a3b;font-size:12px;margin-bottom:2px}
+.host-type-copy small{display:block;color:#77867b;font-size:10px;line-height:1.85}
+.host-doc-card{padding:11px;margin-top:9px;border:1px solid #e4eae2;border-radius:12px;background:#fff}
+.host-doc-card strong{display:block;color:#304e40;font-size:12px}
+.host-doc-card small{display:block;color:#7b897f;font-size:10px;line-height:1.8;margin:3px 0 8px}
+.host-doc-card input[type=file]{width:100%;font-size:11px;color:#586b61}
+.host-doc-card input[type=file]::file-selector-button{border:1px solid #d6e2d7;border-radius:8px;background:#edf5ee;color:#245a42;padding:7px 10px;margin-left:8px;font:inherit;font-weight:700;cursor:pointer}
+.host-doc-meta{font-size:10px;color:#54735e;line-height:1.8;margin-top:6px;overflow-wrap:anywhere}
+.host-onboarding-note{font-size:10px;color:#78877d;line-height:1.9;background:#f3f7f2;border-radius:10px;padding:9px 10px;margin-top:10px}
+.host-onboarding-status{font-size:11px;line-height:1.9;margin:9px 0;color:#6b7b70}
+.host-onboarding-status.error{color:#b42318}
+.host-onboarding-status.success{color:#16764b}
+.host-onboarding-submit{width:100%;margin-top:8px!important;background:linear-gradient(110deg,#174b3f,#236b58)!important}
+.host-onboarding-submit:disabled{opacity:.6;cursor:wait;transform:none}
+@media(max-width:480px){.host-onboarding{padding:12px}.host-type-grid{grid-template-columns:1fr}.host-type-option{padding:9px}.host-doc-card{padding:10px}}
+
 .account-btn{white-space:nowrap}
 @media(max-width:560px){.modal{padding:12px}.modal-content{padding:22px 18px;border-radius:18px}.navactions .account-btn{font-size:11px;padding:8px 10px}}
 @media(max-width:850px){.navlinks{display:none}.search{grid-template-columns:1fr 1fr;width:calc(100% - 40px);margin-top:-28px}.search .btn{min-height:48px}.field:nth-child(2){border-left:0}.destinations{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.featuregrid{grid-template-columns:repeat(2,1fr)}}
@@ -728,6 +757,53 @@ footer a{display:block;margin:7px 0}
         </div>
         <p id="avatarStatus" class="avatar-status" role="status" aria-live="polite" hidden></p>
       </div>
+
+      <section class="host-onboarding" id="hostOnboardingSection" hidden aria-labelledby="hostOnboardingTitle">
+        <div class="host-onboarding-head">
+          <div class="host-onboarding-icon" aria-hidden="true">⌂</div>
+          <div>
+            <strong id="hostOnboardingTitle">تکمیل پرونده میزبانی</strong>
+            <p>نوع اقامتگاه را انتخاب کنید و مدارک مربوط به محل اقامت را بارگذاری کنید تا اطلاعات میزبانی در حساب شما ثبت شود.</p>
+          </div>
+        </div>
+        <form id="hostOnboardingForm" novalidate onsubmit="saveHostOnboarding(event)">
+          <fieldset style="border:0;padding:0;margin:0">
+            <legend class="host-section-label">نوع اقامتگاه را انتخاب کنید <span style="color:#b42318">*</span></legend>
+            <div class="host-type-grid" id="hostTypeGrid">
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="villa" required><span class="host-type-copy"><strong>ویلا</strong><small>ساختمانی که اغلب به چهار طرف دید دارد، در اطراف شهرها یا ییلاق‌ها ساخته شده و در محوطه آن باغ، باغچه یا استخر قرار دارد.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="apartment"><span class="host-type-copy"><strong>آپارتمان</strong><small>واحدی مستقل در یک ساختمان چند طبقه که راه‌پله، ورودی اصلی و گاهی پارکینگ و حیاط آن با واحدهای دیگر مشترک است.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="cabin"><span class="host-type-copy"><strong>کلبه</strong><small>خانه‌ای معمولاً کوچک با سقف شیبدار و اغلب چوبی که در مناطق کوهستانی، ییلاقی یا جنگلی ساخته شده است.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="house"><span class="host-type-copy"><strong>خانه</strong><small>ساختمانی فلت یا دوبلکس که از چند جهت با ساختمان‌های دیگر مجاور بوده و معمولاً در شهرها یا اطراف شهرها ساخته شده.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="suite"><span class="host-type-copy"><strong>سوئیت</strong><small>اقامتگاهی با امکانات رفاهی، سرویس بهداشتی، حمام و گاهی آشپزخانه مستقل و اغلب کوچک که گاهی پذیرایی یا هال ندارند.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="hotel_apartment"><span class="host-type-copy"><strong>هتل آپارتمان</strong><small>مجموعه‌ای از واحدهای آپارتمانی مستقل با امکانات کامل که در یک ساختمان دارای مجوز رزرواسیون قرار دارند.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="hostel"><span class="host-type-copy"><strong>هاستل</strong><small>اقامتگاه‌های دارای مجوز با اتاق‌هایی اشتراکی با چندین تخت که هر اتاق می‌تواند از ۲ الی ۲۰ تخت در خود جای دهد.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="guesthouse"><span class="host-type-copy"><strong>مهمانسرا</strong><small>اقامتگاه‌های دارای مجوز و نسبتاً ارزان‌تر با اتاق‌های استراحت مستقل ولی پذیرایی (لابی) و گاهی امکانات رفاهی مشترک است.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="traditional_hotel"><span class="host-type-copy"><strong>هتل سنتی</strong><small>نوعی هتل یا خانه قدیمی دارای مجوز که با توجه به فرهنگ، تاریخ و معماری هر منطقه ساخته یا بازسازی شده است.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="pension"><span class="host-type-copy"><strong>پانسیون</strong><small>اقامتگاه‌های دارای مجوز با امکانات اشتراکی شبیه خانه و هتل برای اقامت کوتاه‌مدت یا بلندمدت ماهانه و سالانه با مقررات خاص.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="eco_lodge"><span class="host-type-copy"><strong>اقامتگاه بوم‌گردی</strong><small>اقامتگاه‌های دارای مجوز و همخوان و سازگار با محیط بومی هر منطقه که برای تعامل مهمانان با مردم محلی و زیست‌بوم است.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="accommodationType" value="rural_nomadic"><span class="host-type-copy"><strong>روستایی و عشایری</strong><small>اقامتگاه‌های اغلب فصلی واقع در روستا یا مناطق ییلاق و قشلاق عشایر که بافت خانه بر اساس زیست‌بوم آن منطقه است.</small></span></label>
+            </div>
+          </fieldset>
+
+          <label class="host-section-label" for="hostPropertyDocument">مدارک محل اقامت</label>
+          <div class="host-doc-card">
+            <strong>۱. سند ملک یا اجاره‌نامه <span style="color:#b42318">*</span></strong>
+            <small>برای احراز حق مالکیت یا اجازه بهره‌برداری از اقامتگاه، تصویر خوانا یا فایل PDF را بارگذاری کنید.</small>
+            <input id="hostPropertyDocument" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onchange="showHostFileName(this)">
+            <p id="hostPropertyDocMeta" class="host-doc-meta">هنوز مدرکی ثبت نشده است.</p>
+          </div>
+          <div class="host-doc-card">
+            <strong>۲. مجوز سازمان گردشگری</strong>
+            <small>مجوز مربوط به هتل، اقامتگاه بوم‌گردی، موتل، خانه‌مسافر و سایر مراکز دارای مجوز را بارگذاری کنید. در صورت نداشتن این مجوز، این قسمت را خالی بگذارید.</small>
+            <input id="hostTourismPermit" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onchange="showHostFileName(this)">
+            <p id="hostTourismPermitMeta" class="host-doc-meta">هنوز مجوزی ثبت نشده است.</p>
+          </div>
+          <p class="host-onboarding-note">فرمت‌های مجاز: PDF، JPG، PNG و WebP. حداکثر حجم هر فایل ۵ مگابایت است. مدارک فقط در فضای خصوصی حساب میزبان ذخیره می‌شوند و لینک عمومی ندارند.</p>
+          <p id="hostOnboardingStatus" class="host-onboarding-status" role="status" aria-live="polite" hidden></p>
+          <button class="btn btn-primary host-onboarding-submit" id="saveHostOnboardingBtn" type="submit">ذخیره اطلاعات و مدارک میزبانی</button>
+        </form>
+      </section>
+
       <p id="accountStatus" class="account-status">شماره موبایل شما با موفقیت تأیید شده است.</p>
       <button class="btn btn-primary" type="button" onclick="closeModal()">ادامه در مسافران</button>
       <button class="btn close-btn" id="logoutBtn" type="button" onclick="logoutAccount()">خروج از حساب</button>
@@ -739,6 +815,7 @@ footer a{display:block;margin:7px 0}
 </div>
 <script>
 let userType='';
+let hostOnboardingState=null;
 const jalaliFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});
 const jalaliMonthFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long'});
 const faDigits = new Intl.NumberFormat('fa-IR',{useGrouping:false});
@@ -907,9 +984,160 @@ function showProfileStep(){
   setTimeout(()=>firstName.focus(),50);
 }
 
+
+const HOST_DOCUMENT_MAX_BYTES=5*1024*1024;
+const HOST_DOCUMENT_MIME_TYPES=['application/pdf','image/jpeg','image/png','image/webp'];
+
+function setHostOnboardingStatus(message,kind=''){
+  const element=document.getElementById('hostOnboardingStatus');
+  if(!element) return;
+  element.textContent=message||'';
+  element.className='host-onboarding-status'+(kind?' '+kind:'');
+  element.hidden=!message;
+}
+
+function updateHostDocumentMeta(kind,record){
+  const element=document.getElementById(kind==='property'?'hostPropertyDocMeta':'hostTourismPermitMeta');
+  if(!element) return;
+  if(record?.name){
+    const sizeMb=(Number(record.size||0)/1024/1024).toFixed(2);
+    element.textContent='ثبت‌شده: '+record.name+' · '+sizeMb+' مگابایت';
+  }else{
+    element.textContent='هنوز مدرکی ثبت نشده است.';
+  }
+}
+
+function showHostFileName(input){
+  const file=input?.files?.[0];
+  if(!file) return;
+  const target=input.id==='hostPropertyDocument'?'property':'tourism';
+  const element=document.getElementById(target==='property'?'hostPropertyDocMeta':'hostTourismPermitMeta');
+  if(element) element.textContent='فایل انتخاب‌شده: '+file.name+' · '+(file.size/1024/1024).toFixed(2)+' مگابایت؛ پس از ذخیره ثبت می‌شود.';
+}
+
+function readHostFileAsDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||''));
+    reader.onerror=()=>reject(new Error('خواندن فایل انتخاب‌شده ممکن نشد.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function getHostFileMime(file){
+  if(HOST_DOCUMENT_MIME_TYPES.includes(file.type)) return file.type;
+  const extension=String(file.name||'').toLowerCase().split('.').pop();
+  const byExtension={
+    pdf:'application/pdf',
+    jpg:'image/jpeg',
+    jpeg:'image/jpeg',
+    png:'image/png',
+    webp:'image/webp'
+  };
+  return byExtension[extension]||'';
+}
+
+async function makeHostDocumentPayload(file){
+  if(!file) return null;
+  const mimeType=getHostFileMime(file);
+  if(!mimeType) throw new Error('فایل باید PDF، JPG، PNG یا WebP باشد.');
+  if(file.size<=0||file.size>HOST_DOCUMENT_MAX_BYTES) throw new Error('حجم هر مدرک باید حداکثر ۵ مگابایت باشد.');
+  return {
+    name:file.name,
+    mimeType,
+    dataUrl:await readHostFileAsDataUrl(file)
+  };
+}
+
+async function loadHostOnboarding(){
+  if(!authState?.authenticated||authState.role!=='host') return;
+  setHostOnboardingStatus('در حال دریافت اطلاعات قبلی پرونده میزبانی...');
+  try{
+    const response=await fetch('/api/host/onboarding',{method:'GET',credentials:'same-origin',cache:'no-store'});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok) throw new Error(data.message||'خواندن پرونده میزبانی انجام نشد.');
+    hostOnboardingState=data.onboarding||null;
+    const selected=hostOnboardingState?.accommodationType||'';
+    document.querySelectorAll('input[name="accommodationType"]').forEach(input=>{
+      input.checked=input.value===selected;
+      input.closest('.host-type-option')?.classList.toggle('selected',input.checked);
+    });
+    updateHostDocumentMeta('property',hostOnboardingState?.propertyDocument);
+    updateHostDocumentMeta('tourism',hostOnboardingState?.tourismPermit);
+    setHostOnboardingStatus(hostOnboardingState?'اطلاعات و مدارک قبلی شما بارگذاری شد. در صورت نیاز می‌توانید آن‌ها را به‌روزرسانی کنید.':'نوع اقامتگاه و مدارک میزبانی را ثبت کنید.');
+  }catch(error){
+    setHostOnboardingStatus(error.message||'دریافت پرونده میزبانی انجام نشد.','error');
+  }
+}
+
+async function saveHostOnboarding(event){
+  event.preventDefault();
+  if(!authState?.authenticated||authState.role!=='host'){
+    setHostOnboardingStatus('برای ثبت مدارک، ابتدا با حساب میزبان وارد شوید.','error');
+    return;
+  }
+  const selectedType=document.querySelector('input[name="accommodationType"]:checked')?.value||'';
+  if(!selectedType){
+    setHostOnboardingStatus('لطفاً نوع اقامتگاه را انتخاب کنید.','error');
+    return;
+  }
+  const propertyFile=document.getElementById('hostPropertyDocument').files?.[0]||null;
+  const permitFile=document.getElementById('hostTourismPermit').files?.[0]||null;
+  if(!propertyFile&&!hostOnboardingState?.propertyDocument){
+    setHostOnboardingStatus('بارگذاری سند ملک یا اجاره‌نامه الزامی است.','error');
+    return;
+  }
+
+  const button=document.getElementById('saveHostOnboardingBtn');
+  button.disabled=true;
+  button.textContent='در حال بارگذاری و ذخیره...';
+  setHostOnboardingStatus('در حال آماده‌سازی مدارک و ذخیره امن اطلاعات...');
+  try{
+    const propertyDocument=await makeHostDocumentPayload(propertyFile);
+    const tourismPermit=await makeHostDocumentPayload(permitFile);
+    const response=await fetch('/api/host/onboarding',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify({
+        accommodationType:selectedType,
+        propertyDocument,
+        tourismPermit
+      })
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok) throw new Error(data.message||'ثبت اطلاعات میزبانی انجام نشد.');
+    hostOnboardingState=data.onboarding||null;
+    document.getElementById('hostPropertyDocument').value='';
+    document.getElementById('hostTourismPermit').value='';
+    updateHostDocumentMeta('property',hostOnboardingState?.propertyDocument);
+    updateHostDocumentMeta('tourism',hostOnboardingState?.tourismPermit);
+    setHostOnboardingStatus(data.message||'اطلاعات میزبانی و مدارک ذخیره شد.','success');
+  }catch(error){
+    setHostOnboardingStatus(error.message||'ذخیره اطلاعات میزبانی انجام نشد. دوباره تلاش کنید.','error');
+  }finally{
+    button.disabled=false;
+    button.textContent='ذخیره اطلاعات و مدارک میزبانی';
+  }
+}
+
+document.addEventListener('change',event=>{
+  const input=event.target;
+  if(input?.matches?.('input[name="accommodationType"]')){
+    document.querySelectorAll('.host-type-option').forEach(label=>{
+      const radio=label.querySelector('input[name="accommodationType"]');
+      label.classList.toggle('selected',!!radio?.checked);
+    });
+  }
+});
+
 function showAccountPanel(message){
   stopOtpCountdown();
   const isHost=authState?.role==='host';
+  const hostSection=document.getElementById('hostOnboardingSection');
+  if(hostSection) hostSection.hidden=!isHost;
+  if(isHost) loadHostOnboarding();
+  else hostOnboardingState=null;
   document.getElementById('modalTitle').textContent=isHost?'حساب میزبان':'حساب مهمان';
   document.getElementById('modalDescription').textContent='ورود شما به مسافران با موفقیت انجام شده است.';
   showAuthStep('accountStep');
