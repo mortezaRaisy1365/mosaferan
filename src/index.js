@@ -12,6 +12,9 @@ const MAX_VERIFY_ATTEMPTS = 5;
 // Cloudflare Workers enforces a 100,000-iteration PBKDF2 ceiling.
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_COOKIE_NAME = "mosaferan_session_v2";
+const LEGACY_SESSION_COOKIE_NAME = "mosaferan_session";
+const SESSION_COOKIE_DOMAIN = ".mosaferan365.ir";
 const SUPPORT_EMAIL = "info@mosaferan365.ir";
 const SUPPORT_SENDER = "Mosaferan <info@mosaferan365.ir>";
 const SUPPORT_COOLDOWN_SECONDS = 60;
@@ -461,26 +464,57 @@ async function verifyOtp(request, env) {
     expirationTtl: SESSION_TTL_SECONDS
   });
 
-  const cookie = "mosaferan_session=" + sessionToken +
-    "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_TTL_SECONDS;
-
-  return json({
+  const response = json({
     ok: true,
     message: "شماره موبایل تأیید شد.",
     phone: maskPhone(phone),
     role: session.role,
     nextStep: "profile"
-  }, 200, { "set-cookie": cookie });
+  }, 200, { "set-cookie": createSessionCookie(sessionToken) });
+  return expireLegacySessionCookies(response);
 }
 
 function readCookie(request, name) {
   const cookieHeader = request.headers.get("Cookie") || "";
-  const match = cookieHeader.match(new RegExp("(?:^|;\\s*)" + name + "=([a-f0-9]+)(?:;|$)"));
-  return match ? match[1] : null;
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    const key = part.slice(0, separator).trim();
+    if (key !== name) continue;
+    const value = part.slice(separator + 1).trim();
+    return /^[a-f0-9]{64}$/i.test(value) ? value : null;
+  }
+  return null;
+}
+
+function readSessionToken(request) {
+  return readCookie(request, SESSION_COOKIE_NAME) ||
+    readCookie(request, LEGACY_SESSION_COOKIE_NAME);
+}
+
+function createSessionCookie(token) {
+  const expires = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toUTCString();
+  return SESSION_COOKIE_NAME + "=" + token +
+    "; Domain=" + SESSION_COOKIE_DOMAIN +
+    "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" +
+    SESSION_TTL_SECONDS + "; Expires=" + expires;
+}
+
+function expireLegacySessionCookies(response) {
+  response.headers.append(
+    "Set-Cookie",
+    LEGACY_SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+  );
+  response.headers.append(
+    "Set-Cookie",
+    LEGACY_SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
+      "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+  );
+  return response;
 }
 
 async function getSession(request, env) {
-  const token = readCookie(request, "mosaferan_session");
+  const token = readSessionToken(request);
   if (!token || !env.KV_BINDING) return null;
   const raw = await env.KV_BINDING.get("session:" + token);
   if (!raw) return null;
@@ -610,7 +644,7 @@ async function completeProfile(request, env) {
     await env.KV_BINDING.put("user:profile:" + session.phone, JSON.stringify(profile));
 
     session.name = firstName + " " + lastName;
-    const sessionToken = readCookie(request, "mosaferan_session");
+    const sessionToken = readSessionToken(request);
     if (!sessionToken) {
       console.error("Profile completion missing session cookie");
       return json({ ok: false, message: "نشست ورود منقضی شده است. دوباره با پیامک وارد شوید." }, 401);
@@ -879,8 +913,20 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
 
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
+    const sessionToken = readSessionToken(request);
     const session = await getSession(request, env);
     if (!session) return json({ ok: true, authenticated: false });
+
+    // Sliding seven-day session: refresh the KV expiry and browser cookie on account checks.
+    try {
+      await env.KV_BINDING.put("session:" + sessionToken, JSON.stringify(session), {
+        expirationTtl: SESSION_TTL_SECONDS
+      });
+    } catch (error) {
+      console.error("Session renewal failed", {
+        errorName: String(error?.name || "Error")
+      });
+    }
 
     let profile = null;
     try {
@@ -901,7 +947,7 @@ async function handleApi(request, env) {
     } catch {
       avatar = null;
     }
-    return json({
+    const response = json({
       ok: true,
       authenticated: true,
       phone: maskPhone(session.phone),
@@ -911,15 +957,29 @@ async function handleApi(request, env) {
       lastName: profile?.lastName || "",
       avatar,
       profileComplete
-    });
+    }, 200, { "set-cookie": createSessionCookie(sessionToken) });
+    return expireLegacySessionCookies(response);
   }
 
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
-    const token = readCookie(request, "mosaferan_session");
-    if (token && env.KV_BINDING) await env.KV_BINDING.delete("session:" + token);
-    return json({ ok: true }, 200, {
-      "set-cookie": "mosaferan_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+    const currentToken = readCookie(request, SESSION_COOKIE_NAME);
+    const legacyToken = readCookie(request, LEGACY_SESSION_COOKIE_NAME);
+    if (env.KV_BINDING) {
+      const tokens = [...new Set([currentToken, legacyToken].filter(Boolean))];
+      await Promise.all(tokens.map(token => env.KV_BINDING.delete("session:" + token)));
+    }
+    const response = json({ ok: true }, 200, {
+      "set-cookie": SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
+        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
     });
+    response.headers.append("Set-Cookie",
+      SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    response.headers.append("Set-Cookie",
+      LEGACY_SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    response.headers.append("Set-Cookie",
+      LEGACY_SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
+        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    return response;
   }
 
   return json({ ok: false, message: "مسیر API پیدا نشد." }, 404);
