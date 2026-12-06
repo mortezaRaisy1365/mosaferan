@@ -571,6 +571,82 @@ async function getSession(request, env) {
   return resolved?.session || null;
 }
 
+async function getAdminSession(request, env) {
+  const configuredPhone = normaliseIranianPhone(env.ADMIN_PHONE);
+  if (!configuredPhone) {
+    return {
+      session: null,
+      response: json({ ok: false, message: "شماره مدیر در تنظیمات امن سایت تعریف نشده است." }, 503)
+    };
+  }
+  const session = await getSession(request, env);
+  if (!session) {
+    return {
+      session: null,
+      response: json({ ok: false, message: "برای ورود به پنل مدیریت ابتدا وارد حساب مسافران شوید." }, 401)
+    };
+  }
+  if (session.phone !== configuredPhone) {
+    return {
+      session: null,
+      response: json({ ok: false, message: "این حساب اجازه دسترسی به پنل مدیریت را ندارد." }, 403)
+    };
+  }
+  return { session, response: null };
+}
+
+async function notifyAdminPhotoUpload(env, record, meta) {
+  if (!env.RESEND_API_KEY || !record?.dataUrl || !record?.mimeType) {
+    return { sent: false, reason: "email_not_configured" };
+  }
+  const comma = record.dataUrl.indexOf(",");
+  if (comma < 0) return { sent: false, reason: "invalid_file" };
+  const base64Content = record.dataUrl.slice(comma + 1);
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.RESEND_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: SUPPORT_SENDER,
+        to: [SUPPORT_EMAIL],
+        subject: "عکس جدید برای بررسی مدیر مسافران",
+        text: [
+          "یک عکس جدید از طرف میزبان در مسافران بارگذاری شده است.",
+          "",
+          "نام فایل: " + String(record.name || "photo"),
+          "شماره میزبان: " + maskPhone(meta.hostPhone),
+          "وضعیت: در انتظار بررسی مدیر",
+          "",
+          "نسخه عکس به این ایمیل پیوست شده است.",
+          "برای بررسی و ثبت تأیید یا رد عکس، وارد پنل خصوصی مدیر شوید:",
+          "https://mosaferan365.ir/admin-review.html"
+        ].join("\n"),
+        attachments: [{
+          filename: String(record.name || "mosaferan-photo").replace(/[\r\n]/g, "_").slice(0, 120),
+          content: base64Content,
+          content_type: record.mimeType
+        }]
+      })
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.id) {
+      console.error("Admin photo email notification rejected", {
+        httpStatus: response.status
+      });
+      return { sent: false, reason: "provider_rejected" };
+    }
+    return { sent: true, emailId: data.id };
+  } catch (error) {
+    console.error("Admin photo email notification failed", {
+      errorName: String(error?.name || "Error")
+    });
+    return { sent: false, reason: "network_error" };
+  }
+}
+
 async function readAvatarJson(request) {
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 190000) return null;
@@ -1053,7 +1129,7 @@ async function handleHostPhotos(request, env) {
     try {
       return json({ ok: true, photos: await readList() });
     } catch {
-      return json({ ok: false, message: "دریافت فهرست عکس‌ها انجام نشد." }, 503);
+      return json({ ok: false, message: "دریافت عکس‌های ثبت‌شده انجام نشد." }, 503);
     }
   }
 
@@ -1068,66 +1144,271 @@ async function handleHostPhotos(request, env) {
     let photos;
     try {
       photos = await readList();
-      if (photos.length >= MAX_HOST_PHOTO_COUNT) {
-        return json({ ok: false, message: "حداکثر ۱۰ عکس برای هر اقامتگاه می‌توانید ثبت کنید." }, 400);
+      const activeCount = photos.filter(photo => photo.reviewStatus !== "rejected").length;
+      if (activeCount >= MAX_HOST_PHOTO_COUNT) {
+        return json({ ok: false, message: "حداکثر ۱۰ عکس در انتظار بررسی یا تأییدشده برای هر اقامتگاه می‌توانید داشته باشید. عکس‌های ردشده محفوظ می‌مانند و می‌توانید عکس جایگزین بفرستید." }, 400);
       }
+
       const id = crypto.randomUUID();
       const photoKey = "host:photo:" + session.phone + ":" + id;
+      const globalMetaKey = "host:photo:meta:" + id;
       const record = validation.record;
       const meta = {
         id,
         name: record.name,
         mimeType: record.mimeType,
         size: record.size,
-        uploadedAt: record.uploadedAt
+        uploadedAt: record.uploadedAt,
+        reviewStatus: "pending",
+        reviewedAt: null,
+        reviewNote: "",
+        adminNotified: false
       };
+      const globalMeta = {
+        ...meta,
+        hostPhone: session.phone,
+        storageStatus: "stored"
+      };
+
+      // Photo records have no KV expiration. The application never deletes them.
+      // A separate metadata key lets the admin review queue find every upload.
       await kv.put(photoKey, JSON.stringify(record));
+      await kv.put(globalMetaKey, JSON.stringify(globalMeta));
       photos.push(meta);
-      try {
-        await kv.put(listKey, JSON.stringify(photos));
-      } catch (error) {
-        await kv.delete(photoKey);
-        throw error;
+      await kv.put(listKey, JSON.stringify(photos));
+
+      // Send a second copy as an email attachment to the manager's mailbox.
+      // A mail-provider failure must never delete or undo the saved photo.
+      const notification = await notifyAdminPhotoUpload(env, record, globalMeta);
+      if (notification.sent) {
+        meta.adminNotified = true;
+        globalMeta.adminNotified = true;
+        globalMeta.adminEmailId = notification.emailId;
+        photos[photos.length - 1] = meta;
+        await Promise.all([
+          kv.put(globalMetaKey, JSON.stringify(globalMeta)),
+          kv.put(listKey, JSON.stringify(photos))
+        ]);
       }
+
       return json({
         ok: true,
-        message: "عکس با موفقیت در فضای خصوصی حساب میزبان ذخیره شد.",
+        message: notification.sent
+          ? "عکس در حساب شما ذخیره شد و یک نسخه هم برای مدیر مسافران ایمیل شد. عکس اکنون در انتظار بررسی مدیر است."
+          : "عکس در فضای خصوصی مسافران ذخیره شد و در صف بررسی مدیر قرار گرفت؛ ارسال نسخه ایمیلی مدیر انجام نشد.",
         photo: meta,
-        photos
+        photos,
+        emailNotificationSent: notification.sent
       });
     } catch (error) {
       console.error("Host photo upload failed", {
         errorName: String(error?.name || "Error"),
         errorMessage: String(error?.message || "No details").slice(0, 160)
       });
-      return json({ ok: false, message: "ذخیره عکس انجام نشد. دوباره تلاش کنید." }, 503);
+      return json({ ok: false, message: "ذخیره یا ثبت عکس انجام نشد. پیش از ارسال دوباره، فهرست عکس‌های ثبت‌شده را بررسی کنید." }, 503);
     }
   }
 
   if (request.method === "DELETE") {
-    const body = await readHostPhotoJson(request);
-    const id = String(body?.id || "");
-    if (!/^[0-9a-f-]{36}$/i.test(id)) {
-      return json({ ok: false, message: "شناسه عکس معتبر نیست." }, 400);
+    return json({
+      ok: false,
+      message: "برای حفظ سوابق و جلوگیری از حذف ناخواسته، عکس‌های بارگذاری‌شده قابل حذف نیستند."
+    }, 403);
+  }
+
+  return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+}
+
+async function handleAdminHostPhotos(request, env) {
+  if (!env.KV_BINDING) {
+    return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  }
+  const access = await getAdminSession(request, env);
+  if (access.response) return access.response;
+  const adminSession = access.session;
+  const kv = env.KV_BINDING;
+  const url = new URL(request.url);
+
+  if (request.method === "GET") {
+    const status = url.searchParams.get("status") || "pending";
+    if (!["pending", "approved", "rejected", "all"].includes(status)) {
+      return json({ ok: false, message: "فیلتر وضعیت معتبر نیست." }, 400);
     }
+    const cursor = url.searchParams.get("cursor") || undefined;
     try {
-      const photos = await readList();
-      const nextPhotos = photos.filter(photo => photo.id !== id);
-      if (nextPhotos.length === photos.length) {
-        return json({ ok: false, message: "این عکس در پرونده شما پیدا نشد." }, 404);
-      }
-      await kv.delete("host:photo:" + session.phone + ":" + id);
-      await kv.put(listKey, JSON.stringify(nextPhotos));
-      return json({ ok: true, message: "عکس از پرونده میزبانی حذف شد.", photos: nextPhotos });
+      const listed = await kv.list({
+        prefix: "host:photo:meta:",
+        limit: 50,
+        ...(cursor ? { cursor } : {})
+      });
+      const entries = await Promise.all((listed.keys || []).map(async key => {
+        const raw = await kv.get(key.name);
+        if (!raw) return null;
+        try {
+          const meta = JSON.parse(raw);
+          if (!meta || meta.storageStatus !== "stored" ||
+              !/^[0-9a-f-]{36}$/i.test(String(meta.id || "")) ||
+              !/^09\d{9}$/.test(String(meta.hostPhone || ""))) return null;
+          if (status !== "all" && (meta.reviewStatus || "pending") !== status) return null;
+          const profileRaw = await kv.get("user:profile:" + meta.hostPhone);
+          let hostName = "";
+          if (profileRaw) {
+            try {
+              const profile = JSON.parse(profileRaw);
+              hostName = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+            } catch {}
+          }
+          return {
+            id: meta.id,
+            hostPhone: meta.hostPhone,
+            hostPhoneMasked: maskPhone(meta.hostPhone),
+            hostName,
+            name: meta.name,
+            mimeType: meta.mimeType,
+            size: Number(meta.size) || 0,
+            uploadedAt: Number(meta.uploadedAt) || null,
+            reviewStatus: meta.reviewStatus || "pending",
+            reviewedAt: Number(meta.reviewedAt) || null,
+            reviewNote: String(meta.reviewNote || ""),
+            adminNotified: !!meta.adminNotified
+          };
+        } catch {
+          return null;
+        }
+      }));
+      entries.sort((a, b) => Number(b?.uploadedAt || 0) - Number(a?.uploadedAt || 0));
+      return json({
+        ok: true,
+        photos: entries.filter(Boolean),
+        nextCursor: listed.list_complete ? null : (listed.cursor || null)
+      });
     } catch (error) {
-      console.error("Host photo deletion failed", {
+      console.error("Admin photo queue read failed", {
         errorName: String(error?.name || "Error")
       });
-      return json({ ok: false, message: "حذف عکس انجام نشد. دوباره تلاش کنید." }, 503);
+      return json({ ok: false, message: "دریافت صف بررسی عکس‌ها انجام نشد." }, 503);
+    }
+  }
+
+  if (request.method === "POST") {
+    const body = await readJson(request);
+    const id = String(body?.id || "");
+    const hostPhone = normaliseIranianPhone(body?.hostPhone);
+    const decision = String(body?.decision || "");
+    const note = String(body?.note || "").trim().slice(0, 500);
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !hostPhone ||
+        !["approved", "rejected"].includes(decision)) {
+      return json({ ok: false, message: "اطلاعات بررسی عکس معتبر نیست." }, 400);
+    }
+
+    try {
+      const metaKey = "host:photo:meta:" + id;
+      const rawMeta = await kv.get(metaKey);
+      if (!rawMeta) return json({ ok: false, message: "عکس موردنظر پیدا نشد." }, 404);
+      const meta = JSON.parse(rawMeta);
+      if (meta.hostPhone !== hostPhone || meta.storageStatus !== "stored") {
+        return json({ ok: false, message: "عکس موردنظر پیدا نشد." }, 404);
+      }
+
+      const reviewedAt = Date.now();
+      const nextMeta = {
+        ...meta,
+        reviewStatus: decision,
+        reviewedAt,
+        reviewedBy: adminSession.phone,
+        reviewNote: note
+      };
+      await kv.put(metaKey, JSON.stringify(nextMeta));
+
+      const hostListKey = "host:photos:list:" + hostPhone;
+      const rawList = await kv.get(hostListKey);
+      if (rawList) {
+        let photos = [];
+        try { photos = JSON.parse(rawList) || []; } catch {}
+        const index = Array.isArray(photos) ? photos.findIndex(photo => photo?.id === id) : -1;
+        if (index >= 0) {
+          photos[index] = {
+            ...photos[index],
+            reviewStatus: decision,
+            reviewedAt,
+            reviewNote: note
+          };
+          await kv.put(hostListKey, JSON.stringify(photos));
+        }
+      }
+
+      // Append-only review audit. The original image object is never changed or deleted.
+      await kv.put("host:photo:review:" + id + ":" + reviewedAt, JSON.stringify({
+        photoId: id,
+        hostPhone,
+        decision,
+        note,
+        reviewedAt,
+        reviewedBy: adminSession.phone
+      }));
+
+      return json({
+        ok: true,
+        message: decision === "approved" ? "عکس تأیید شد." : "عکس رد شد؛ نسخهٔ آن همچنان محفوظ است.",
+        photo: {
+          id,
+          reviewStatus: decision,
+          reviewedAt,
+          reviewNote: note
+        }
+      });
+    } catch (error) {
+      console.error("Admin photo review update failed", {
+        errorName: String(error?.name || "Error")
+      });
+      return json({ ok: false, message: "ثبت نتیجه بررسی انجام نشد." }, 503);
     }
   }
 
   return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+}
+
+async function handleAdminHostPhotoFile(request, env, photoId) {
+  if (request.method !== "GET") {
+    return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  }
+  const access = await getAdminSession(request, env);
+  if (access.response) return access.response;
+  const hostPhone = normaliseIranianPhone(new URL(request.url).searchParams.get("phone"));
+  if (!hostPhone || !/^[0-9a-f-]{36}$/i.test(photoId) || !env.KV_BINDING) {
+    return json({ ok: false, message: "عکس پیدا نشد." }, 404);
+  }
+  try {
+    const raw = await env.KV_BINDING.get("host:photo:" + hostPhone + ":" + photoId);
+    if (!raw) return json({ ok: false, message: "عکس پیدا نشد." }, 404);
+    const record = JSON.parse(raw);
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowed.has(record?.mimeType) || typeof record?.dataUrl !== "string") {
+      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
+    }
+    const prefix = "data:" + record.mimeType + ";base64,";
+    if (!record.dataUrl.startsWith(prefix)) {
+      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
+    }
+    const binary = atob(record.dataUrl.slice(prefix.length));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        "Content-Type": record.mimeType,
+        "Content-Length": String(bytes.length),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": "inline"
+      }
+    });
+  } catch (error) {
+    console.error("Admin photo read failed", {
+      errorName: String(error?.name || "Error")
+    });
+    return json({ ok: false, message: "نمایش عکس انجام نشد." }, 503);
+  }
 }
 
 
@@ -1191,6 +1472,9 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
   if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
+  if (url.pathname === "/api/admin/host-photos") return handleAdminHostPhotos(request, env);
+  const adminPhotoFileMatch = /^\/api\/admin\/host-photos\/([0-9a-f-]{36})\/file$/i.exec(url.pathname);
+  if (adminPhotoFileMatch) return handleAdminHostPhotoFile(request, env, adminPhotoFileMatch[1]);
   const hostPhotoMatch = /^\/api\/host\/photos\/([0-9a-f-]{36})$/i.exec(url.pathname);
   if (hostPhotoMatch) return handleHostPhotoFile(request, env, hostPhotoMatch[1]);
 
