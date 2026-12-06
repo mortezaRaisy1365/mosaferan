@@ -835,7 +835,7 @@ function paintAvatar(element,avatar,displayName){
   if(!element) return;
   element.textContent='';
   element.classList.remove('has-photo');
-  const photoIsSafe=avatar?.kind==='photo'&&typeof avatar.dataUrl==='string'&&/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl);
+  const photoIsSafe=avatar?.kind==='photo'&&typeof avatar.dataUrl==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl);
   if(photoIsSafe){
     const image=document.createElement('img');
     image.src=avatar.dataUrl;
