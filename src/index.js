@@ -654,19 +654,11 @@ async function getAdminSession(request, env) {
 }
 
 async function notifyAdminPhotoUpload(env, record, meta) {
-  if (!env.RESEND_API_KEY || !record?.dataUrl || !record?.mimeType) {
-    return { sent: false, reason: "email_not_configured" };
-  }
-  const comma = record.dataUrl.indexOf(",");
-  if (comma < 0) return { sent: false, reason: "invalid_file" };
-  const base64Content = record.dataUrl.slice(comma + 1);
+  if (!env.RESEND_API_KEY || !record?.mimeType) return { sent: false, reason: "email_not_configured" };
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.RESEND_API_KEY,
-        "Content-Type": "application/json"
-      },
+      headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: SUPPORT_SENDER,
         to: [SUPPORT_EMAIL],
@@ -679,29 +671,20 @@ async function notifyAdminPhotoUpload(env, record, meta) {
           "شماره میزبان: " + maskPhone(meta.hostPhone),
           "وضعیت: در انتظار بررسی مدیر",
           "",
-          "نسخه عکس به این ایمیل پیوست شده است.",
-          "برای بررسی و ثبت تأیید یا رد عکس، وارد پنل خصوصی مدیر شوید:",
+          "فایل در فضای خصوصی R2 ذخیره شده و به ایمیل پیوست نشده است.",
+          "برای مشاهده و بررسی عکس وارد پنل خصوصی مدیر شوید:",
           "https://mosaferan365.ir/admin-review.html"
-        ].join("\n"),
-        attachments: [{
-          filename: String(record.name || "mosaferan-photo").replace(/[\r\n]/g, "_").slice(0, 120),
-          content: base64Content,
-          content_type: record.mimeType
-        }]
+        ].join("\n")
       })
     });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.id) {
-      console.error("Admin photo email notification rejected", {
-        httpStatus: response.status
-      });
+      console.error("Admin photo email notification rejected", { httpStatus: response.status });
       return { sent: false, reason: "provider_rejected" };
     }
     return { sent: true, emailId: data.id };
   } catch (error) {
-    console.error("Admin photo email notification failed", {
-      errorName: String(error?.name || "Error")
-    });
+    console.error("Admin photo email notification failed", { errorName: String(error?.name || "Error") });
     return { sent: false, reason: "network_error" };
   }
 }
@@ -1418,6 +1401,96 @@ function validateHostPhoto(file) {
   };
 }
 
+async function handleHostPhotoUpload(request, env, session, kv, listKey, readList) {
+  if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
+  if (!env.R2_BUCKET) return json({ ok: false, message: "فضای خصوصی ذخیره عکس هنوز به سایت متصل نشده است." }, 503);
+  const mimeType = String(request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+    return json({ ok: false, message: "فرمت عکس باید JPG، PNG یا WebP باشد." }, 400);
+  }
+  const upload = await readBoundedUpload(request, MAX_HOST_PHOTO_BYTES);
+  if (upload.error === "too_large") return json({ ok: false, message: "حجم هر عکس باید حداکثر ۲ مگابایت باشد." }, 413);
+  if (upload.error || !upload.bytes) return json({ ok: false, message: "خواندن عکس ارسالی ممکن نشد." }, 400);
+  if (!isValidStoredFileContent(upload.bytes, mimeType)) {
+    return json({ ok: false, message: "محتوای فایل با نوع عکس انتخاب‌شده مطابقت ندارد." }, 400);
+  }
+
+  const url = new URL(request.url);
+  const areaValue = String(url.searchParams.get("area") || "other");
+  const area = HOST_PHOTO_AREAS.has(areaValue) ? areaValue : "other";
+  const name = safeStoredFileName(url.searchParams.get("name"), "photo");
+  try {
+    const photos = await readList();
+    const activeCount = photos.filter(photo => !["rejected", "removal_requested", "archived"].includes(photo.reviewStatus)).length;
+    if (activeCount >= MAX_HOST_PHOTO_COUNT) {
+      return json({
+        ok: false,
+        message: "حداکثر ۳۰ عکس فعال در انتظار بررسی یا تأییدشده برای هر اقامتگاه می‌توانید داشته باشید. ابتدا برای عکس‌های قدیمی درخواست خروج از مجموعه بدهید تا پس از بررسی مدیر، عکس‌های جایگزین اضافه کنید."
+      }, 400);
+    }
+
+    const id = crypto.randomUUID();
+    const objectKey = "host-photos/" + session.phone + "/" + id;
+    const uploadedAt = Date.now();
+    const meta = {
+      id, name, mimeType, size: upload.bytes.byteLength, area, uploadedAt,
+      reviewStatus: "pending", reviewedAt: null, reviewNote: "", adminNotified: false
+    };
+    const globalMeta = { ...meta, hostPhone: session.phone, objectKey, storageStatus: "stored" };
+
+    await env.R2_BUCKET.put(objectKey, upload.bytes, {
+      httpMetadata: { contentType: mimeType, contentDisposition: "inline" },
+      customMetadata: { ownerPhone: session.phone, photoId: id, area }
+    });
+    try {
+      await kv.put("host:photo:meta:" + id, JSON.stringify(globalMeta));
+      photos.push(meta);
+      await kv.put(listKey, JSON.stringify(photos));
+    } catch (error) {
+      await Promise.allSettled([
+        env.R2_BUCKET.delete(objectKey),
+        kv.delete("host:photo:meta:" + id)
+      ]);
+      throw error;
+    }
+
+    const record = { name, mimeType, size: upload.bytes.byteLength, area, uploadedAt };
+    const notification = await notifyAdminPhotoUpload(env, record, globalMeta);
+    if (notification.sent) {
+      meta.adminNotified = true;
+      globalMeta.adminNotified = true;
+      globalMeta.adminEmailId = notification.emailId;
+      photos[photos.length - 1] = meta;
+      try {
+        await Promise.all([
+          kv.put("host:photo:meta:" + id, JSON.stringify(globalMeta)),
+          kv.put(listKey, JSON.stringify(photos))
+        ]);
+      } catch (error) {
+        console.error("Photo upload succeeded but notification metadata update failed", {
+          errorName: String(error?.name || "Error")
+        });
+      }
+    }
+
+    return json({
+      ok: true,
+      message: notification.sent
+        ? "عکس در فضای خصوصی R2 ذخیره شد، برای بررسی مدیر ثبت شد و اطلاعیه ایمیلی ارسال شد."
+        : "عکس در فضای خصوصی R2 ذخیره و برای بررسی مدیر ثبت شد؛ ارسال اطلاعیه ایمیلی انجام نشد.",
+      photo: meta,
+      photos,
+      emailNotificationSent: notification.sent
+    });
+  } catch (error) {
+    console.error("Host photo R2 upload failed", {
+      errorName: String(error?.name || "Error"),
+      errorMessage: String(error?.message || "No details").slice(0, 160)
+    });
+    return json({ ok: false, message: "ذخیره عکس در فضای خصوصی انجام نشد. دوباره تلاش کنید." }, 503);
+  }
+}
+
 async function handleHostPhotos(request, env) {
   if (!env.KV_BINDING) {
     return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
@@ -1450,6 +1523,10 @@ async function handleHostPhotos(request, env) {
   }
 
   if (request.method === "POST") {
+    const contentType = String(request.headers.get("content-type") || "").toLowerCase();
+    if (!contentType.includes("application/json")) {
+      return handleHostPhotoUpload(request, env, session, kv, listKey, readList);
+    }
     const body = await readHostPhotoJson(request);
     if (!body) return json({ ok: false, message: "فایل یا درخواست ارسالی معتبر نیست." }, 400);
 
@@ -1890,9 +1967,7 @@ async function handleAdminPhotoMigration(request, env) {
 }
 
 async function handleAdminHostPhotoFile(request, env, photoId) {
-  if (request.method !== "GET") {
-    return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
-  }
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
   const access = await getAdminSession(request, env);
   if (access.response) return access.response;
   const hostPhone = normaliseIranianPhone(new URL(request.url).searchParams.get("phone"));
@@ -1900,186 +1975,46 @@ async function handleAdminHostPhotoFile(request, env, photoId) {
     return json({ ok: false, message: "عکس پیدا نشد." }, 404);
   }
   try {
+    const metaRaw = await env.KV_BINDING.get("host:photo:meta:" + photoId);
+    if (metaRaw) {
+      const meta = JSON.parse(metaRaw);
+      if (meta?.hostPhone === hostPhone && meta?.objectKey) {
+        const response = await privateStoredFileResponse(env, meta);
+        if (response) return response;
+      }
+    }
     const raw = await env.KV_BINDING.get("host:photo:" + hostPhone + ":" + photoId);
     if (!raw) return json({ ok: false, message: "عکس پیدا نشد." }, 404);
-    const record = JSON.parse(raw);
-    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
-    if (!allowed.has(record?.mimeType) || typeof record?.dataUrl !== "string") {
-      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
-    }
-    const prefix = "data:" + record.mimeType + ";base64,";
-    if (!record.dataUrl.startsWith(prefix)) {
-      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
-    }
-    const binary = atob(record.dataUrl.slice(prefix.length));
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new Response(bytes, {
-      status: 200,
-      headers: {
-        "Content-Type": record.mimeType,
-        "Content-Length": String(bytes.length),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-        "Content-Disposition": "inline"
-      }
-    });
+    const response = await privateStoredFileResponse(env, JSON.parse(raw));
+    return response || json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
   } catch (error) {
-    console.error("Admin photo read failed", {
-      errorName: String(error?.name || "Error")
-    });
+    console.error("Admin photo read failed", { errorName: String(error?.name || "Error") });
     return json({ ok: false, message: "نمایش عکس انجام نشد." }, 503);
   }
 }
-
 
 async function handleHostPhotoFile(request, env, photoId) {
-  if (request.method !== "GET") {
-    return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
-  }
-  if (!/^[0-9a-f-]{36}$/i.test(photoId) || !env.KV_BINDING) {
-    return json({ ok: false, message: "عکس پیدا نشد." }, 404);
-  }
+  if (request.method !== "GET") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  if (!/^[0-9a-f-]{36}$/i.test(photoId) || !env.KV_BINDING) return json({ ok: false, message: "عکس پیدا نشد." }, 404);
   const session = await getSession(request, env);
-  if (!session || session.role !== "host") {
-    return json({ ok: false, message: "برای مشاهده عکس باید با حساب میزبان وارد شوید." }, 401);
-  }
+  if (!session || session.role !== "host") return json({ ok: false, message: "برای مشاهده عکس باید با حساب میزبان وارد شوید." }, 401);
   try {
+    const metaRaw = await env.KV_BINDING.get("host:photo:meta:" + photoId);
+    if (metaRaw) {
+      const meta = JSON.parse(metaRaw);
+      if (meta?.hostPhone === session.phone && meta?.objectKey) {
+        const response = await privateStoredFileResponse(env, meta);
+        if (response) return response;
+      }
+    }
     const raw = await env.KV_BINDING.get("host:photo:" + session.phone + ":" + photoId);
     if (!raw) return json({ ok: false, message: "عکس پیدا نشد." }, 404);
-    const record = JSON.parse(raw);
-    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
-    if (!allowed.has(record?.mimeType) || typeof record?.dataUrl !== "string") {
-      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
-    }
-    const prefix = "data:" + record.mimeType + ";base64,";
-    if (!record.dataUrl.startsWith(prefix)) {
-      return json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
-    }
-    const binary = atob(record.dataUrl.slice(prefix.length));
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new Response(bytes, {
-      status: 200,
-      headers: {
-        "Content-Type": record.mimeType,
-        "Content-Length": String(bytes.length),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-        "Content-Disposition": "inline"
-      }
-    });
+    const response = await privateStoredFileResponse(env, JSON.parse(raw));
+    return response || json({ ok: false, message: "فایل عکس معتبر نیست." }, 404);
   } catch (error) {
-    console.error("Host photo read failed", {
-      errorName: String(error?.name || "Error")
-    });
+    console.error("Host photo read failed", { errorName: String(error?.name || "Error") });
     return json({ ok: false, message: "نمایش عکس انجام نشد." }, 503);
   }
-}
-
-async function handleApi(request, env) {
-  const url = new URL(request.url);
-  if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
-
-  if (url.pathname === "/api/health" && request.method === "GET") {
-    return json({ ok: true, service: "mosaferan-api", status: "healthy", timestamp: Date.now() }, 200, {
-      "cache-control": "no-store"
-    });
-  }
-  if (url.pathname === "/api/otp/send") return sendOtp(request, env);
-  if (url.pathname === "/api/contact") return sendSupportEmail(request, env);
-  if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
-  if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
-  if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
-  if (url.pathname === "/api/host/documents") return handleHostDocumentUpload(request, env);
-  const hostDocumentMatch = /^\/api\/host\/documents\/(property|tourism)\/file$/i.exec(url.pathname);
-  if (hostDocumentMatch) return handleHostDocumentFile(request, env, hostDocumentMatch[1].toLowerCase());
-  if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
-  if (url.pathname === "/api/host/address") return handleHostAddress(request, env);
-  if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
-  if (url.pathname === "/api/admin/host-addresses") return handleAdminHostAddresses(request, env);
-  if (url.pathname === "/api/admin/host-photos/migrate") return handleAdminPhotoMigration(request, env);
-  if (url.pathname === "/api/admin/host-photos") return handleAdminHostPhotos(request, env);
-  const adminDocumentFileMatch = /^\/api\/admin\/host-documents\/(property|tourism)\/file$/i.exec(url.pathname);
-  if (adminDocumentFileMatch) return handleAdminHostDocumentFile(request, env, adminDocumentFileMatch[1].toLowerCase());
-  const adminPhotoFileMatch = /^\/api\/admin\/host-photos\/([0-9a-f-]{36})\/file$/i.exec(url.pathname);
-  if (adminPhotoFileMatch) return handleAdminHostPhotoFile(request, env, adminPhotoFileMatch[1]);
-  const hostPhotoMatch = /^\/api\/host\/photos\/([0-9a-f-]{36})$/i.exec(url.pathname);
-  if (hostPhotoMatch) return handleHostPhotoFile(request, env, hostPhotoMatch[1]);
-
-  if (url.pathname === "/api/auth/me" && request.method === "GET") {
-    const resolvedSession = await resolveSession(request, env);
-    if (!resolvedSession) return json({ ok: true, authenticated: false });
-    const sessionToken = resolvedSession.token;
-    const session = resolvedSession.session;
-
-    // Sliding seven-day session: refresh the KV expiry and browser cookie on account checks.
-    try {
-      await env.KV_BINDING.put("session:" + sessionToken, JSON.stringify(session), {
-        expirationTtl: SESSION_TTL_SECONDS
-      });
-    } catch (error) {
-      console.error("Session renewal failed", {
-        errorName: String(error?.name || "Error")
-      });
-    }
-
-    let profile = null;
-    try {
-      const rawProfile = await env.KV_BINDING.get("user:profile:" + session.phone);
-      profile = rawProfile ? JSON.parse(rawProfile) : null;
-    } catch {
-      profile = null;
-    }
-    const profileComplete = !!(profile?.firstName && profile?.lastName);
-    let avatar = null;
-    try {
-      const rawAvatar = await env.KV_BINDING.get("user:avatar:" + session.phone);
-      avatar = rawAvatar ? JSON.parse(rawAvatar) : null;
-      if (avatar?.kind === "photo" &&
-          (typeof avatar.dataUrl !== "string" || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl))) {
-        avatar = null;
-      }
-    } catch {
-      avatar = null;
-    }
-    const response = json({
-      ok: true,
-      authenticated: true,
-      phone: maskPhone(session.phone),
-      role: session.role,
-      name: profileComplete ? profile.firstName + " " + profile.lastName : (session.name || ""),
-      firstName: profile?.firstName || "",
-      lastName: profile?.lastName || "",
-      avatar,
-      profileComplete
-    }, 200, { "set-cookie": createSessionCookie(sessionToken) });
-    return expireLegacySessionCookies(response);
-  }
-
-  if (url.pathname === "/api/auth/logout" && request.method === "POST") {
-    const tokens = [...new Set([
-      ...readCookieValues(request, SESSION_COOKIE_NAME),
-      ...readCookieValues(request, LEGACY_SESSION_COOKIE_NAME)
-    ])];
-    if (env.KV_BINDING) {
-      await Promise.all(tokens.map(token => env.KV_BINDING.delete("session:" + token)));
-    }
-    const response = json({ ok: true }, 200, {
-      "set-cookie": SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
-        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
-    });
-    response.headers.append("Set-Cookie",
-      SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
-    response.headers.append("Set-Cookie",
-      LEGACY_SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
-    response.headers.append("Set-Cookie",
-      LEGACY_SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
-        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
-    return response;
-  }
-
-  return json({ ok: false, message: "مسیر API پیدا نشد." }, 404);
 }
 
 export default {
