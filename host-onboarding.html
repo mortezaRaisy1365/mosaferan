@@ -774,12 +774,21 @@ function readAsDataUrl(file){
     reader.readAsDataURL(file);
   });
 }
-async function documentPayload(file){
-  if(!file) return null;
+async function uploadHostDocument(file,kind){
+  if(!file)return null;
   const mimeType=documentMime(file);
-  if(!mimeType) throw new Error('فرمت مدرک باید PDF، JPG، PNG یا WebP باشد.');
-  if(file.size<=0||file.size>HOST_DOCUMENT_MAX_BYTES) throw new Error('حجم هر مدرک باید حداکثر ۵ مگابایت باشد.');
-  return {name:file.name,mimeType,dataUrl:await readAsDataUrl(file)};
+  if(!mimeType)throw new Error('فرمت مدرک باید PDF، JPG، PNG یا WebP باشد.');
+  if(file.size<=0||file.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم هر مدرک باید حداکثر ۵ مگابایت باشد.');
+  const params=new URLSearchParams({type:kind,name:file.name});
+  const response=await fetch('/api/host/documents?'+params.toString(),{
+    method:'POST',
+    headers:{'Content-Type':mimeType},
+    credentials:'same-origin',
+    body:file
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.message||'ذخیره مدرک در فضای خصوصی انجام نشد.');
+  return data.document||null;
 }
 function loadPhotoForCompression(file){
   return new Promise((resolve,reject)=>{
@@ -866,7 +875,7 @@ async function photoPayload(file,area){
     name:uploadName,
     mimeType,
     area:area||'other',
-    dataUrl:await readAsDataUrl(uploadBlob),
+    blob:uploadBlob,
     originalSize:file.size,
     uploadedSize:uploadBlob.size,
     compressed:uploadBlob!==file
@@ -990,11 +999,13 @@ async function saveHostOnboarding(event){
   button.disabled=true;button.textContent='در حال ثبت اطلاعات...';
   showStatus('hostOnboardingStatus','در حال آماده‌سازی و ارسال مشخصات و مدارک...');
   try{
-    const propertyDocument=await documentPayload(propertyFile);
-    const tourismPermit=await documentPayload(permitFile);
+    const propertyDocument=propertyFile?await uploadHostDocument(propertyFile,'property'):null;
+    if(propertyDocument)updateDocumentMeta('property',propertyDocument);
+    const tourismPermit=permitFile?await uploadHostDocument(permitFile,'tourism'):null;
+    if(tourismPermit)updateDocumentMeta('tourism',tourismPermit);
     const response=await fetch('/api/host/onboarding',{
       method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-      body:JSON.stringify({accommodationType:selectedType,rentalType:selectedRental,propertyDocument,tourismPermit})
+      body:JSON.stringify({accommodationType:selectedType,rentalType:selectedRental})
     });
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok) throw new Error(data.message||'ثبت مشخصات اقامتگاه انجام نشد.');
@@ -1034,9 +1045,10 @@ async function uploadHostPhotos(){
       for(const file of group.files){
         showStatus('hostPhotoStatus','در حال آماده‌سازی و در صورت نیاز کم‌حجم‌سازی عکس '+(uploadedCount+1)+' از '+total+' ...');
         const photo=await photoPayload(file,group.area);
-        const response=await fetch('/api/host/photos',{
-          method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-          body:JSON.stringify({photo})
+        const params=new URLSearchParams({area:group.area,name:photo.name});
+        const response=await fetch('/api/host/photos?'+params.toString(),{
+          method:'POST',headers:{'Content-Type':photo.mimeType},credentials:'same-origin',
+          body:photo.blob
         });
         const data=await response.json().catch(()=>({}));
         if(!response.ok||!data.ok) throw new Error(data.message||('بارگذاری عکس '+file.name+' انجام نشد.'));
@@ -1060,7 +1072,7 @@ async function uploadHostPhotos(){
       ? ' '+compressedCount+' عکس به‌صورت خودکار کم‌حجم شد.'
       : '';
     showStatus('hostPhotoStatus',emailCopyFailures
-      ? 'عکس‌های انتخاب‌شده ذخیره و در صف بررسی مدیر ثبت شدند؛ ارسال نسخه ایمیلی برای '+emailCopyFailures+' عکس انجام نشد، اما عکس‌ها در پنل مدیر قابل بررسی هستند.'+compressionNote
+      ? 'عکس‌های انتخاب‌شده ذخیره و در صف بررسی مدیر ثبت شدند؛ ارسال اطلاعیه ایمیلی برای '+emailCopyFailures+' عکس انجام نشد، اما عکس‌ها در پنل مدیر قابل بررسی هستند.'+compressionNote
       : 'همه عکس‌ها با دسته‌بندی مربوط ذخیره شدند و برای تأیید مدیر ارسال شدند. در هر زمان می‌توانید از بخش‌های دیگر عکس‌های بیشتری اضافه کنید.'+compressionNote,'success');
   }catch(error){
     renderSelectedPreviews();
