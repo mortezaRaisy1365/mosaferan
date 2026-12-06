@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#123d35">
 <meta name="description" content="مسافران؛ راهی ساده برای کشف و انتخاب اقامتگاه‌های خاص، کلبه‌های جنگلی، ویلاهای دنج و اقامتگاه‌های کنار دریاچه.">
 <link rel="canonical" href="https://mosaferan365.ir/">
+<link rel="preload" as="image" href="/images/hero-cabin.webp?v=2" fetchpriority="high">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:site_name" content="مسافران | Mosaferan">
@@ -18,10 +19,10 @@
 <meta name="twitter:description" content="اقامتگاه‌های خاص و تجربه‌های دلنشین سفر را در مسافران کشف کنید.">
 <title>مسافران | Mosaferan</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
 :root{--green:#174b3f;--green2:#236b58;--gold:#d9a441;--ink:#1e302b;--muted:#718078;--cream:#fbf8f1;--line:#e9e6dc}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--cream);color:var(--ink);line-height:1.8}
+body{font-family:Tahoma,Arial,sans-serif;background:var(--cream);color:var(--ink);line-height:1.8}
 a{text-decoration:none;color:inherit}
 button,input,select{font:inherit}
 .topbar{background:#103b32;color:#fff;padding:9px 5%;font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -79,7 +80,7 @@ header{background:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 22px #1
 .price small{display:block;color:var(--muted);font-size:10px;font-weight:400}
 .features{background:#edf2eb;padding:38px 24px}
 .featuregrid{max-width:1132px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.feature{background:#fff;border-radius:18px;padding:22px 17px;text-align:center}.feature-link{display:block;color:inherit;cursor:pointer;transition:transform .2s,box-shadow .2s}.feature-link:hover{transform:translateY(-4px);box-shadow:0 12px 28px #153b2d18}.feature-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.feature:first-child{background-image:linear-gradient(180deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.12) 36%,rgba(255,255,255,.96) 76%),url('/images/brain-choice.webp?v=1');background-size:auto 100%;background-position:center top;background-repeat:no-repeat}.feature:nth-child(2){background-image:linear-gradient(180deg,rgba(255,255,255,.04) 0%,rgba(255,255,255,.08) 58%,rgba(255,255,255,.70) 100%),url('/images/host-connection.webp?v=2');background-size:cover;background-position:center;background-repeat:no-repeat}.feature:nth-child(3){background-image:linear-gradient(180deg,rgba(255,255,255,.02) 0%,rgba(255,255,255,.08) 58%,rgba(255,255,255,.66) 100%),url('/images/experience-sunset.webp?v=2');background-size:cover;background-position:center;background-repeat:no-repeat}
+.feature{background:#fff;border-radius:18px;padding:22px 17px;text-align:center}.feature-link{display:block;color:inherit;cursor:pointer;transition:transform .2s,box-shadow .2s}.feature-link:hover{transform:translateY(-4px);box-shadow:0 12px 28px #153b2d18}.feature-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.feature:first-child{background-image:linear-gradient(180deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.12) 36%,rgba(255,255,255,.96) 76%),var(--lazy-bg,none);background-size:auto 100%;background-position:center top;background-repeat:no-repeat}.feature:nth-child(2){background-image:linear-gradient(180deg,rgba(255,255,255,.04) 0%,rgba(255,255,255,.08) 58%,rgba(255,255,255,.70) 100%),var(--lazy-bg,none);background-size:cover;background-position:center;background-repeat:no-repeat}.feature:nth-child(3){background-image:linear-gradient(180deg,rgba(255,255,255,.02) 0%,rgba(255,255,255,.08) 58%,rgba(255,255,255,.66) 100%),var(--lazy-bg,none);background-size:cover;background-position:center;background-repeat:no-repeat}
 .feature-icon{width:49px;height:49px;border-radius:16px;background:#f7f0df;color:#a77722;display:grid;place-items:center;font-size:23px;margin:0 auto 10px}.feature:nth-child(2) .feature-icon{display:none}
 .feature h3{font-size:15px;color:var(--green);margin-bottom:4px}
 .feature p{font-size:11px;color:var(--muted)}
@@ -94,6 +95,15 @@ footer h3{font-size:18px;margin-bottom:10px}
 .footer-admin-toggle{border:0;background:transparent;color:#fff;font:inherit;font-size:18px;font-weight:700;padding:0;margin:0 0 10px;cursor:pointer;text-align:right}.footer-admin-toggle span{display:inline-block;color:#f2c66f;margin-right:5px;transition:transform .2s}.footer-admin-toggle[aria-expanded="true"] span{transform:rotate(180deg)}.footer-admin-details[hidden]{display:none}.footer-admin-details{padding-top:2px}
 footer p,footer a{font-size:12px;color:#c4d4ca}
 footer a{display:block;margin:7px 0}
+
+/* Performance: keep off-screen sections out of the initial render work. */
+.section,.features,.host-banner,footer{
+  content-visibility:auto;
+  contain-intrinsic-size:auto 680px;
+}
+.quick-image-tile,.destination,.card-photo,.instant-stay-card{
+  background-color:#dbe5dc;
+}
 .copyright{max-width:1132px;margin:25px auto 0;padding-top:15px;border-top:1px solid #ffffff25;text-align:center;font-size:11px;color:#a9c0b3}
 
 .support-form{display:flex;flex-direction:column;gap:6px;margin:14px 0 20px}
@@ -388,8 +398,8 @@ footer a{display:block;margin:7px 0}
 .instant-stay-card::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,29,23,.88),rgba(8,29,23,.05) 88%)}
 .instant-stay-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px #153b2d22}
 .instant-stay-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.instant-villa{background-image:url('https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1000&q=82')}
-.instant-suite{background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=82')}
+.instant-villa{background-image:none}
+.instant-suite{background-image:none}
 .instant-card-copy{position:relative;z-index:1;display:block;color:#fff;text-shadow:0 1px 5px #071d18b0}
 .instant-card-copy strong{display:block;font-size:19px;font-weight:900}
 .instant-card-copy small{display:block;color:#edf4ee;font-size:11px;margin-top:2px}
@@ -416,7 +426,7 @@ footer a{display:block;margin:7px 0}
 <div class="navactions"><button class="nav-auth-link" id="navAuthLink" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" id="guestLoginBtn" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" onclick="openModal('host')">میزبان شوید</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden><span class="account-nav-avatar" id="accountNavAvatar" aria-hidden="true">م</span><span class="account-nav-name" id="accountNavName">حساب من</span></button></div>
 </div></header>
 <main>
-<section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود"><div class="hero-copy">
+<section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود" loading="eager" fetchpriority="high" decoding="async"><div class="hero-copy">
 <div class="eyebrow">✦ سفر بعدی‌ات منتظر توست</div>
 <h1>سفر برای زندگی ست،<br><span class="dreamy-title"><span class="dream-star dream-star-one" aria-hidden="true">✦</span>خاطره برای ساختن<span class="dream-star dream-star-two" aria-hidden="true">✧</span></span></h1>
 <p>از کلبه‌ای دنج در دل طبیعت تا ویلایی برای دورهمی؛ اقامت دلخواهت را در مسافران پیدا کن.</p>
@@ -445,55 +455,55 @@ footer a{display:block;margin:7px 0}
       <span>دسته دلخواهت را انتخاب کن و گزینه‌های مرتبط را ببین</span>
     </div>
     <div class="quick-search-grid">
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/cozy-cabin.jpg')" onclick="quickFilter('cabin')" aria-label="کلبه: کلبه دنج برای یک فرار کوتاه">
+      <button class="quick-image-tile" type="button" data-bg="/images/cozy-cabin.jpg" onclick="quickFilter('cabin')" aria-label="کلبه: کلبه دنج برای یک فرار کوتاه">
         <span class="category-tile-copy"><strong>کلبه</strong><small>کلبه دنج برای یک فرار کوتاه</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/villa-special.webp')" onclick="quickFilter('pool')" aria-label="ویلای استخردار: شنا و استراحت در حریم خصوصی">
+      <button class="quick-image-tile" type="button" data-bg="/images/villa-special.webp" onclick="quickFilter('pool')" aria-label="ویلای استخردار: شنا و استراحت در حریم خصوصی">
         <span class="category-tile-copy"><strong>ویلای استخردار</strong><small>شنا و استراحت در حریم خصوصی</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=640&q=78')" onclick="quickFilter('villa')" aria-label="ویلاها: انتخاب انواع ویلا">
+      <button class="quick-image-tile" type="button" data-bg="/images/villa-special.webp?v=1" onclick="quickFilter('villa')" aria-label="ویلاها: انتخاب انواع ویلا">
         <span class="category-tile-copy"><strong>ویلاها</strong><small>از ویلای جمع‌وجور تا اقامتگاه خانوادگی</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=640&q=78')" onclick="quickFilter('suite')" aria-label="سوئیت‌ها: انتخاب انواع سوئیت">
+      <button class="quick-image-tile" type="button" data-bg="/images/cozy-villa-interior.webp?v=1" onclick="quickFilter('suite')" aria-label="سوئیت‌ها: انتخاب انواع سوئیت">
         <span class="category-tile-copy"><strong>سوئیت‌ها</strong><small>اقامت راحت برای سفرهای کوتاه</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/house-view.webp')" onclick="quickFilter('scenic')" aria-label="خوش منظره: اقامت با چشم‌انداز تماشایی">
+      <button class="quick-image-tile" type="button" data-bg="/images/house-view.webp" onclick="quickFilter('scenic')" aria-label="خوش منظره: اقامت با چشم‌انداز تماشایی">
         <span class="category-tile-copy"><strong>خوش منظره</strong><small>اقامت با چشم‌انداز تماشایی</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/lake-cabin.jpg')" onclick="quickFilter('waterfront')" aria-label="لب آب: کنار رودخانه یا دریاچه">
+      <button class="quick-image-tile" type="button" data-bg="/images/lake-cabin.jpg" onclick="quickFilter('waterfront')" aria-label="لب آب: کنار رودخانه یا دریاچه">
         <span class="category-tile-copy"><strong>لب آب</strong><small>کنار رودخانه یا دریاچه</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/better-experience.webp')" onclick="quickFilter('instant')" aria-label="رزرو فوری: بدون انتظار برای تأیید میزبان">
+      <button class="quick-image-tile" type="button" data-bg="/images/better-experience.webp" onclick="quickFilter('instant')" aria-label="رزرو فوری: بدون انتظار برای تأیید میزبان">
         <span class="category-tile-copy"><strong>رزرو فوری</strong><small>بدون انتظار برای تأیید میزبان</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/forest-cabin.webp')" onclick="quickFilter('swiss')" aria-label="کلبه سوئیسی: اقامت در کلبه‌های خاص">
+      <button class="quick-image-tile" type="button" data-bg="/images/forest-cabin.webp" onclick="quickFilter('swiss')" aria-label="کلبه سوئیسی: اقامت در کلبه‌های خاص">
         <span class="category-tile-copy"><strong>کلبه سوئیسی</strong><small>اقامت در کلبه‌های خاص</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/forest-nature.webp')" onclick="quickFilter('rural')" aria-label="خانه روستایی: زندگی آرام در روستا">
+      <button class="quick-image-tile" type="button" data-bg="/images/forest-nature.webp" onclick="quickFilter('rural')" aria-label="خانه روستایی: زندگی آرام در روستا">
         <span class="category-tile-copy"><strong>خانه روستایی</strong><small>زندگی آرام در روستا</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/experience-sunset.webp')" onclick="quickFilter('jacuzzi')" aria-label="ویلا با جکوزی: برای یک استراحت گرم و دلچسب">
+      <button class="quick-image-tile" type="button" data-bg="/images/experience-sunset.webp" onclick="quickFilter('jacuzzi')" aria-label="ویلا با جکوزی: برای یک استراحت گرم و دلچسب">
         <span class="category-tile-copy"><strong>ویلا با جکوزی</strong><small>برای یک استراحت گرم و دلچسب</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/cozy-villa-interior.webp')" onclick="quickFilter('food')" aria-label="خوش غذا: اقامت با طعم غذاهای محلی">
+      <button class="quick-image-tile" type="button" data-bg="/images/cozy-villa-interior.webp" onclick="quickFilter('food')" aria-label="خوش غذا: اقامت با طعم غذاهای محلی">
         <span class="category-tile-copy"><strong>خوش غذا</strong><small>اقامت با طعم غذاهای محلی</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/host-connection.webp')" onclick="quickFilter('eco')" aria-label="بوم‌گردی: تجربه‌ای نزدیک به فرهنگ محلی">
+      <button class="quick-image-tile" type="button" data-bg="/images/host-connection.webp" onclick="quickFilter('eco')" aria-label="بوم‌گردی: تجربه‌ای نزدیک به فرهنگ محلی">
         <span class="category-tile-copy"><strong>بوم‌گردی</strong><small>تجربه‌ای نزدیک به فرهنگ محلی</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/hero-cabin.webp')" onclick="quickFilter('summer')" aria-label="ویلا ییلاقی: هوای خنک و منظره کوهستان">
+      <button class="quick-image-tile" type="button" data-bg="/images/hero-cabin.webp" onclick="quickFilter('summer')" aria-label="ویلا ییلاقی: هوای خنک و منظره کوهستان">
         <span class="category-tile-copy"><strong>ویلا ییلاقی</strong><small>هوای خنک و منظره کوهستان</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/hero-cabin.jpg')" onclick="quickFilter('breakfast')" aria-label="با صبحانه: شروع آرام یک روز سفر">
+      <button class="quick-image-tile" type="button" data-bg="/images/hero-cabin.jpg" onclick="quickFilter('breakfast')" aria-label="با صبحانه: شروع آرام یک روز سفر">
         <span class="category-tile-copy"><strong>با صبحانه</strong><small>شروع آرام یک روز سفر</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/brain-choice.webp')" onclick="quickFilter('accessible')" aria-label="توان‌یابان: گزینه‌های با دسترسی مناسب">
+      <button class="quick-image-tile" type="button" data-bg="/images/brain-choice.webp" onclick="quickFilter('accessible')" aria-label="توان‌یابان: گزینه‌های با دسترسی مناسب">
         <span class="category-tile-copy"><strong>توان‌یابان</strong><small>گزینه‌های با دسترسی مناسب</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/villa.svg')" onclick="quickFilter('premium')" aria-label="ممتاز: اقامتگاه‌های منتخب و ویژه">
+      <button class="quick-image-tile" type="button" data-bg="/images/villa.svg" onclick="quickFilter('premium')" aria-label="ممتاز: اقامتگاه‌های منتخب و ویژه">
         <span class="category-tile-copy"><strong>ممتاز</strong><small>اقامتگاه‌های منتخب و ویژه</small></span>
       </button>
-      <button class="quick-image-tile" type="button" style="background-image:url('/images/forest.svg')" onclick="quickFilter('pet')" aria-label="پت‌نواز: سفر با همراهان پشمالو">
+      <button class="quick-image-tile" type="button" data-bg="/images/forest.svg" onclick="quickFilter('pet')" aria-label="پت‌نواز: سفر با همراهان پشمالو">
         <span class="category-tile-copy"><strong>پت‌نواز</strong><small>سفر با همراهان پشمالو</small></span>
       </button>
     </div>
@@ -507,10 +517,10 @@ footer a{display:block;margin:7px 0}
         <span class="instant-mark">رزرو فوری</span>
       </div>
       <div class="instant-stays-grid">
-        <button class="instant-stay-card instant-villa" type="button" onclick="quickFilter('villaInstant')" aria-label="نمایش ویلاهای رزرو فوری">
+        <button class="instant-stay-card instant-villa" data-bg="/images/villa-special.webp?v=1" type="button" onclick="quickFilter('villaInstant')" aria-label="نمایش ویلاهای رزرو فوری">
           <span class="instant-card-copy"><strong>ویلاهای رزرو فوری</strong><small>ویلاهایی با امکان تأیید سریع رزرو</small><b>مشاهده ویلاها <span aria-hidden="true">←</span></b></span>
         </button>
-        <button class="instant-stay-card instant-suite" type="button" onclick="quickFilter('suiteInstant')" aria-label="نمایش سوئیت‌های رزرو فوری">
+        <button class="instant-stay-card instant-suite" data-bg="/images/cozy-villa-interior.webp?v=1" type="button" onclick="quickFilter('suiteInstant')" aria-label="نمایش سوئیت‌های رزرو فوری">
           <span class="instant-card-copy"><strong>سوئیت‌های رزرو فوری</strong><small>سوئیت‌هایی برای اقامت بی‌دردسرتر</small><b>مشاهده سوئیت‌ها <span aria-hidden="true">←</span></b></span>
         </button>
       </div>
@@ -521,10 +531,10 @@ footer a{display:block;margin:7px 0}
 
 <section class="section" id="destinations"><div class="section-head"><div><div class="kicker">الهام سفر</div><h2>کجا دلت می‌خواهد بروی؟</h2><p>چند مقصد برای شروع یک حال خوب</p></div><a class="more" href="#stays">دیدن اقامتگاه‌ها ←</a></div>
 <div class="destinations">
-<a class="destination" style="background-image:url('https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&fm=webp&w=640&q=42')" href="#stays"><div><strong>جنگل و طبیعت</strong><small>هوای تازه، آرامش بیشتر</small></div></a>
-<a class="destination" style="background-image:url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&fm=webp&w=420&q=38')" href="#stays"><div><strong>کنار دریاچه</strong><small>چشم‌اندازهای تماشایی</small></div></a>
-<a class="destination" style="background-image:url('https://images.pexels.com/photos/31493935/pexels-photo-31493935.jpeg?auto=compress&cs=tinysrgb&w=420&q=38')" href="#stays"><div><strong>کلبه‌های دنج</strong><small>خلوتی دلچسب</small></div></a>
-<a class="destination" style="background-image:url('https://images.unsplash.com/photo-1601918774946-25832a4be0d6?auto=format&fit=crop&fm=webp&w=420&q=38')" href="#stays"><div><strong>ویلاهای خاص</strong><small>برای لحظه‌های متفاوت</small></div></a>
+<a class="destination" data-bg="/images/forest-nature.webp?v=1" href="#stays"><div><strong>جنگل و طبیعت</strong><small>هوای تازه، آرامش بیشتر</small></div></a>
+<a class="destination" data-bg="/images/lake-cabin.jpg?v=1" href="#stays"><div><strong>کنار دریاچه</strong><small>چشم‌اندازهای تماشایی</small></div></a>
+<a class="destination" data-bg="/images/cozy-cabin.jpg?v=1" href="#stays"><div><strong>کلبه‌های دنج</strong><small>خلوتی دلچسب</small></div></a>
+<a class="destination" data-bg="/images/villa-special.webp?v=1" href="#stays"><div><strong>ویلاهای خاص</strong><small>برای لحظه‌های متفاوت</small></div></a>
 </div></section>
 <section class="section filters-section" id="filters">
   <div class="section-head">
@@ -582,14 +592,14 @@ footer a{display:block;margin:7px 0}
 </section>
 <section class="section" id="stays"><div class="section-head"><div><div class="kicker">انتخاب‌های مسافران</div><h2>اقامتگاه‌های پیشنهادی</h2><p>نمونه‌هایی از حال‌وهوای اقامتگاه‌هایی که می‌توانی پیدا کنی</p></div></div>
 <div class="cards">
-<article class="card"><div class="card-photo" style="background-image:url('https://images.unsplash.com/photo-1601918774946-25832a4be0d6?auto=format&fit=crop&fm=webp&w=480&q=40')"><span class="tag">پیشنهاد مسافران</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>ویلای دنج در طبیعت</h3><span class="rating">★ ۴.۹</span></div><div class="location">📍 منطقه‌ای سرسبز و آرام</div><div class="details"><span>♙ مناسب خانواده</span><span>❖ فضای باز</span><span>☼ چشم‌انداز</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
-<article class="card"><div class="card-photo" style="background-image:url('https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&fm=webp&w=480&q=40')"><span class="tag">اقامت متفاوت</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>کلبه چوبی جنگلی</h3><span class="rating">★ ۴.۸</span></div><div class="location">📍 دل جنگل و دور از شلوغی</div><div class="details"><span>♙ دونفره و خانوادگی</span><span>❖ دنج</span><span>☼ طبیعت</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
-<article class="card"><div class="card-photo" style="background-image:url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&fm=webp&w=480&q=40')"><span class="tag">برای سفر دوستانه</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>خانه‌ای با چشم‌انداز</h3><span class="rating">★ ۵.۰</span></div><div class="location">📍 نزدیک جاذبه‌های طبیعی</div><div class="details"><span>♙ گروهی</span><span>❖ منظره زیبا</span><span>☼ آرامش</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
+<article class="card"><div class="card-photo" data-bg="/images/cozy-villa-interior.webp?v=2"><span class="tag">پیشنهاد مسافران</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>ویلای دنج در طبیعت</h3><span class="rating">★ ۴.۹</span></div><div class="location">📍 منطقه‌ای سرسبز و آرام</div><div class="details"><span>♙ مناسب خانواده</span><span>❖ فضای باز</span><span>☼ چشم‌انداز</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
+<article class="card"><div class="card-photo" data-bg="/images/forest-cabin.webp?v=1"><span class="tag">اقامت متفاوت</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>کلبه چوبی جنگلی</h3><span class="rating">★ ۴.۸</span></div><div class="location">📍 دل جنگل و دور از شلوغی</div><div class="details"><span>♙ دونفره و خانوادگی</span><span>❖ دنج</span><span>☼ طبیعت</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
+<article class="card"><div class="card-photo" data-bg="/images/house-view.webp?v=1"><span class="tag">برای سفر دوستانه</span><button class="heart" aria-label="علاقه‌مندی" onclick="this.textContent=this.textContent==='♡'?'♥':'♡'">♡</button></div><div class="card-body"><div class="card-title"><h3>خانه‌ای با چشم‌انداز</h3><span class="rating">★ ۵.۰</span></div><div class="location">📍 نزدیک جاذبه‌های طبیعی</div><div class="details"><span>♙ گروهی</span><span>❖ منظره زیبا</span><span>☼ آرامش</span></div><div class="price-row"><div class="price">تماس با میزبان<small>برای اطلاع از قیمت</small></div><button class="btn btn-primary" onclick="openModal('guest')">جزئیات</button></div></div></article>
 </div></section>
 <section class="features" id="why"><div class="section-head" style="max-width:1132px;margin:0 auto 22px;padding:0"><div><div class="kicker">سفر آسوده‌تر</div><h2>چرا مسافران؟</h2></div></div><div class="featuregrid">
-<a class="feature feature-link" href="#search"><h3>انتخاب آسان</h3><p>اقامتگاه‌ها را بر اساس مقصد و تاریخ جستجو کن.</p></a>
-<a class="feature feature-link" href="#contact"><div class="feature-icon">♧</div><h3>ارتباط با پشتیبانی</h3><p>اطلاعات اقامتگاه و میزبان را بررسی کن.</p></a>
-<a class="feature feature-link" href="#memories"><h3>تجربه بهتر</h3><p>برای سفرهای بعدی، تجربه‌ات را به اشتراک بگذار.</p></a>
+<a class="feature feature-link" data-bg="/images/brain-choice.webp?v=1" href="#search"><h3>انتخاب آسان</h3><p>اقامتگاه‌ها را بر اساس مقصد و تاریخ جستجو کن.</p></a>
+<a class="feature feature-link" data-bg="/images/host-connection.webp?v=2" href="#contact"><div class="feature-icon">♧</div><h3>ارتباط با پشتیبانی</h3><p>اطلاعات اقامتگاه و میزبان را بررسی کن.</p></a>
+<a class="feature feature-link" data-bg="/images/experience-sunset.webp?v=2" href="#memories"><h3>تجربه بهتر</h3><p>برای سفرهای بعدی، تجربه‌ات را به اشتراک بگذار.</p></a>
 <a class="feature feature-link" href="#download"><div class="feature-icon">🎁</div><h3>باشگاه مشتریان</h3><p>امکان ارائه امتیاز و تخفیف برای همراهان وفادار.</p></a>
 </div></section>
 <section class="host-banner"><div class="host-inner"><div><h2>اقامتگاه داری؟ میزبان مسافران شو</h2><p>اقامتگاهت را معرفی کن و مهمان‌های تازه پیدا کن.</p></div><button class="btn" onclick="openModal('host')">ثبت‌نام میزبان ←</button></div></section>
@@ -1730,13 +1740,39 @@ loadAuthState();
 </script>
 
 <script>
-/* تصاویر محلی میزبانی‌شده در خود پروژه Mosaferan */
+/* Deferred loading for local Mosaferan images */
 (function(){
-  const images=['/images/forest.svg','/images/lake.svg','/images/cabin.svg','/images/villa.svg'];
   const hero=document.querySelector('.hero-cabin');
-  if(hero){hero.src='/images/hero-cabin.webp?v=2';hero.removeAttribute('onerror');}
-  document.querySelectorAll('.destination').forEach((el,i)=>{if(i===0){el.style.backgroundImage='url("/images/forest-nature.webp?v=1")';}else if(i===1){el.style.backgroundImage='url("/images/lake-cabin.jpg?v=1")';}else if(i===2){el.style.backgroundImage='url("/images/cozy-cabin.jpg?v=1")';}else if(i===3){el.style.backgroundImage='url("/images/villa-special.webp?v=1")';}else{el.style.backgroundImage='url("'+images[(i+1)%images.length]+'")';}});
-  document.querySelectorAll('.card-photo').forEach((el,i)=>{if(i===0){el.style.backgroundImage='url("/images/cozy-villa-interior.webp?v=2")';}else if(i===1){el.style.backgroundImage='url("/images/forest-cabin.webp?v=1")';}else if(i===2){el.style.backgroundImage='url("/images/house-view.webp?v=1")';}else{el.style.backgroundImage='url("'+images[(i+2)%images.length]+'")';}});
+  if(hero){
+    hero.src='/images/hero-cabin.webp?v=2';
+    hero.removeAttribute('onerror');
+  }
+
+  const targets=[...document.querySelectorAll('[data-bg]')];
+  const applyBackground=element=>{
+    const source=element.getAttribute('data-bg');
+    if(!source) return;
+    if(element.classList.contains('feature')){
+      element.style.setProperty('--lazy-bg','url("'+source.replace(/["\\]/g,'')+'")');
+    }else{
+      element.style.backgroundImage='url("'+source.replace(/["\\]/g,'')+'")';
+    }
+    element.removeAttribute('data-bg');
+  };
+
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver((entries,instance)=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          applyBackground(entry.target);
+          instance.unobserve(entry.target);
+        }
+      });
+    },{rootMargin:'650px 0px',threshold:0.01});
+    targets.forEach(element=>observer.observe(element));
+  }else{
+    targets.forEach(applyBackground);
+  }
 })();
 </script>
 
