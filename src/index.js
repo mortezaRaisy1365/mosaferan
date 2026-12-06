@@ -509,7 +509,7 @@ async function updateProfileAvatar(request, env) {
     }
     avatarRecord = { kind: "preset", id: body.avatarId, updatedAt: Date.now() };
   } else if (typeof body.dataUrl === "string") {
-    const match = /^data:image\\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(body.dataUrl);
+    const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(body.dataUrl);
     if (!match || match[1].length > Math.ceil(MAX_AVATAR_BYTES / 3) * 4 + 4) {
       return json({ ok: false, message: "عکس باید JPG معتبر و حداکثر ۱۲۸ کیلوبایت باشد." }, 400);
     }
@@ -662,7 +662,7 @@ async function handleApi(request, env) {
       const rawAvatar = await env.KV_BINDING.get("user:avatar:" + session.phone);
       avatar = rawAvatar ? JSON.parse(rawAvatar) : null;
       if (avatar?.kind === "photo" &&
-          (typeof avatar.dataUrl !== "string" || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl))) {
+          (typeof avatar.dataUrl !== "string" || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl))) {
         avatar = null;
       }
     } catch {
