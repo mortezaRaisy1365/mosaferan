@@ -924,7 +924,7 @@ async function openAccountPanel(){
   }
 
   if(!authState?.authenticated){
-    openModal('guest');
+    openModal('guest',true);
     return;
   }
   if(authState.profileComplete===false){
@@ -938,8 +938,11 @@ async function openModal(type,sessionAlreadyChecked=false){
   if(!sessionAlreadyChecked){
     await loadAuthState();
     if(authStateCheckFailed){
+      document.getElementById('modalTitle').textContent='بررسی وضعیت حساب';
+      document.getElementById('modalDescription').textContent='برای حفظ ورود قبلی، ابتدا ارتباط با سرور را بررسی کنید.';
+      showAuthStep('phoneStep');
       document.getElementById('modal').style.display='flex';
-      setAuthStatus('authStatus','ارتباط با سرور برقرار نشد. برای جلوگیری از درخواست پیامک تکراری، دوباره تلاش کنید.','error');
+      setAuthStatus('authStatus','ارتباط با سرور برقرار نشد. برای جلوگیری از درخواست پیامک تکراری، هنوز کدی ارسال نمی‌کنیم. اتصال را بررسی کنید و دوباره تلاش کنید.','error');
       return;
     }
   }
