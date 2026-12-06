@@ -467,15 +467,18 @@ function updateAddressCountyOptions(selectedCounty=''){
   updateAddressCityOptions();
 }
 function updateAddressCityOptions(selectedCity=''){
-  const countyId=Number(document.getElementById('hostCounty').value||0);
+  const countySelect=document.getElementById('hostCounty');
+  const countyIsOther=countySelect.value==='other';
+  const countyId=Number(countySelect.value||0);
+  const canChooseOther=!!countyId||countyIsOther;
   const select=document.getElementById('hostCitySelect');
   const cities=(hostAddressReferenceData?.cities||[]).filter(item=>Number(item.countyId)===countyId).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
-  replaceSelectOptions(select,cities,countyId?'انتخاب شهر':'ابتدا شهرستان را انتخاب کنید',item=>item.id,item=>item.name);
-  if(countyId){
+  replaceSelectOptions(select,cities,canChooseOther?'انتخاب شهر':'ابتدا شهرستان را انتخاب کنید',item=>item.id,item=>item.name);
+  if(canChooseOther){
     const other=document.createElement('option');other.value='other';other.textContent='روستا یا شهر دیگر (تکمیل دستی)';
     select.append(other);
   }
-  select.disabled=!countyId;
+  select.disabled=!canChooseOther;
   document.getElementById('hostIranOtherCityField').hidden=true;
   document.getElementById('hostCityOther').value='';
   if(selectedCity){
