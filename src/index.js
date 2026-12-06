@@ -16,6 +16,8 @@ const SUPPORT_EMAIL = "info@mosaferan365.ir";
 const SUPPORT_SENDER = "Mosaferan <info@mosaferan365.ir>";
 const SUPPORT_COOLDOWN_SECONDS = 60;
 const MAX_SUPPORT_MESSAGES_PER_IP_PER_DAY = 5;
+const MAX_AVATAR_BYTES = 128 * 1024;
+const AVATAR_PRESETS = new Set(["leaf", "mountain", "flower", "wave", "sunrise", "sparkle"]);
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -480,6 +482,71 @@ async function getSession(request, env) {
   }
 }
 
+async function readAvatarJson(request) {
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 190000) return null;
+  try {
+    const raw = await request.text();
+    if (raw.length > 190000) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+async function updateProfileAvatar(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
+  const session = await getSession(request, env);
+  if (!session) return json({ ok: false, message: "برای تغییر تصویر، ابتدا وارد حساب خود شوید." }, 401);
+
+  const body = await readAvatarJson(request);
+  if (!body) return json({ ok: false, message: "تصویر ارسالی معتبر نیست یا حجم آن زیاد است." }, 400);
+
+  let avatarRecord;
+  if (typeof body.avatarId === "string") {
+    if (!AVATAR_PRESETS.has(body.avatarId)) {
+      return json({ ok: false, message: "آواتار انتخاب‌شده معتبر نیست." }, 400);
+    }
+    avatarRecord = { kind: "preset", id: body.avatarId, updatedAt: Date.now() };
+  } else if (typeof body.dataUrl === "string") {
+    const match = /^data:image\\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(body.dataUrl);
+    if (!match || match[1].length > Math.ceil(MAX_AVATAR_BYTES / 3) * 4 + 4) {
+      return json({ ok: false, message: "عکس باید JPG معتبر و حداکثر ۱۲۸ کیلوبایت باشد." }, 400);
+    }
+    let decoded;
+    try {
+      decoded = atob(match[1]);
+    } catch {
+      return json({ ok: false, message: "خواندن فایل تصویر ممکن نشد." }, 400);
+    }
+    if (decoded.length > MAX_AVATAR_BYTES ||
+        decoded.length < 4 ||
+        decoded.charCodeAt(0) !== 0xff ||
+        decoded.charCodeAt(1) !== 0xd8 ||
+        decoded.charCodeAt(2) !== 0xff) {
+      return json({ ok: false, message: "عکس JPG معتبر و حداکثر ۱۲۸ کیلوبایت انتخاب کنید." }, 400);
+    }
+    avatarRecord = { kind: "photo", dataUrl: body.dataUrl, updatedAt: Date.now() };
+  } else {
+    return json({ ok: false, message: "یک آواتار انتخاب یا عکس شخصی بارگذاری کنید." }, 400);
+  }
+
+  try {
+    await env.KV_BINDING.put("user:avatar:" + session.phone, JSON.stringify(avatarRecord));
+    return json({
+      ok: true,
+      message: "تصویر پروفایل ذخیره شد.",
+      avatar: avatarRecord
+    });
+  } catch (error) {
+    console.error("Profile avatar save failed", {
+      errorName: String(error?.name || "Error"),
+      errorMessage: String(error?.message || "No details").slice(0, 160)
+    });
+    return json({ ok: false, message: "ذخیره تصویر انجام نشد. دوباره تلاش کنید." }, 503);
+  }
+}
+
 async function completeProfile(request, env) {
   if (request.method !== "POST") return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
   const session = await getSession(request, env);
@@ -576,6 +643,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/contact") return sendSupportEmail(request, env);
   if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
   if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
+  if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
 
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
     const session = await getSession(request, env);
@@ -589,6 +657,17 @@ async function handleApi(request, env) {
       profile = null;
     }
     const profileComplete = !!(profile?.firstName && profile?.lastName);
+    let avatar = null;
+    try {
+      const rawAvatar = await env.KV_BINDING.get("user:avatar:" + session.phone);
+      avatar = rawAvatar ? JSON.parse(rawAvatar) : null;
+      if (avatar?.kind === "photo" &&
+          (typeof avatar.dataUrl !== "string" || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl))) {
+        avatar = null;
+      }
+    } catch {
+      avatar = null;
+    }
     return json({
       ok: true,
       authenticated: true,
@@ -597,6 +676,7 @@ async function handleApi(request, env) {
       name: profileComplete ? profile.firstName + " " + profile.lastName : (session.name || ""),
       firstName: profile?.firstName || "",
       lastName: profile?.lastName || "",
+      avatar,
       profileComplete
     });
   }
