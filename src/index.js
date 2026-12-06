@@ -464,12 +464,37 @@ async function verifyOtp(request, env) {
     expirationTtl: SESSION_TTL_SECONDS
   });
 
+  let savedProfile = null;
+  try {
+    const rawProfile = await kv.get("user:profile:" + phone);
+    savedProfile = rawProfile ? JSON.parse(rawProfile) : null;
+  } catch (error) {
+    savedProfile = null;
+  }
+  const profileComplete = !!(savedProfile?.firstName && savedProfile?.lastName);
+  if (profileComplete) {
+    session.name = savedProfile.firstName + " " + savedProfile.lastName;
+    try {
+      await kv.put("session:" + sessionToken, JSON.stringify(session), {
+        expirationTtl: SESSION_TTL_SECONDS
+      });
+    } catch (error) {
+      console.error("Session profile refresh failed", {
+        errorName: String(error?.name || "Error")
+      });
+    }
+  }
+
   const response = json({
     ok: true,
     message: "شماره موبایل تأیید شد.",
     phone: maskPhone(phone),
     role: session.role,
-    nextStep: "profile"
+    nextStep: profileComplete ? "account" : "profile",
+    profileComplete,
+    firstName: savedProfile?.firstName || "",
+    lastName: savedProfile?.lastName || "",
+    name: profileComplete ? session.name : (session.name || "")
   }, 200, { "set-cookie": createSessionCookie(sessionToken) });
   return expireLegacySessionCookies(response);
 }
