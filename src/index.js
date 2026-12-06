@@ -546,20 +546,24 @@ async function resolveSession(request, env) {
     ...readCookieValues(request, SESSION_COOKIE_NAME),
     ...readCookieValues(request, LEGACY_SESSION_COOKIE_NAME)
   ];
+  let bestMatch = null;
   for (const token of candidates) {
     try {
       const raw = await env.KV_BINDING.get("session:" + token);
       if (!raw) continue;
       const session = JSON.parse(raw);
-      if (session && /^09\d{9}$/.test(String(session.phone || "")) &&
-          (session.role === "host" || session.role === "guest")) {
-        return { token, session };
+      if (!session || !/^09\d{9}$/.test(String(session.phone || "")) ||
+          (session.role !== "host" && session.role !== "guest")) continue;
+      const createdAt = Number(session.createdAt) || 0;
+      const bestCreatedAt = Number(bestMatch?.session?.createdAt) || 0;
+      if (!bestMatch || createdAt > bestCreatedAt) {
+        bestMatch = { token, session };
       }
     } catch {
       // Continue to the next cookie candidate if a stale value cannot be read.
     }
   }
-  return null;
+  return bestMatch;
 }
 
 async function getSession(request, env) {
