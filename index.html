@@ -1004,9 +1004,11 @@ async function saveProfile(event){
   const password=document.getElementById('profilePassword').value;
   const passwordConfirm=document.getElementById('profilePasswordConfirm').value;
 
-  const validProfileName=/^[\p{L}\p{M}]+(?:[ \u00A0\u200c.'’ʼ-][\p{L}\p{M}]+)*$/u;
-  if(firstName.length<2||!validProfileName.test(firstName.normalize('NFC').replace(/\s+/g,' ').trim())){setProfileStatus('نام را با حروف فارسی یا انگلیسی وارد کنید.','error');return;}
-  if(lastName.length<2||!validProfileName.test(lastName.normalize('NFC').replace(/\s+/g,' ').trim())){setProfileStatus('نام خانوادگی را با حروف فارسی یا انگلیسی وارد کنید.','error');return;}
+  const persianNamePattern=/^[\p{Script=Arabic}\p{M}]+(?:[ \u00A0\u200c.'’ʼ-][\p{Script=Arabic}\p{M}]+)*$/u;
+  const englishNamePattern=/^[\p{Script=Latin}\p{M}]+(?:[ \u00A0.'’ʼ-][\p{Script=Latin}\p{M}]+)*$/u;
+  const validProfileName=value=>persianNamePattern.test(value)||englishNamePattern.test(value);
+  if(firstName.length<2||!validProfileName(firstName.normalize('NFC').replace(/\s+/g,' ').trim())){setProfileStatus('نام را فقط به فارسی یا فقط به انگلیسی وارد کنید؛ ترکیب دو زبان مجاز نیست.','error');return;}
+  if(lastName.length<2||!validProfileName(lastName.normalize('NFC').replace(/\s+/g,' ').trim())){setProfileStatus('نام خانوادگی را فقط به فارسی یا فقط به انگلیسی وارد کنید؛ ترکیب دو زبان مجاز نیست.','error');return;}
   if(password.length<8){setProfileStatus('رمز عبور باید حداقل ۸ نویسه باشد.','error');return;}
   if(password!==passwordConfirm){setProfileStatus('رمز عبور و تکرار آن یکسان نیستند.','error');return;}
 
