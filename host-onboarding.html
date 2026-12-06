@@ -55,8 +55,9 @@ legend,.section-label{font-size:13px;font-weight:900;color:#344f42;margin:6px 0 
 .photo-tile img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#edf1eb}
 .photo-caption{padding:7px 8px;font-size:10px;color:#66756b;overflow-wrap:anywhere}
 .photo-caption strong{display:block;color:#314d3f;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.photo-caption button{border:0;background:#fff0ee;color:#a33a32;border-radius:7px;padding:3px 8px;font-size:10px;cursor:pointer;margin-top:6px}
-.photo-caption button:disabled{opacity:.55;cursor:wait}
+.photo-review-status{display:inline-block;margin-top:6px;padding:4px 7px;border-radius:8px;background:#fff6e6;color:#805b18;font-size:10px;line-height:1.6}
+.photo-review-status.approved{background:#eaf6ed;color:#216b43}
+.photo-review-status.rejected{background:#fff0ed;color:#a3332a}
 .empty-photos{font-size:11px;color:var(--muted);border:1px dashed #d9e2d8;border-radius:12px;padding:14px;text-align:center;margin-top:12px}
 .status{font-size:12px;line-height:1.9;margin:12px 0;padding:9px 12px;border-radius:10px;background:#f2f5ef;color:#627368}
 .status[hidden]{display:none}
@@ -163,6 +164,7 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
       <div class="panel-icon" aria-hidden="true">▧</div>
       <div><strong>عکس‌های اقامتگاه</strong><p>تصاویر واضح از اتاق‌ها، فضای داخلی، نمای بیرونی و امکانات اقامتگاه اضافه کنید.</p></div>
     </div>
+    <p class="note">پس از بارگذاری، عکس در فضای خصوصی مسافران نگهداری و برای بررسی مدیر ارسال می‌شود. برای جلوگیری از حذف ناخواسته، عکس‌های ارسال‌شده از حساب میزبان قابل حذف نیستند. پیش از ارسال، عکس‌ها را با دقت انتخاب کنید.</p>
     <div class="photo-drop">
       <strong>افزودن عکس‌های اقامتگاه</strong>
       <p>می‌توانید حداکثر ۱۰ عکس از اقامتگاه انتخاب و ارسال کنید.</p>
@@ -287,9 +289,12 @@ function renderSavedHostPhotos(){
     const caption=document.createElement('div');caption.className='photo-caption';
     const name=document.createElement('strong');name.textContent=photo.name||'عکس اقامتگاه';
     const size=document.createElement('span');size.textContent=(Number(photo.size||0)/1024/1024).toFixed(2)+' مگابایت';
-    const remove=document.createElement('button');remove.type='button';remove.textContent='حذف عکس';
-    remove.addEventListener('click',()=>deleteHostPhoto(photo.id,remove));
-    caption.append(name,size,remove);tile.append(img,caption);container.append(tile);
+    const review=document.createElement('span');review.className='photo-review-status';
+    const reviewStatus=photo.reviewStatus||'pending';
+    review.textContent=reviewStatus==='approved'?'تأییدشده توسط مدیر':reviewStatus==='rejected'?'رد شده؛ نسخه محفوظ است':'در انتظار بررسی مدیر';
+    if(reviewStatus==='approved') review.classList.add('approved');
+    if(reviewStatus==='rejected') review.classList.add('rejected');
+    caption.append(name,size,review);tile.append(img,caption);container.append(tile);
   });
 }
 async function loadHostPhotos(){
@@ -353,10 +358,12 @@ async function uploadHostPhotos(){
   const files=[...(input.files||[])];
   const button=document.getElementById('uploadHostPhotosBtn');
   if(!files.length){showStatus('hostPhotoStatus','ابتدا عکس‌های اقامتگاه را انتخاب کنید.','error');return}
-  if(savedHostPhotos.length+files.length>HOST_PHOTO_MAX_COUNT){
-    showStatus('hostPhotoStatus','در حال حاضر '+savedHostPhotos.length+' عکس ثبت شده است. مجموع عکس‌ها نباید بیشتر از ۱۰ عدد شود.','error');return;
+  const activePhotoCount=savedHostPhotos.filter(photo=>photo.reviewStatus!=='rejected').length;
+  if(activePhotoCount+files.length>HOST_PHOTO_MAX_COUNT){
+    showStatus('hostPhotoStatus','در حال حاضر '+activePhotoCount+' عکس در انتظار بررسی یا تأییدشده دارید. حداکثر ۱۰ عکس فعال مجاز است؛ عکس‌های ردشده همچنان محفوظ می‌مانند.','error');return;
   }
   button.disabled=true;
+  let emailCopyFailures=0;
   try{
     for(let i=0;i<files.length;i++){
       showStatus('hostPhotoStatus','در حال بارگذاری عکس '+(i+1)+' از '+files.length+' ...');
@@ -368,35 +375,21 @@ async function uploadHostPhotos(){
       const data=await response.json().catch(()=>({}));
       if(!response.ok||!data.ok) throw new Error(data.message||('بارگذاری عکس '+files[i].name+' انجام نشد.'));
       savedHostPhotos=Array.isArray(data.photos)?data.photos:savedHostPhotos;
+      if(!data.emailNotificationSent) emailCopyFailures++;
       renderSavedHostPhotos();
     }
     input.value='';
     renderSelectedPreviews();
-    showStatus('hostPhotoStatus','همه عکس‌های انتخاب‌شده با موفقیت در حساب میزبان ذخیره شدند.','success');
+    showStatus('hostPhotoStatus',emailCopyFailures
+      ? 'عکس‌ها در فضای خصوصی مسافران ذخیره و در صف بررسی مدیر ثبت شدند؛ اما ارسال نسخه ایمیلی مدیر برای '+emailCopyFailures+' عکس انجام نشد. مدیر می‌تواند آن‌ها را در پنل بررسی کند.'
+      : 'همه عکس‌ها در فضای خصوصی ذخیره شدند، نسخه ایمیلی آن‌ها برای مدیر ارسال شد و اکنون در انتظار تأیید هستند.','success');
   }catch(error){
     showStatus('hostPhotoStatus',error.message||'بارگذاری عکس انجام نشد. دوباره تلاش کنید.','error');
   }finally{
     button.disabled=false;
   }
 }
-async function deleteHostPhoto(id,button){
-  if(!confirm('این عکس از پرونده میزبانی حذف شود؟')) return;
-  button.disabled=true;
-  try{
-    const response=await fetch('/api/host/photos',{
-      method:'DELETE',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-      body:JSON.stringify({id})
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok||!data.ok) throw new Error(data.message||'حذف عکس انجام نشد.');
-    savedHostPhotos=Array.isArray(data.photos)?data.photos:[];
-    renderSavedHostPhotos();
-    showStatus('hostPhotoStatus','عکس از پرونده میزبانی حذف شد.','success');
-  }catch(error){
-    button.disabled=false;
-    showStatus('hostPhotoStatus',error.message||'حذف عکس انجام نشد.','error');
-  }
-}
+
 document.getElementById('hostOnboardingForm').addEventListener('change',event=>{
   if(event.target.matches('input[name="accommodationType"],input[name="rentalType"]')) markSelectedTypes();
   if(event.target.id==='hostPropertyDocument'||event.target.id==='hostTourismPermit'){
