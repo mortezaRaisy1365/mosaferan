@@ -903,7 +903,6 @@ function showAccountPanel(message){
   document.getElementById('accountRole').textContent=isHost?'حساب میزبان':'حساب مهمان';
   document.getElementById('accountPhone').textContent=authState?.phone||'شماره تأییدشده';
   document.getElementById('accountStatus').textContent=message||'شماره موبایل شما تأیید شده و ورود شما فعال است.';
-  renderAvatarUI();
   document.getElementById('logoutBtn').disabled=false;
   document.getElementById('logoutBtn').textContent='خروج از حساب';
   document.getElementById('modal').style.display='flex';
