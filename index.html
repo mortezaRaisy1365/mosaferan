@@ -756,6 +756,9 @@ async function fetchAuthWithTimeout(url,options={},timeoutMs=45000){
     if(error?.name==='AbortError'){
       throw new Error('پاسخ سرور دیر رسید. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.');
     }
+    if(error instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(String(error?.message||''))){
+      throw new Error('ارتباط با سرور مسافران برقرار نشد. وضعیت درخواست مشخص نیست؛ برای جلوگیری از کد تکراری، پیامک‌های دریافتی را بررسی کنید. برای آزمایش اتصال، این آدرس را باز کنید: /api/health');
+    }
     throw error;
   }finally{
     clearTimeout(timer);
