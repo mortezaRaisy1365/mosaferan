@@ -831,21 +831,40 @@ let authStateLoadPromise=null;
 async function loadAuthState(){
   if(authStateLoadPromise) return authStateLoadPromise;
   authStateLoadPromise=(async()=>{
-    try{
-      const response=await fetch('/api/auth/me',{
-        method:'GET',
-        cache:'no-store',
-        credentials:'same-origin'
-      });
-      if(!response.ok) throw new Error('HTTP '+response.status);
-      const data=await response.json().catch(()=>null);
-      if(!data||typeof data.authenticated!=='boolean') throw new Error('پاسخ نشست معتبر نیست.');
-      authState=data.authenticated?{
-        ...data,
-        profileComplete:data.profileComplete===true || !!(data.firstName && data.lastName)
-      }:null;
-      authStateCheckFailed=false;
-    }catch(error){
+    let lastError=null;
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        const response=await fetch('/api/auth/me',{
+          method:'GET',
+          cache:'no-store',
+          credentials:'include'
+        });
+        if(!response.ok) throw new Error('HTTP '+response.status);
+        const data=await response.json().catch(()=>null);
+        if(!data||typeof data.authenticated!=='boolean') throw new Error('پاسخ نشست معتبر نیست.');
+        if(data.authenticated){
+          authState={
+            ...data,
+            profileComplete:data.profileComplete===true || !!(data.firstName && data.lastName)
+          };
+          authStateCheckFailed=false;
+          lastError=null;
+          break;
+        }
+        // KV can briefly return a stale miss after navigation; verify twice more
+        // before treating the browser as signed out.
+        if(attempt===2){
+          authState=null;
+          authStateCheckFailed=false;
+        }else{
+          await new Promise(resolve=>setTimeout(resolve,350));
+        }
+      }catch(error){
+        lastError=error;
+        if(attempt<2) await new Promise(resolve=>setTimeout(resolve,350));
+      }
+    }
+    if(lastError){
       // A network/server failure is not proof that the user has logged out.
       authStateCheckFailed=true;
     }
@@ -894,7 +913,7 @@ async function openAccountPanel(){
   await loadAuthState();
 
   if(authStateCheckFailed){
-    openModal('guest');
+    openModal('guest',true);
     setAuthStatus(
       'authStatus',
       'ارتباط با سرور برای بررسی حساب برقرار نشد. هنوز پیامکی ارسال نشده است؛ اتصال را بررسی کنید و دوباره روی «حساب من» بزنید.',
@@ -914,7 +933,15 @@ async function openAccountPanel(){
   showAccountPanel();
 }
 
-function openModal(type){
+async function openModal(type,sessionAlreadyChecked=false){
+  if(!sessionAlreadyChecked){
+    await loadAuthState();
+    if(authStateCheckFailed){
+      document.getElementById('modal').style.display='flex';
+      setAuthStatus('authStatus','ارتباط با سرور برقرار نشد. برای جلوگیری از درخواست پیامک تکراری، دوباره تلاش کنید.','error');
+      return;
+    }
+  }
   if(authState?.authenticated && (type!=='host' || authState.role==='host')){
     if(authState.profileComplete===false) showProfileStep();
     else showAccountPanel();
@@ -1233,6 +1260,9 @@ function searchHomes(){const d=document.getElementById('destination').value.trim
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const modal=document.getElementById('modal');if(modal.style.display==='flex')closeModal()}});
 loadAuthState();
+window.addEventListener('pageshow',event=>{
+  if(event.persisted) loadAuthState();
+});
 </script>
 
 <script>
