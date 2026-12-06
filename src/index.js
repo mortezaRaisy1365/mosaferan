@@ -18,6 +18,14 @@ const SUPPORT_COOLDOWN_SECONDS = 60;
 const MAX_SUPPORT_MESSAGES_PER_IP_PER_DAY = 5;
 const MAX_AVATAR_BYTES = 128 * 1024;
 const AVATAR_PRESETS = new Set(["leaf", "mountain", "flower", "wave", "sunrise", "sparkle"]);
+const MAX_HOST_DOCUMENT_BYTES = 5 * 1024 * 1024;
+const MAX_HOST_ONBOARDING_REQUEST_BYTES = 15 * 1024 * 1024;
+const HOST_ACCOMMODATION_TYPES = new Set([
+  "villa", "apartment", "cabin", "house", "suite", "hotel_apartment",
+  "hostel", "guesthouse", "traditional_hotel", "pension", "eco_lodge",
+  "rural_nomadic"
+]);
+
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -635,6 +643,223 @@ async function completeProfile(request, env) {
   }
 }
 
+
+async function readHostOnboardingJson(request) {
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_HOST_ONBOARDING_REQUEST_BYTES) return null;
+  try {
+    const raw = await request.text();
+    if (raw.length > MAX_HOST_ONBOARDING_REQUEST_BYTES) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function validateHostDocument(file) {
+  if (file == null) return { record: null, error: null };
+  if (!file || typeof file !== "object" || typeof file.dataUrl !== "string") {
+    return { record: null, error: "فایل ارسالی معتبر نیست." };
+  }
+
+  const mimeType = String(file.mimeType || "");
+  const allowedTypes = new Set([
+    "application/pdf", "image/jpeg", "image/png", "image/webp"
+  ]);
+  if (!allowedTypes.has(mimeType)) {
+    return { record: null, error: "فرمت مدرک باید PDF، JPG، PNG یا WebP باشد." };
+  }
+
+  const prefix = "data:" + mimeType + ";base64,";
+  if (!file.dataUrl.startsWith(prefix)) {
+    return { record: null, error: "محتوای فایل با فرمت اعلام‌شده مطابقت ندارد." };
+  }
+  const encoded = file.dataUrl.slice(prefix.length);
+  if (!encoded || encoded.length > Math.ceil(MAX_HOST_DOCUMENT_BYTES / 3) * 4 + 4 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+    return { record: null, error: "حجم مدرک بیش از ۵ مگابایت است یا فایل معتبر نیست." };
+  }
+
+  let decoded;
+  try {
+    decoded = atob(encoded);
+  } catch {
+    return { record: null, error: "خواندن فایل ارسالی ممکن نشد." };
+  }
+  if (!decoded.length || decoded.length > MAX_HOST_DOCUMENT_BYTES) {
+    return { record: null, error: "حجم هر مدرک باید حداکثر ۵ مگابایت باشد." };
+  }
+
+  let signatureIsValid = false;
+  if (mimeType === "application/pdf") {
+    signatureIsValid = decoded.startsWith("%PDF-");
+  } else if (mimeType === "image/jpeg") {
+    signatureIsValid = decoded.length >= 3 &&
+      decoded.charCodeAt(0) === 0xff &&
+      decoded.charCodeAt(1) === 0xd8 &&
+      decoded.charCodeAt(2) === 0xff;
+  } else if (mimeType === "image/png") {
+    signatureIsValid = decoded.length >= 8 &&
+      decoded.slice(0, 8) === "\x89PNG\r\n\x1a\n";
+  } else if (mimeType === "image/webp") {
+    signatureIsValid = decoded.length >= 12 &&
+      decoded.slice(0, 4) === "RIFF" &&
+      decoded.slice(8, 12) === "WEBP";
+  }
+  if (!signatureIsValid) {
+    return { record: null, error: "محتوای فایل با نوع فایل انتخاب‌شده مطابقت ندارد." };
+  }
+
+  const safeName = String(file.name || "document")
+    .replace(/[\\/\u0000-\u001f\u007f]/g, "_")
+    .slice(0, 120);
+  return {
+    record: {
+      name: safeName,
+      mimeType,
+      size: decoded.length,
+      dataUrl: file.dataUrl,
+      uploadedAt: Date.now()
+    },
+    error: null
+  };
+}
+
+function publicHostDocumentMeta(record) {
+  if (!record || typeof record.name !== "string") return null;
+  return {
+    name: record.name,
+    mimeType: record.mimeType,
+    size: Number(record.size) || 0,
+    uploadedAt: Number(record.uploadedAt) || null
+  };
+}
+
+async function handleHostOnboarding(request, env) {
+  if (!env.KV_BINDING) {
+    return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
+  }
+  const session = await getSession(request, env);
+  if (!session) {
+    return json({ ok: false, message: "برای تکمیل پرونده میزبانی ابتدا وارد حساب شوید." }, 401);
+  }
+  if (session.role !== "host") {
+    return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
+  }
+
+  const kv = env.KV_BINDING;
+  const onboardingKey = "host:onboarding:" + session.phone;
+  const propertyDocumentKey = "host:document:property:" + session.phone;
+  const tourismPermitKey = "host:document:tourism:" + session.phone;
+
+  if (request.method === "GET") {
+    try {
+      const raw = await kv.get(onboardingKey);
+      const onboarding = raw ? JSON.parse(raw) : null;
+      return json({
+        ok: true,
+        onboarding: onboarding ? {
+          accommodationType: onboarding.accommodationType || "",
+          status: onboarding.status || "draft",
+          submittedAt: onboarding.submittedAt || null,
+          propertyDocument: publicHostDocumentMeta(onboarding.propertyDocument),
+          tourismPermit: publicHostDocumentMeta(onboarding.tourismPermit)
+        } : null
+      });
+    } catch {
+      return json({ ok: false, message: "خواندن اطلاعات پرونده میزبانی انجام نشد." }, 503);
+    }
+  }
+
+  if (request.method !== "POST") {
+    return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  }
+  const body = await readHostOnboardingJson(request);
+  if (!body) {
+    return json({
+      ok: false,
+      message: "اطلاعات یا حجم فایل‌های ارسالی معتبر نیست. حجم هر فایل باید حداکثر ۵ مگابایت باشد."
+    }, 400);
+  }
+
+  const accommodationType = String(body.accommodationType || "");
+  if (!HOST_ACCOMMODATION_TYPES.has(accommodationType)) {
+    return json({ ok: false, message: "لطفاً نوع اقامتگاه را انتخاب کنید." }, 400);
+  }
+
+  const propertyValidation = validateHostDocument(body.propertyDocument);
+  if (propertyValidation.error) {
+    return json({ ok: false, message: "مدرک مالکیت یا اجاره‌نامه: " + propertyValidation.error }, 400);
+  }
+  const permitValidation = validateHostDocument(body.tourismPermit);
+  if (permitValidation.error) {
+    return json({ ok: false, message: "مجوز گردشگری: " + permitValidation.error }, 400);
+  }
+
+  try {
+    const existingRaw = await kv.get(onboardingKey);
+    let existing = null;
+    try {
+      existing = existingRaw ? JSON.parse(existingRaw) : null;
+    } catch {
+      existing = null;
+    }
+
+    let existingProperty = existing?.propertyDocument || null;
+    let existingPermit = existing?.tourismPermit || null;
+
+    if (!existingProperty && !propertyValidation.record) {
+      const oldPropertyRaw = await kv.get(propertyDocumentKey);
+      if (oldPropertyRaw) {
+        try { existingProperty = JSON.parse(oldPropertyRaw); } catch { existingProperty = null; }
+      }
+    }
+    if (!existingPermit && !permitValidation.record) {
+      const oldPermitRaw = await kv.get(tourismPermitKey);
+      if (oldPermitRaw) {
+        try { existingPermit = JSON.parse(oldPermitRaw); } catch { existingPermit = null; }
+      }
+    }
+
+    const propertyDocument = propertyValidation.record || existingProperty;
+    const tourismPermit = permitValidation.record || existingPermit;
+    if (!propertyDocument) {
+      return json({ ok: false, message: "بارگذاری سند ملک یا اجاره‌نامه الزامی است." }, 400);
+    }
+
+    if (propertyValidation.record) {
+      await kv.put(propertyDocumentKey, JSON.stringify(propertyValidation.record));
+    }
+    if (permitValidation.record) {
+      await kv.put(tourismPermitKey, JSON.stringify(permitValidation.record));
+    }
+
+    const onboarding = {
+      accommodationType,
+      propertyDocument: publicHostDocumentMeta(propertyDocument),
+      tourismPermit: publicHostDocumentMeta(tourismPermit),
+      status: "submitted",
+      submittedAt: Date.now()
+    };
+    await kv.put(onboardingKey, JSON.stringify(onboarding));
+
+    return json({
+      ok: true,
+      message: "اطلاعات اقامتگاه و مدارک شما با موفقیت ذخیره شد.",
+      onboarding
+    });
+  } catch (error) {
+    console.error("Host onboarding storage failed", {
+      errorName: String(error?.name || "Error"),
+      errorMessage: String(error?.message || "No details").slice(0, 160)
+    });
+    return json({
+      ok: false,
+      message: "ذخیره پرونده میزبانی انجام نشد. دوباره تلاش کنید."
+    }, 503);
+  }
+}
+
 async function handleApi(request, env) {
   const url = new URL(request.url);
   if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
@@ -644,6 +869,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
   if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
+  if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
 
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
     const session = await getSession(request, env);
