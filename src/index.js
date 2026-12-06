@@ -878,8 +878,14 @@ async function privateStoredFileResponse(env, record) {
   if (!record || typeof record.mimeType !== "string") return null;
   let body = null;
   let size = Number(record.size) || 0;
-  if (typeof record.objectKey === "string" && record.objectKey) {
-    if (!env.R2_BUCKET) return json({ ok: false, message: "اتصال فضای خصوصی فایل‌ها فعال نیست." }, 503);
+  if (typeof record.storageKey === "string" && record.storageKey) {
+    if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی خصوصی فایل‌ها در دسترس نیست." }, 503);
+    const storedBytes = await env.KV_BINDING.get(record.storageKey, "arrayBuffer");
+    if (!storedBytes) return null;
+    body = storedBytes;
+    size = Number(storedBytes.byteLength) || size;
+  } else if (typeof record.objectKey === "string" && record.objectKey && env.R2_BUCKET) {
+    // Backward compatibility for files stored in R2 by an earlier deployment.
     const object = await env.R2_BUCKET.get(record.objectKey);
     if (!object) return null;
     body = object.body;
@@ -998,7 +1004,7 @@ function publicHostDocumentMeta(record) {
 async function handleHostDocumentUpload(request, env) {
   if (request.method !== "POST") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
   if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
-  if (!env.KV_BINDING || !env.R2_BUCKET) return json({ ok: false, message: "فضای ذخیره‌سازی خصوصی فایل‌ها هنوز به سایت متصل نشده است." }, 503);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی خصوصی فایل‌ها در دسترس نیست." }, 503);
   const session = await getSession(request, env);
   if (!session) return json({ ok: false, message: "برای بارگذاری مدرک ابتدا وارد حساب شوید." }, 401);
   if (session.role !== "host") return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
@@ -1015,20 +1021,17 @@ async function handleHostDocumentUpload(request, env) {
   if (!isValidStoredFileContent(upload.bytes, mimeType)) return json({ ok: false, message: "محتوای فایل با فرمت اعلام‌شده مطابقت ندارد." }, 400);
 
   const name = safeStoredFileName(url.searchParams.get("name"), "document");
-  const objectKey = "host-documents/" + session.phone + "/" + documentType + "/" + crypto.randomUUID();
-  const record = { name, mimeType, size: upload.bytes.byteLength, objectKey, uploadedAt: Date.now() };
+  const storageKey = "host:file:document:" + session.phone + ":" + documentType + ":" + crypto.randomUUID();
+  const record = { name, mimeType, size: upload.bytes.byteLength, storageKey, uploadedAt: Date.now() };
   const kvKey = "host:document:" + documentType + ":" + session.phone;
   try {
     const previousRaw = await env.KV_BINDING.get(kvKey);
     let previousRecord = null;
     try { previousRecord = previousRaw ? JSON.parse(previousRaw) : null; } catch {}
-    await env.R2_BUCKET.put(objectKey, upload.bytes, {
-      httpMetadata: { contentType: mimeType, contentDisposition: "inline" },
-      customMetadata: { ownerPhone: session.phone, documentType }
-    });
+    await env.KV_BINDING.put(storageKey, upload.bytes);
     await env.KV_BINDING.put(kvKey, JSON.stringify(record));
-    if (previousRecord?.objectKey && previousRecord.objectKey !== objectKey) {
-      try { await env.R2_BUCKET.delete(previousRecord.objectKey); }
+    if (previousRecord?.storageKey && previousRecord.storageKey !== storageKey) {
+      try { await env.KV_BINDING.delete(previousRecord.storageKey); }
       catch (cleanupError) {
         console.error("Previous host document cleanup failed", {
           errorName: String(cleanupError?.name || "Error")
@@ -1041,8 +1044,8 @@ async function handleHostDocumentUpload(request, env) {
       document: publicHostDocumentMeta(record)
     });
   } catch (error) {
-    await Promise.allSettled([env.R2_BUCKET.delete(objectKey)]);
-    console.error("Host document R2 upload failed", { errorName: String(error?.name || "Error"), errorMessage: String(error?.message || "No details").slice(0, 160) });
+    await Promise.allSettled([env.KV_BINDING.delete(storageKey)]);
+    console.error("Host document KV upload failed", { errorName: String(error?.name || "Error"), errorMessage: String(error?.message || "No details").slice(0, 160) });
     return json({ ok: false, message: "ذخیره مدرک در فضای خصوصی انجام نشد. دوباره تلاش کنید." }, 503);
   }
 }
@@ -1429,7 +1432,7 @@ function validateHostPhoto(file) {
 
 async function handleHostPhotoUpload(request, env, session, kv, listKey, readList) {
   if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
-  if (!env.R2_BUCKET) return json({ ok: false, message: "فضای خصوصی ذخیره عکس هنوز به سایت متصل نشده است." }, 503);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره عکس در دسترس نیست." }, 503);
   const mimeType = String(request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
     return json({ ok: false, message: "فرمت عکس باید JPG، PNG یا WebP باشد." }, 400);
@@ -1456,25 +1459,22 @@ async function handleHostPhotoUpload(request, env, session, kv, listKey, readLis
     }
 
     const id = crypto.randomUUID();
-    const objectKey = "host-photos/" + session.phone + "/" + id;
+    const storageKey = "host:file:photo:" + session.phone + ":" + id;
     const uploadedAt = Date.now();
     const meta = {
       id, name, mimeType, size: upload.bytes.byteLength, area, uploadedAt,
       reviewStatus: "pending", reviewedAt: null, reviewNote: "", adminNotified: false
     };
-    const globalMeta = { ...meta, hostPhone: session.phone, objectKey, storageStatus: "stored" };
+    const globalMeta = { ...meta, hostPhone: session.phone, storageKey, storageStatus: "stored" };
 
-    await env.R2_BUCKET.put(objectKey, upload.bytes, {
-      httpMetadata: { contentType: mimeType, contentDisposition: "inline" },
-      customMetadata: { ownerPhone: session.phone, photoId: id, area }
-    });
+    await kv.put(storageKey, upload.bytes);
     try {
       await kv.put("host:photo:meta:" + id, JSON.stringify(globalMeta));
       photos.push(meta);
       await kv.put(listKey, JSON.stringify(photos));
     } catch (error) {
       await Promise.allSettled([
-        env.R2_BUCKET.delete(objectKey),
+        kv.delete(storageKey),
         kv.delete("host:photo:meta:" + id)
       ]);
       throw error;
@@ -1502,14 +1502,14 @@ async function handleHostPhotoUpload(request, env, session, kv, listKey, readLis
     return json({
       ok: true,
       message: notification.sent
-        ? "عکس در فضای خصوصی R2 ذخیره شد، برای بررسی مدیر ثبت شد و اطلاعیه ایمیلی ارسال شد."
-        : "عکس در فضای خصوصی R2 ذخیره و برای بررسی مدیر ثبت شد؛ ارسال اطلاعیه ایمیلی انجام نشد.",
+        ? "عکس در فضای خصوصی ذخیره شد، برای بررسی مدیر ثبت شد و اطلاعیه ایمیلی ارسال شد."
+        : "عکس در فضای خصوصی ذخیره و برای بررسی مدیر ثبت شد؛ ارسال اطلاعیه ایمیلی انجام نشد.",
       photo: meta,
       photos,
       emailNotificationSent: notification.sent
     });
   } catch (error) {
-    console.error("Host photo R2 upload failed", {
+    console.error("Host photo KV upload failed", {
       errorName: String(error?.name || "Error"),
       errorMessage: String(error?.message || "No details").slice(0, 160)
     });
@@ -2004,7 +2004,7 @@ async function handleAdminHostPhotoFile(request, env, photoId) {
     const metaRaw = await env.KV_BINDING.get("host:photo:meta:" + photoId);
     if (metaRaw) {
       const meta = JSON.parse(metaRaw);
-      if (meta?.hostPhone === hostPhone && meta?.objectKey) {
+      if (meta?.hostPhone === hostPhone && (meta?.objectKey || meta?.storageKey)) {
         const response = await privateStoredFileResponse(env, meta);
         if (response) return response;
       }
@@ -2028,7 +2028,7 @@ async function handleHostPhotoFile(request, env, photoId) {
     const metaRaw = await env.KV_BINDING.get("host:photo:meta:" + photoId);
     if (metaRaw) {
       const meta = JSON.parse(metaRaw);
-      if (meta?.hostPhone === session.phone && meta?.objectKey) {
+      if (meta?.hostPhone === session.phone && (meta?.objectKey || meta?.storageKey)) {
         const response = await privateStoredFileResponse(env, meta);
         if (response) return response;
       }
