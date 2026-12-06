@@ -29,10 +29,4 @@
       "OTP_HMAC_SECRET"
     ]
   },
-  "r2_buckets": [
-    {
-      "binding": "R2_BUCKET",
-      "bucket_name": "mosaferan-private"
-    }
-  ]
 }
