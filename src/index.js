@@ -884,12 +884,6 @@ async function privateStoredFileResponse(env, record) {
     if (!storedBytes) return null;
     body = storedBytes;
     size = Number(storedBytes.byteLength) || size;
-  } else if (typeof record.objectKey === "string" && record.objectKey && env.R2_BUCKET) {
-    // Backward compatibility for files stored in R2 by an earlier deployment.
-    const object = await env.R2_BUCKET.get(record.objectKey);
-    if (!object) return null;
-    body = object.body;
-    size = Number(object.size) || size;
   } else if (typeof record.dataUrl === "string") {
     const prefix = "data:" + record.mimeType + ";base64,";
     if (!record.dataUrl.startsWith(prefix)) return null;
@@ -2004,7 +1998,7 @@ async function handleAdminHostPhotoFile(request, env, photoId) {
     const metaRaw = await env.KV_BINDING.get("host:photo:meta:" + photoId);
     if (metaRaw) {
       const meta = JSON.parse(metaRaw);
-      if (meta?.hostPhone === hostPhone && (meta?.objectKey || meta?.storageKey)) {
+      if (meta?.hostPhone === hostPhone && meta?.storageKey) {
         const response = await privateStoredFileResponse(env, meta);
         if (response) return response;
       }
@@ -2028,7 +2022,7 @@ async function handleHostPhotoFile(request, env, photoId) {
     const metaRaw = await env.KV_BINDING.get("host:photo:meta:" + photoId);
     if (metaRaw) {
       const meta = JSON.parse(metaRaw);
-      if (meta?.hostPhone === session.phone && (meta?.objectKey || meta?.storageKey)) {
+      if (meta?.hostPhone === session.phone && meta?.storageKey) {
         const response = await privateStoredFileResponse(env, meta);
         if (response) return response;
       }
