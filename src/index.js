@@ -1179,6 +1179,11 @@ async function handleApi(request, env) {
   const url = new URL(request.url);
   if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
 
+  if (url.pathname === "/api/health" && request.method === "GET") {
+    return json({ ok: true, service: "mosaferan-api", status: "healthy", timestamp: Date.now() }, 200, {
+      "cache-control": "no-store"
+    });
+  }
   if (url.pathname === "/api/otp/send") return sendOtp(request, env);
   if (url.pathname === "/api/contact") return sendSupportEmail(request, env);
   if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
