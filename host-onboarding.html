@@ -58,6 +58,18 @@ legend,.section-label{font-size:13px;font-weight:900;color:#344f42;margin:6px 0 
 .photo-review-status{display:inline-block;margin-top:6px;padding:4px 7px;border-radius:8px;background:#fff6e6;color:#805b18;font-size:10px;line-height:1.6}
 .photo-review-status.approved{background:#eaf6ed;color:#216b43}
 .photo-review-status.rejected{background:#fff0ed;color:#a3332a}
+.photo-review-status.removal_requested{background:#fff5e3;color:#805b18}
+.photo-review-status.archived{background:#eef1f0;color:#586b61}
+.photo-area-select{width:100%;margin-top:7px;border:1px solid #dce5dc;border-radius:8px;padding:7px;background:#fff;color:#355346;font-size:10px}
+.photo-remove-request{display:block;width:100%;margin-top:8px;border:1px solid #ead8d5;border-radius:8px;padding:6px;background:#fff3f1;color:#9a342c;font-size:10px;cursor:pointer}
+.photo-remove-request:disabled{opacity:.55;cursor:wait}
+.address-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.address-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.address-field.full{grid-column:1/-1}
+.address-field label{font-size:12px;font-weight:800;color:#344f42}
+.address-input{width:100%;border:1px solid #dce5dc;border-radius:10px;padding:11px 12px;font:inherit;font-size:12px;color:#294a3b;background:#fff}
+.address-input:focus,.photo-area-select:focus{outline:2px solid #43816644;border-color:#438166}
+.address-field textarea{min-height:100px;resize:vertical;line-height:2}
 .empty-photos{font-size:11px;color:var(--muted);border:1px dashed #d9e2d8;border-radius:12px;padding:14px;text-align:center;margin-top:12px}
 .status{font-size:12px;line-height:1.9;margin:12px 0;padding:9px 12px;border-radius:10px;background:#f2f5ef;color:#627368}
 .status[hidden]{display:none}
@@ -162,14 +174,14 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
   <section class="panel">
     <div class="panel-head">
       <div class="panel-icon" aria-hidden="true">▧</div>
-      <div><strong>عکس‌های اقامتگاه</strong><p>تصاویر واضح از اتاق‌ها، فضای داخلی، نمای بیرونی و امکانات اقامتگاه اضافه کنید.</p></div>
+      <div><strong>گالری عکس‌های اقامتگاه</strong><p>از بخش‌های مختلف ملک عکس اضافه کنید تا مهمانان تصویر روشنی از محل اقامت داشته باشند.</p></div>
     </div>
-    <p class="note">پس از بارگذاری، عکس در فضای خصوصی مسافران نگهداری و برای بررسی مدیر ارسال می‌شود. برای جلوگیری از حذف ناخواسته، عکس‌های ارسال‌شده از حساب میزبان قابل حذف نیستند. پیش از ارسال، عکس‌ها را با دقت انتخاب کنید.</p>
+    <p class="note">می‌توانید عکس‌های چندگانه را در چند نوبت اضافه کنید؛ حداکثر ۳۰ عکس فعال برای هر اقامتگاه. برای هر عکس، بخش مربوط را انتخاب کنید. اگر خواستید عکسی از مجموعه خارج شود، درخواست حذف بفرستید؛ عکس فقط پس از بررسی مدیر از مجموعه فعال کنار می‌رود و نسخه اصلی آن محفوظ می‌ماند.</p>
     <div class="photo-drop">
       <strong>افزودن عکس‌های اقامتگاه</strong>
-      <p>می‌توانید حداکثر ۱۰ عکس از اقامتگاه انتخاب و ارسال کنید.</p>
+      <p>هر بار چند عکس انتخاب کنید؛ بعداً هم می‌توانید عکس‌های تازه اضافه کنید.</p>
       <input id="hostPhotoFiles" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
-      <div class="photo-guidance">فرمت‌های مجاز: JPG، PNG و WebP. حداکثر حجم هر عکس ۲ مگابایت است.</div>
+      <div class="photo-guidance">فرمت‌های مجاز: JPG، PNG و WebP. حداکثر حجم هر عکس ۲ مگابایت است. پیشنهاد: نمای بیرونی، نشیمن، اتاق‌خواب‌ها، آشپزخانه، حمام، سرویس بهداشتی، تراس یا بالکن، استخر، حیاط، منظره و پارکینگ را جداگانه عکاسی کنید.</div>
     </div>
     <div id="selectedPhotoPreview" class="preview-grid" hidden></div>
     <div class="actions">
@@ -181,6 +193,34 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
     <div id="savedHostPhotos" class="saved-grid"></div>
     <p class="empty-photos" id="emptyHostPhotos">هنوز عکسی برای این اقامتگاه ثبت نشده است.</p>
     <p class="security">مدارک و عکس‌ها فقط در فضای خصوصی حساب میزبان ذخیره می‌شوند و لینک عمومی ندارند.</p>
+  </section>
+
+  <section class="panel" id="hostAddressPanel">
+    <div class="panel-head">
+      <div class="panel-icon" aria-hidden="true">⌖</div>
+      <div><strong>آدرس اقامتگاه</strong><p>نشانی کامل برای بررسی مدیر و تکمیل پرونده اقامتگاه ثبت می‌شود.</p></div>
+    </div>
+    <form id="hostAddressForm" novalidate>
+      <div class="address-grid">
+        <div class="address-field">
+          <label for="hostCountry">کشور <span class="req">*</span></label>
+          <input class="address-input" id="hostCountry" name="country" type="text" value="ایران" autocomplete="country-name" maxlength="80" required placeholder="مثال: ایران">
+        </div>
+        <div class="address-field">
+          <label for="hostPostalCode">کد پستی (اختیاری)</label>
+          <input class="address-input" id="hostPostalCode" name="postalCode" type="text" maxlength="30" autocomplete="postal-code" placeholder="کد پستی اقامتگاه">
+        </div>
+        <div class="address-field full">
+          <label for="hostFullAddress">آدرس کامل اقامتگاه <span class="req">*</span></label>
+          <textarea class="address-input" id="hostFullAddress" name="fullAddress" maxlength="1000" required placeholder="استان، شهر، روستا، خیابان، کوچه، پلاک و نشانی دقیق اقامتگاه"></textarea>
+        </div>
+      </div>
+      <p class="note">نشانی کامل برای بررسی و مدیریت پرونده دریافت می‌شود و در این مرحله به‌صورت عمومی برای بازدیدکنندگان نمایش داده نمی‌شود.</p>
+      <div class="actions">
+        <button class="btn btn-primary" id="saveHostAddressBtn" type="submit">ذخیره آدرس اقامتگاه</button>
+      </div>
+      <p class="status" id="hostAddressStatus" role="status" aria-live="polite" hidden></p>
+    </form>
   </section>
 </main>
 
@@ -195,9 +235,25 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
 <script>
 const HOST_DOCUMENT_MAX_BYTES=5*1024*1024;
 const HOST_PHOTO_MAX_BYTES=2*1024*1024;
-const HOST_PHOTO_MAX_COUNT=10;
+const HOST_PHOTO_MAX_COUNT=30;
 const HOST_DOC_MIMES=['application/pdf','image/jpeg','image/png','image/webp'];
 const HOST_PHOTO_MIMES=['image/jpeg','image/png','image/webp'];
+const HOST_PHOTO_AREAS=[
+  ['exterior','نمای بیرونی'],
+  ['living_room','پذیرایی و نشیمن'],
+  ['bedroom','اتاق خواب'],
+  ['kitchen','آشپزخانه'],
+  ['bathroom','حمام'],
+  ['toilet','سرویس بهداشتی'],
+  ['terrace','تراس'],
+  ['balcony','بالکن'],
+  ['pool','استخر'],
+  ['yard','حیاط و محوطه'],
+  ['view','منظره و چشم‌انداز'],
+  ['parking','پارکینگ'],
+  ['other','سایر بخش‌ها']
+];
+const HOST_PHOTO_AREA_LABELS=Object.fromEntries(HOST_PHOTO_AREAS);
 let hostOnboardingState=null;
 let savedHostPhotos=[];
 let selectedPreviewUrls=[];
@@ -233,11 +289,11 @@ async function documentPayload(file){
   if(file.size<=0||file.size>HOST_DOCUMENT_MAX_BYTES) throw new Error('حجم هر مدرک باید حداکثر ۵ مگابایت باشد.');
   return {name:file.name,mimeType,dataUrl:await readAsDataUrl(file)};
 }
-async function photoPayload(file){
+async function photoPayload(file,area){
   const mimeType=photoMime(file);
   if(!mimeType) throw new Error('عکس باید با فرمت JPG، PNG یا WebP باشد.');
   if(file.size<=0||file.size>HOST_PHOTO_MAX_BYTES) throw new Error('حجم هر عکس باید حداکثر ۲ مگابایت باشد: '+file.name);
-  return {name:file.name,mimeType,dataUrl:await readAsDataUrl(file)};
+  return {name:file.name,mimeType,area:area||'other',dataUrl:await readAsDataUrl(file)};
 }
 function updateDocumentMeta(kind,record){
   const id=kind==='property'?'hostPropertyDocMeta':'hostTourismPermitMeta';
@@ -264,7 +320,7 @@ function renderSelectedPreviews(){
   container.replaceChildren();
   const files=[...(document.getElementById('hostPhotoFiles').files||[])];
   container.hidden=!files.length;
-  files.forEach(file=>{
+  files.forEach((file,index)=>{
     const url=URL.createObjectURL(file);
     selectedPreviewUrls.push(url);
     const tile=document.createElement('div');tile.className='photo-tile';
@@ -272,7 +328,13 @@ function renderSelectedPreviews(){
     const caption=document.createElement('div');caption.className='photo-caption';
     const name=document.createElement('strong');name.textContent=file.name;
     const size=document.createElement('span');size.textContent=(file.size/1024/1024).toFixed(2)+' مگابایت';
-    caption.append(name,size);tile.append(img,caption);container.append(tile);
+    const areaLabel=document.createElement('label');areaLabel.textContent='بخش اقامتگاه';
+    const select=document.createElement('select');select.className='photo-area-select';select.dataset.index=String(index);
+    HOST_PHOTO_AREAS.forEach(([value,label])=>{
+      const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
+    });
+    select.value='other';
+    caption.append(name,size,areaLabel,select);tile.append(img,caption);container.append(tile);
   });
 }
 function renderSavedHostPhotos(){
@@ -284,17 +346,30 @@ function renderSavedHostPhotos(){
     const tile=document.createElement('div');tile.className='photo-tile';
     const img=document.createElement('img');
     img.src='/api/host/photos/'+encodeURIComponent(photo.id)+'?v='+encodeURIComponent(photo.uploadedAt||'');
-    img.alt=photo.name||'عکس اقامتگاه';
-    img.loading='lazy';
+    img.alt=photo.name||'عکس اقامتگاه';img.loading='lazy';
     const caption=document.createElement('div');caption.className='photo-caption';
     const name=document.createElement('strong');name.textContent=photo.name||'عکس اقامتگاه';
     const size=document.createElement('span');size.textContent=(Number(photo.size||0)/1024/1024).toFixed(2)+' مگابایت';
+    const area=document.createElement('span');area.textContent='بخش: '+(HOST_PHOTO_AREA_LABELS[photo.area]||'سایر بخش‌ها');
     const review=document.createElement('span');review.className='photo-review-status';
     const reviewStatus=photo.reviewStatus||'pending';
-    review.textContent=reviewStatus==='approved'?'تأییدشده توسط مدیر':reviewStatus==='rejected'?'رد شده؛ نسخه محفوظ است':'در انتظار بررسی مدیر';
-    if(reviewStatus==='approved') review.classList.add('approved');
-    if(reviewStatus==='rejected') review.classList.add('rejected');
-    caption.append(name,size,review);tile.append(img,caption);container.append(tile);
+    const labels={
+      approved:'تأییدشده توسط مدیر',
+      rejected:'ردشده؛ نسخه محفوظ است',
+      removal_requested:'درخواست حذف ارسال شد؛ منتظر بررسی مدیر',
+      archived:'با تأیید مدیر از مجموعه فعال خارج شد؛ نسخه محفوظ است',
+      pending:'در انتظار بررسی مدیر'
+    };
+    review.textContent=labels[reviewStatus]||labels.pending;
+    if(['approved','rejected','removal_requested','archived'].includes(reviewStatus))review.classList.add(reviewStatus);
+    caption.append(name,size,area,review);
+    if(!['removal_requested','archived'].includes(reviewStatus)){
+      const remove=document.createElement('button');remove.type='button';remove.className='photo-remove-request';
+      remove.textContent='درخواست حذف این عکس و جایگزینی با عکس جدید';
+      remove.addEventListener('click',()=>requestHostPhotoRemoval(photo.id,remove));
+      caption.append(remove);
+    }
+    tile.append(img,caption);container.append(tile);
   });
 }
 async function loadHostPhotos(){
@@ -358,16 +433,17 @@ async function uploadHostPhotos(){
   const files=[...(input.files||[])];
   const button=document.getElementById('uploadHostPhotosBtn');
   if(!files.length){showStatus('hostPhotoStatus','ابتدا عکس‌های اقامتگاه را انتخاب کنید.','error');return}
-  const activePhotoCount=savedHostPhotos.filter(photo=>photo.reviewStatus!=='rejected').length;
+  const activePhotoCount=savedHostPhotos.filter(photo=>!['rejected','removal_requested','archived'].includes(photo.reviewStatus)).length;
   if(activePhotoCount+files.length>HOST_PHOTO_MAX_COUNT){
-    showStatus('hostPhotoStatus','در حال حاضر '+activePhotoCount+' عکس در انتظار بررسی یا تأییدشده دارید. حداکثر ۱۰ عکس فعال مجاز است؛ عکس‌های ردشده همچنان محفوظ می‌مانند.','error');return;
+    showStatus('hostPhotoStatus','در حال حاضر '+activePhotoCount+' عکس فعال دارید. حداکثر ۳۰ عکس فعال مجاز است. برای جایگزینی عکس قدیمی، درخواست خروج آن را برای مدیر بفرستید.','error');return;
   }
   button.disabled=true;
   let emailCopyFailures=0;
   try{
     for(let i=0;i<files.length;i++){
       showStatus('hostPhotoStatus','در حال بارگذاری عکس '+(i+1)+' از '+files.length+' ...');
-      const photo=await photoPayload(files[i]);
+      const areaSelect=document.querySelector('.photo-area-select[data-index="'+i+'"]');
+      const photo=await photoPayload(files[i],areaSelect?.value||'other');
       const response=await fetch('/api/host/photos',{
         method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
         body:JSON.stringify({photo})
@@ -378,16 +454,62 @@ async function uploadHostPhotos(){
       if(!data.emailNotificationSent) emailCopyFailures++;
       renderSavedHostPhotos();
     }
-    input.value='';
-    renderSelectedPreviews();
+    input.value='';renderSelectedPreviews();
     showStatus('hostPhotoStatus',emailCopyFailures
-      ? 'عکس‌ها در فضای خصوصی مسافران ذخیره و در صف بررسی مدیر ثبت شدند؛ اما ارسال نسخه ایمیلی مدیر برای '+emailCopyFailures+' عکس انجام نشد. مدیر می‌تواند آن‌ها را در پنل بررسی کند.'
-      : 'همه عکس‌ها در فضای خصوصی ذخیره شدند، نسخه ایمیلی آن‌ها برای مدیر ارسال شد و اکنون در انتظار تأیید هستند.','success');
+      ? 'عکس‌ها ذخیره و در صف بررسی مدیر ثبت شدند؛ ارسال نسخه ایمیلی برای '+emailCopyFailures+' عکس انجام نشد، اما مدیر آن‌ها را در پنل می‌بیند.'
+      : 'همه عکس‌ها ذخیره شدند، نسخه ایمیلی برای مدیر ارسال شد و اکنون در انتظار تأیید هستند. می‌توانید عکس‌های دیگری هم در نوبت‌های بعد اضافه کنید.','success');
   }catch(error){
     showStatus('hostPhotoStatus',error.message||'بارگذاری عکس انجام نشد. دوباره تلاش کنید.','error');
-  }finally{
+    await loadHostPhotos().catch(()=>{});
+  }finally{button.disabled=false;}
+}
+async function requestHostPhotoRemoval(id,button){
+  if(!confirm('درخواست خارج‌کردن این عکس از مجموعه فعال برای مدیر ارسال شود؟ عکس پاک نمی‌شود و تا تصمیم مدیر محفوظ می‌ماند.'))return;
+  button.disabled=true;
+  try{
+    const response=await fetch('/api/host/photos',{
+      method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+      body:JSON.stringify({action:'request_removal',id})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.message||'ثبت درخواست حذف انجام نشد.');
+    savedHostPhotos=Array.isArray(data.photos)?data.photos:savedHostPhotos;
+    renderSavedHostPhotos();
+    showStatus('hostPhotoStatus',data.message||'درخواست برای بررسی مدیر ارسال شد.','success');
+  }catch(error){
     button.disabled=false;
+    showStatus('hostPhotoStatus',error.message||'ثبت درخواست حذف انجام نشد.','error');
   }
+}
+async function loadHostAddress(){
+  const response=await fetch('/api/host/address',{method:'GET',credentials:'include',cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.message||'دریافت نشانی اقامتگاه انجام نشد.');
+  if(data.address){
+    document.getElementById('hostCountry').value=data.address.country||'ایران';
+    document.getElementById('hostFullAddress').value=data.address.fullAddress||'';
+    document.getElementById('hostPostalCode').value=data.address.postalCode||'';
+    showStatus('hostAddressStatus','نشانی قبلی شما بارگذاری شد؛ در صورت نیاز آن را ویرایش و ذخیره کنید.','success');
+  }
+}
+async function saveHostAddress(event){
+  event.preventDefault();
+  const country=document.getElementById('hostCountry').value.trim();
+  const fullAddress=document.getElementById('hostFullAddress').value.trim();
+  const postalCode=document.getElementById('hostPostalCode').value.trim();
+  if(!country){showStatus('hostAddressStatus','لطفاً کشور را وارد کنید.','error');return}
+  if(fullAddress.length<8){showStatus('hostAddressStatus','لطفاً آدرس کامل اقامتگاه را وارد کنید.','error');return}
+  const button=document.getElementById('saveHostAddressBtn');button.disabled=true;
+  try{
+    const response=await fetch('/api/host/address',{
+      method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+      body:JSON.stringify({country,fullAddress,postalCode})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.message||'ذخیره نشانی انجام نشد.');
+    showStatus('hostAddressStatus',data.message||'نشانی ذخیره شد.','success');
+  }catch(error){showStatus('hostAddressStatus',error.message||'ذخیره نشانی انجام نشد.','error');}
+  finally{button.disabled=false;}
 }
 
 document.getElementById('hostOnboardingForm').addEventListener('change',event=>{
@@ -400,6 +522,7 @@ document.getElementById('hostOnboardingForm').addEventListener('change',event=>{
 });
 document.getElementById('hostPhotoFiles').addEventListener('change',renderSelectedPreviews);
 document.getElementById('hostOnboardingForm').addEventListener('submit',saveHostOnboarding);
+document.getElementById('hostAddressForm').addEventListener('submit',saveHostAddress);
 
 async function initHostPage(){
   let lastError=null;
@@ -444,6 +567,7 @@ async function initHostPage(){
   try{
     await loadHostOnboarding();
     await loadHostPhotos();
+    await loadHostAddress();
   }catch(error){
     showStatus('hostOnboardingStatus',error.message||'دریافت اطلاعات قبلی انجام نشد.','error');
   }
