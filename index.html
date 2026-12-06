@@ -785,6 +785,16 @@ footer a{display:block;margin:7px 0}
             </div>
           </fieldset>
 
+
+          <fieldset style="border:0;padding:0;margin:13px 0 0">
+            <legend class="host-section-label">نوع اجاره اقامتگاه <span style="color:#b42318">*</span></legend>
+            <div class="host-type-grid" id="hostRentalTypeGrid">
+              <label class="host-type-option"><input type="radio" name="rentalType" value="entire" required><span class="host-type-copy"><strong>دربست</strong><small>اقامتگاهی که تمامی امکانات از جمله حیاط، راهروها و... به طور کامل در اختیار مهمان قرار می‌گیرد.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="rentalType" value="semi_private"><span class="host-type-copy"><strong>نیمه دربست</strong><small>اقامتگاهی که بعضی از امکانات آن مانند حیاط و راهرو مشترک است.</small></span></label>
+              <label class="host-type-option"><input type="radio" name="rentalType" value="shared"><span class="host-type-copy"><strong>غیر دربست</strong><small>اقامتگاهی که تمامی امکانات آن اشتراکی است، مانند حمام مشترک، سرویس بهداشتی مشترک و...</small></span></label>
+            </div>
+          </fieldset>
+
           <label class="host-section-label" for="hostPropertyDocument">مدارک محل اقامت</label>
           <div class="host-doc-card">
             <strong>۱. سند ملک یا اجاره‌نامه <span style="color:#b42318">*</span></strong>
@@ -1062,6 +1072,11 @@ async function loadHostOnboarding(){
       input.checked=input.value===selected;
       input.closest('.host-type-option')?.classList.toggle('selected',input.checked);
     });
+    const selectedRental=hostOnboardingState?.rentalType||'';
+    document.querySelectorAll('input[name="rentalType"]').forEach(input=>{
+      input.checked=input.value===selectedRental;
+      input.closest('.host-type-option')?.classList.toggle('selected',input.checked);
+    });
     updateHostDocumentMeta('property',hostOnboardingState?.propertyDocument);
     updateHostDocumentMeta('tourism',hostOnboardingState?.tourismPermit);
     setHostOnboardingStatus(hostOnboardingState?'اطلاعات و مدارک قبلی شما بارگذاری شد. در صورت نیاز می‌توانید آن‌ها را به‌روزرسانی کنید.':'نوع اقامتگاه و مدارک میزبانی را ثبت کنید.');
@@ -1079,6 +1094,11 @@ async function saveHostOnboarding(event){
   const selectedType=document.querySelector('input[name="accommodationType"]:checked')?.value||'';
   if(!selectedType){
     setHostOnboardingStatus('لطفاً نوع اقامتگاه را انتخاب کنید.','error');
+    return;
+  }
+  const selectedRental=document.querySelector('input[name="rentalType"]:checked')?.value||'';
+  if(!selectedRental){
+    setHostOnboardingStatus('لطفاً نوع اجاره اقامتگاه را انتخاب کنید.','error');
     return;
   }
   const propertyFile=document.getElementById('hostPropertyDocument').files?.[0]||null;
@@ -1101,6 +1121,7 @@ async function saveHostOnboarding(event){
       credentials:'same-origin',
       body:JSON.stringify({
         accommodationType:selectedType,
+        rentalType:selectedRental,
         propertyDocument,
         tourismPermit
       })
@@ -1123,10 +1144,10 @@ async function saveHostOnboarding(event){
 
 document.addEventListener('change',event=>{
   const input=event.target;
-  if(input?.matches?.('input[name="accommodationType"]')){
-    document.querySelectorAll('.host-type-option').forEach(label=>{
-      const radio=label.querySelector('input[name="accommodationType"]');
-      label.classList.toggle('selected',!!radio?.checked);
+  if(input?.matches?.('input[name="accommodationType"], input[name="rentalType"]')){
+    const name=input.name;
+    document.querySelectorAll('input[name="'+name+'"]').forEach(radio=>{
+      radio.closest('.host-type-option')?.classList.toggle('selected',!!radio.checked);
     });
   }
 });
