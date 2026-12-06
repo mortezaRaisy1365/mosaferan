@@ -842,6 +842,7 @@ async function loadAuthState(){
         if(!response.ok) throw new Error('HTTP '+response.status);
         const data=await response.json().catch(()=>null);
         if(!data||typeof data.authenticated!=='boolean') throw new Error('پاسخ نشست معتبر نیست.');
+        lastError=null;
         if(data.authenticated){
           authState={
             ...data,
