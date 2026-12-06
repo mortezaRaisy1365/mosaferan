@@ -50,7 +50,19 @@ legend,.section-label{font-size:13px;font-weight:900;color:#344f42;margin:6px 0 
 .photo-drop p{color:var(--muted);font-size:11px;margin:3px 0 12px}
 .photo-drop input{max-width:100%;font-size:11px}
 .photo-guidance{font-size:10px;color:var(--muted);margin-top:8px}
-.preview-grid,.saved-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.photo-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.photo-category-card{min-width:0;border:1px solid #e1e9df;border-radius:14px;padding:13px;background:#fcfdfb}
+.photo-category-heading{display:flex;align-items:center;gap:8px;color:#294a3b;font-size:12px;font-weight:900;line-height:1.8}
+.photo-category-number{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:8px;background:#e7f2e8;color:#236b58;font-size:12px}
+.photo-category-description{font-size:10px;color:var(--muted);line-height:1.8;min-height:36px;margin:5px 0 9px}
+.photo-category-card .file-input{font-size:10px}
+.photo-category-card .file-input::file-selector-button{margin-bottom:5px}
+.preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.saved-grid{display:block;margin-top:12px}
+.saved-photo-group{margin-top:18px}
+.saved-photo-group:first-child{margin-top:0}
+.saved-photo-group h4{font-size:12px;color:#345746;margin:0 0 8px}
+.saved-photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .photo-tile{min-width:0;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
 .photo-tile img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#edf1eb}
 .photo-caption{padding:7px 8px;font-size:10px;color:#66756b;overflow-wrap:anywhere}
@@ -87,8 +99,8 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
  .wrap{margin:22px auto;padding:0 12px 35px}
  h1{font-size:22px}
  .panel{padding:15px;border-radius:16px}
- .type-grid,.doc-grid{grid-template-columns:1fr}
- .preview-grid,.saved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .type-grid,.doc-grid,.photo-category-grid{grid-template-columns:1fr}
+ .preview-grid,.saved-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .actions{flex-direction:column;align-items:stretch}
  .actions .btn{width:100%}
 }
@@ -176,16 +188,89 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
       <div class="panel-icon" aria-hidden="true">▧</div>
       <div><strong>بارگذاری عکس‌های اقامتگاه خودتان</strong><p>عکس‌هایی را که شخصاً از داخل و بیرون همین ویلا، سوئیت یا منزل گرفته‌اید از گوشی یا رایانه انتخاب و ارسال کنید.</p></div>
     </div>
-    <p class="note">این بخش برای بارگذاری فایل عکس‌های واقعی اقامتگاه خودتان است، نه انتخاب عکس آماده از سایت. عکس‌ها را از حافظه گوشی یا رایانه انتخاب کنید؛ می‌توانید در چند نوبت تا ۳۰ عکس فعال اضافه کنید. برای هر عکس، بخش مربوط را مشخص کنید. حذف عکس فقط با تأیید مدیر انجام می‌شود و نسخه اصلی تا آن زمان محفوظ می‌ماند.</p>
-    <div class="photo-drop">
-      <strong>انتخاب فایل عکس از گوشی یا رایانه</strong>
-      <p>فقط عکس‌های متعلق به همین اقامتگاه را انتخاب کنید. هر بار می‌توانید چند عکس بارگذاری کنید و بعداً عکس‌های تازه بیفزایید.</p>
-      <input id="hostPhotoFiles" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
-      <div class="photo-guidance">فرمت‌های مجاز: JPG، PNG و WebP. حداکثر حجم هر عکس ۲ مگابایت است. پیشنهاد: نمای بیرونی، نشیمن، اتاق‌خواب‌ها، آشپزخانه، حمام، سرویس بهداشتی، تراس یا بالکن، استخر، حیاط، منظره و پارکینگ را جداگانه عکاسی کنید.</div>
+    <p class="note">از هر بخش می‌توانید چند عکس از گوشی یا رایانه انتخاب کنید. لازم نیست همه بخش‌ها را پر کنید؛ فقط قسمت‌هایی را عکس بگیرید که در اقامتگاه شما وجود دارند. هر عکس حداکثر ۲ مگابایت و مجموع عکس‌های فعال حداکثر ۳۰ عدد است. عکس‌ها پس از ارسال برای بررسی مدیر می‌روند و حذف آن‌ها فقط با تأیید مدیر انجام می‌شود.</p>
+    <div class="photo-category-grid">
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۱</span><span>عکس از نمای بیرونی اقامتگاه</span></div>
+        <p class="photo-category-description">نمای کلی ساختمان، ورودی و ظاهر اقامتگاه از بیرون</p>
+        <input id="hostPhotoFiles_exterior" class="file-input host-photo-input" data-photo-area="exterior" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از نمای بیرونی">
+        <div id="selectedPhotoPreview_exterior" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۲</span><span>عکس از نمای داخل، پذیرایی و نشیمن</span></div>
+        <p class="photo-category-description">فضای داخلی، سالن، چیدمان و مبلمان</p>
+        <input id="hostPhotoFiles_living_room" class="file-input host-photo-input" data-photo-area="living_room" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از داخل و پذیرایی">
+        <div id="selectedPhotoPreview_living_room" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۳</span><span>عکس از اتاق‌خواب‌ها</span></div>
+        <p class="photo-category-description">از هر اتاق و تخت‌خواب، در صورت امکان چند زاویه</p>
+        <input id="hostPhotoFiles_bedroom" class="file-input host-photo-input" data-photo-area="bedroom" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از اتاق‌خواب‌ها">
+        <div id="selectedPhotoPreview_bedroom" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۴</span><span>عکس از آشپزخانه و غذاخوری</span></div>
+        <p class="photo-category-description">کابینت‌ها، وسایل و امکانات آشپزی</p>
+        <input id="hostPhotoFiles_kitchen" class="file-input host-photo-input" data-photo-area="kitchen" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از آشپزخانه">
+        <div id="selectedPhotoPreview_kitchen" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۵</span><span>عکس از حمام و دوش</span></div>
+        <p class="photo-category-description">فضای حمام، دوش و تجهیزات مربوط</p>
+        <input id="hostPhotoFiles_bathroom" class="file-input host-photo-input" data-photo-area="bathroom" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از حمام">
+        <div id="selectedPhotoPreview_bathroom" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۶</span><span>عکس از سرویس بهداشتی</span></div>
+        <p class="photo-category-description">سرویس ایرانی، فرنگی و روشویی، در صورت وجود</p>
+        <input id="hostPhotoFiles_toilet" class="file-input host-photo-input" data-photo-area="toilet" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از سرویس بهداشتی">
+        <div id="selectedPhotoPreview_toilet" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۷</span><span>عکس از تراس</span></div>
+        <p class="photo-category-description">فضای تراس، میز و صندلی و امکانات آن</p>
+        <input id="hostPhotoFiles_terrace" class="file-input host-photo-input" data-photo-area="terrace" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از تراس">
+        <div id="selectedPhotoPreview_terrace" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۸</span><span>عکس از بالکن</span></div>
+        <p class="photo-category-description">نمای بالکن و چشم‌انداز آن</p>
+        <input id="hostPhotoFiles_balcony" class="file-input host-photo-input" data-photo-area="balcony" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از بالکن">
+        <div id="selectedPhotoPreview_balcony" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۹</span><span>عکس از استخر و جکوزی</span></div>
+        <p class="photo-category-description">استخر، جکوزی و فضای اطراف آن، در صورت وجود</p>
+        <input id="hostPhotoFiles_pool" class="file-input host-photo-input" data-photo-area="pool" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از استخر">
+        <div id="selectedPhotoPreview_pool" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۱۰</span><span>عکس از حیاط و محوطه</span></div>
+        <p class="photo-category-description">فضای سبز، باغچه، آلاچیق و محوطه اطراف</p>
+        <input id="hostPhotoFiles_yard" class="file-input host-photo-input" data-photo-area="yard" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از حیاط">
+        <div id="selectedPhotoPreview_yard" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۱۱</span><span>عکس از منظره و چشم‌انداز</span></div>
+        <p class="photo-category-description">منظره‌ای که از پنجره، حیاط یا اطراف اقامتگاه دیده می‌شود</p>
+        <input id="hostPhotoFiles_view" class="file-input host-photo-input" data-photo-area="view" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از منظره">
+        <div id="selectedPhotoPreview_view" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۱۲</span><span>عکس از پارکینگ</span></div>
+        <p class="photo-category-description">محل پارک خودرو و مسیر ورود به آن</p>
+        <input id="hostPhotoFiles_parking" class="file-input host-photo-input" data-photo-area="parking" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از پارکینگ">
+        <div id="selectedPhotoPreview_parking" class="preview-grid" hidden></div>
+      </div>
+      <div class="photo-category-card">
+        <div class="photo-category-heading"><span class="photo-category-number">۱۳</span><span>عکس از سایر امکانات اقامتگاه</span></div>
+        <p class="photo-category-description">فضاها و امکانات دیگری که مهمان باید پیش از رزرو ببیند</p>
+        <input id="hostPhotoFiles_other" class="file-input host-photo-input" data-photo-area="other" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-label="انتخاب چند عکس از سایر امکانات">
+        <div id="selectedPhotoPreview_other" class="preview-grid" hidden></div>
+      </div>
     </div>
-    <div id="selectedPhotoPreview" class="preview-grid" hidden></div>
     <div class="actions">
-      <button class="btn btn-primary" id="uploadHostPhotosBtn" type="button" onclick="uploadHostPhotos()">بارگذاری عکس‌های انتخاب‌شده</button>
+      <button class="btn btn-primary" id="uploadHostPhotosBtn" type="button" onclick="uploadHostPhotos()">ارسال همه عکس‌های انتخاب‌شده</button>
     </div>
     <p class="status" id="hostPhotoStatus" role="status" aria-live="polite" hidden></p>
     <div class="separator"></div>
@@ -257,6 +342,7 @@ const HOST_PHOTO_AREA_LABELS=Object.fromEntries(HOST_PHOTO_AREAS);
 let hostOnboardingState=null;
 let savedHostPhotos=[];
 let selectedPreviewUrls=[];
+let uploadedSelectedPhotoFiles=new WeakSet();
 
 function showStatus(id,message,kind=''){
   const element=document.getElementById(id);
@@ -316,25 +402,23 @@ function revokeSelectedPreviews(){
 }
 function renderSelectedPreviews(){
   revokeSelectedPreviews();
-  const container=document.getElementById('selectedPhotoPreview');
-  container.replaceChildren();
-  const files=[...(document.getElementById('hostPhotoFiles').files||[])];
-  container.hidden=!files.length;
-  files.forEach((file,index)=>{
-    const url=URL.createObjectURL(file);
-    selectedPreviewUrls.push(url);
-    const tile=document.createElement('div');tile.className='photo-tile';
-    const img=document.createElement('img');img.src=url;img.alt=file.name;
-    const caption=document.createElement('div');caption.className='photo-caption';
-    const name=document.createElement('strong');name.textContent=file.name;
-    const size=document.createElement('span');size.textContent=(file.size/1024/1024).toFixed(2)+' مگابایت';
-    const areaLabel=document.createElement('label');areaLabel.textContent='بخش اقامتگاه';
-    const select=document.createElement('select');select.className='photo-area-select';select.dataset.index=String(index);
-    HOST_PHOTO_AREAS.forEach(([value,label])=>{
-      const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
+  document.querySelectorAll('.host-photo-input').forEach(input=>{
+    const area=input.dataset.photoArea;
+    const container=document.getElementById('selectedPhotoPreview_'+area);
+    if(!container)return;
+    container.replaceChildren();
+    const files=[...(input.files||[])].filter(file=>!uploadedSelectedPhotoFiles.has(file));
+    container.hidden=!files.length;
+    files.forEach(file=>{
+      const url=URL.createObjectURL(file);
+      selectedPreviewUrls.push(url);
+      const tile=document.createElement('div');tile.className='photo-tile';
+      const img=document.createElement('img');img.src=url;img.alt=file.name;
+      const caption=document.createElement('div');caption.className='photo-caption';
+      const name=document.createElement('strong');name.textContent=file.name;
+      const size=document.createElement('span');size.textContent=(file.size/1024/1024).toFixed(2)+' مگابایت';
+      caption.append(name,size);tile.append(img,caption);container.append(tile);
     });
-    select.value='other';
-    caption.append(name,size,areaLabel,select);tile.append(img,caption);container.append(tile);
   });
 }
 function renderSavedHostPhotos(){
@@ -342,34 +426,41 @@ function renderSavedHostPhotos(){
   const empty=document.getElementById('emptyHostPhotos');
   container.replaceChildren();
   empty.hidden=savedHostPhotos.length>0;
-  savedHostPhotos.forEach(photo=>{
-    const tile=document.createElement('div');tile.className='photo-tile';
-    const img=document.createElement('img');
-    img.src='/api/host/photos/'+encodeURIComponent(photo.id)+'?v='+encodeURIComponent(photo.uploadedAt||'');
-    img.alt=photo.name||'عکس اقامتگاه';img.loading='lazy';
-    const caption=document.createElement('div');caption.className='photo-caption';
-    const name=document.createElement('strong');name.textContent=photo.name||'عکس بارگذاری‌شده از اقامتگاه شما';
-    const size=document.createElement('span');size.textContent=(Number(photo.size||0)/1024/1024).toFixed(2)+' مگابایت';
-    const area=document.createElement('span');area.textContent='بخش: '+(HOST_PHOTO_AREA_LABELS[photo.area]||'سایر بخش‌ها');
-    const review=document.createElement('span');review.className='photo-review-status';
-    const reviewStatus=photo.reviewStatus||'pending';
-    const labels={
-      approved:'تأییدشده توسط مدیر',
-      rejected:'ردشده؛ نسخه محفوظ است',
-      removal_requested:'درخواست حذف ارسال شد؛ منتظر بررسی مدیر',
-      archived:'با تأیید مدیر از مجموعه فعال خارج شد؛ نسخه محفوظ است',
-      pending:'در انتظار بررسی مدیر'
-    };
-    review.textContent=labels[reviewStatus]||labels.pending;
-    if(['approved','rejected','removal_requested','archived'].includes(reviewStatus))review.classList.add(reviewStatus);
-    caption.append(name,size,area,review);
-    if(!['removal_requested','archived'].includes(reviewStatus)){
-      const remove=document.createElement('button');remove.type='button';remove.className='photo-remove-request';
-      remove.textContent='درخواست حذف این عکس و جایگزینی با عکس جدید';
-      remove.addEventListener('click',()=>requestHostPhotoRemoval(photo.id,remove));
-      caption.append(remove);
-    }
-    tile.append(img,caption);container.append(tile);
+  HOST_PHOTO_AREAS.forEach(([areaValue,areaLabel])=>{
+    const photos=savedHostPhotos.filter(photo=>(photo.area||'other')===areaValue);
+    if(!photos.length)return;
+    const group=document.createElement('section');group.className='saved-photo-group';
+    const heading=document.createElement('h4');heading.textContent=areaLabel;
+    const grid=document.createElement('div');grid.className='saved-photo-grid';
+    photos.forEach(photo=>{
+      const tile=document.createElement('div');tile.className='photo-tile';
+      const img=document.createElement('img');
+      img.src='/api/host/photos/'+encodeURIComponent(photo.id)+'?v='+encodeURIComponent(photo.uploadedAt||'');
+      img.alt=photo.name||'عکس اقامتگاه';img.loading='lazy';
+      const caption=document.createElement('div');caption.className='photo-caption';
+      const name=document.createElement('strong');name.textContent=photo.name||'عکس بارگذاری‌شده از اقامتگاه شما';
+      const size=document.createElement('span');size.textContent=(Number(photo.size||0)/1024/1024).toFixed(2)+' مگابایت';
+      const review=document.createElement('span');review.className='photo-review-status';
+      const reviewStatus=photo.reviewStatus||'pending';
+      const labels={
+        approved:'تأییدشده توسط مدیر',
+        rejected:'ردشده؛ نسخه محفوظ است',
+        removal_requested:'درخواست حذف ارسال شد؛ منتظر بررسی مدیر',
+        archived:'با تأیید مدیر از مجموعه فعال خارج شد؛ نسخه محفوظ است',
+        pending:'در انتظار بررسی مدیر'
+      };
+      review.textContent=labels[reviewStatus]||labels.pending;
+      if(['approved','rejected','removal_requested','archived'].includes(reviewStatus))review.classList.add(reviewStatus);
+      caption.append(name,size,review);
+      if(!['removal_requested','archived'].includes(reviewStatus)){
+        const remove=document.createElement('button');remove.type='button';remove.className='photo-remove-request';
+        remove.textContent='درخواست حذف این عکس و جایگزینی با عکس جدید';
+        remove.addEventListener('click',()=>requestHostPhotoRemoval(photo.id,remove));
+        caption.append(remove);
+      }
+      tile.append(img,caption);grid.append(tile);
+    });
+    group.append(heading,grid);container.append(group);
   });
 }
 async function loadHostPhotos(){
@@ -429,37 +520,56 @@ async function saveHostOnboarding(event){
   }
 }
 async function uploadHostPhotos(){
-  const input=document.getElementById('hostPhotoFiles');
-  const files=[...(input.files||[])];
+  const inputs=[...document.querySelectorAll('.host-photo-input')];
+  const groups=inputs.map(input=>({
+    input,
+    area:input.dataset.photoArea||'other',
+    files:[...(input.files||[])].filter(file=>!uploadedSelectedPhotoFiles.has(file))
+  })).filter(group=>group.files.length);
+  const total=groups.reduce((sum,group)=>sum+group.files.length,0);
   const button=document.getElementById('uploadHostPhotosBtn');
-  if(!files.length){showStatus('hostPhotoStatus','ابتدا عکس‌های اقامتگاه را انتخاب کنید.','error');return}
+  if(!total){showStatus('hostPhotoStatus','ابتدا از یک یا چند بخش، عکس‌های اقامتگاه را انتخاب کنید.','error');return}
   const activePhotoCount=savedHostPhotos.filter(photo=>!['rejected','removal_requested','archived'].includes(photo.reviewStatus)).length;
-  if(activePhotoCount+files.length>HOST_PHOTO_MAX_COUNT){
-    showStatus('hostPhotoStatus','در حال حاضر '+activePhotoCount+' عکس فعال دارید. حداکثر ۳۰ عکس فعال مجاز است. برای جایگزینی عکس قدیمی، درخواست خروج آن را برای مدیر بفرستید.','error');return;
+  if(activePhotoCount+total>HOST_PHOTO_MAX_COUNT){
+    showStatus('hostPhotoStatus','در حال حاضر '+activePhotoCount+' عکس فعال دارید و '+total+' عکس تازه انتخاب کرده‌اید. مجموع عکس‌های فعال نمی‌تواند بیشتر از ۳۰ عدد باشد.','error');return;
   }
   button.disabled=true;
   let emailCopyFailures=0;
+  let uploadedCount=0;
   try{
-    for(let i=0;i<files.length;i++){
-      showStatus('hostPhotoStatus','در حال بارگذاری عکس '+(i+1)+' از '+files.length+' ...');
-      const areaSelect=document.querySelector('.photo-area-select[data-index="'+i+'"]');
-      const photo=await photoPayload(files[i],areaSelect?.value||'other');
-      const response=await fetch('/api/host/photos',{
-        method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-        body:JSON.stringify({photo})
-      });
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok||!data.ok) throw new Error(data.message||('بارگذاری عکس '+files[i].name+' انجام نشد.'));
-      savedHostPhotos=Array.isArray(data.photos)?data.photos:savedHostPhotos;
-      if(!data.emailNotificationSent) emailCopyFailures++;
-      renderSavedHostPhotos();
+    for(const group of groups){
+      for(const file of group.files){
+        showStatus('hostPhotoStatus','در حال ارسال عکس '+(uploadedCount+1)+' از '+total+' ...');
+        const photo=await photoPayload(file,group.area);
+        const response=await fetch('/api/host/photos',{
+          method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+          body:JSON.stringify({photo})
+        });
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.ok) throw new Error(data.message||('بارگذاری عکس '+file.name+' انجام نشد.'));
+        savedHostPhotos=Array.isArray(data.photos)?data.photos:savedHostPhotos;
+        uploadedSelectedPhotoFiles.add(file);
+        uploadedCount++;
+        if(!data.emailNotificationSent) emailCopyFailures++;
+        renderSavedHostPhotos();
+        renderSelectedPreviews();
+      }
     }
-    input.value='';renderSelectedPreviews();
+    const stillPending=inputs.some(input=>[...(input.files||[])].some(file=>!uploadedSelectedPhotoFiles.has(file)));
+    if(!stillPending){
+      inputs.forEach(input=>{input.value='';});
+      uploadedSelectedPhotoFiles=new WeakSet();
+    }
+    renderSelectedPreviews();
     showStatus('hostPhotoStatus',emailCopyFailures
-      ? 'عکس‌ها ذخیره و در صف بررسی مدیر ثبت شدند؛ ارسال نسخه ایمیلی برای '+emailCopyFailures+' عکس انجام نشد، اما مدیر آن‌ها را در پنل می‌بیند.'
-      : 'همه عکس‌ها ذخیره شدند، نسخه ایمیلی برای مدیر ارسال شد و اکنون در انتظار تأیید هستند. می‌توانید عکس‌های دیگری هم در نوبت‌های بعد اضافه کنید.','success');
+      ? 'عکس‌های انتخاب‌شده ذخیره و در صف بررسی مدیر ثبت شدند؛ ارسال نسخه ایمیلی برای '+emailCopyFailures+' عکس انجام نشد، اما عکس‌ها در پنل مدیر قابل بررسی هستند.'
+      : 'همه عکس‌ها با دسته‌بندی مربوط ذخیره شدند و برای تأیید مدیر ارسال شدند. در هر زمان می‌توانید از بخش‌های دیگر عکس‌های بیشتری اضافه کنید.','success');
   }catch(error){
-    showStatus('hostPhotoStatus',error.message||'بارگذاری عکس انجام نشد. دوباره تلاش کنید.','error');
+    renderSelectedPreviews();
+    const progress=uploadedCount
+      ? uploadedCount+' عکس تا این مرحله با موفقیت ذخیره شد؛ عکس‌های باقی‌مانده همچنان انتخاب‌شده‌اند. '
+      : '';
+    showStatus('hostPhotoStatus',progress+(error.message||'بارگذاری عکس انجام نشد. دوباره تلاش کنید.'),'error');
     await loadHostPhotos().catch(()=>{});
   }finally{button.disabled=false;}
 }
@@ -520,7 +630,7 @@ document.getElementById('hostOnboardingForm').addEventListener('change',event=>{
     if(file) document.getElementById(kind==='property'?'hostPropertyDocMeta':'hostTourismPermitMeta').textContent='فایل انتخاب‌شده: '+file.name+' · '+(file.size/1024/1024).toFixed(2)+' مگابایت؛ پس از ثبت ذخیره می‌شود.';
   }
 });
-document.getElementById('hostPhotoFiles').addEventListener('change',renderSelectedPreviews);
+document.querySelectorAll('.host-photo-input').forEach(input=>input.addEventListener('change',renderSelectedPreviews));
 document.getElementById('hostOnboardingForm').addEventListener('submit',saveHostOnboarding);
 document.getElementById('hostAddressForm').addEventListener('submit',saveHostAddress);
 
