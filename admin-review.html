@@ -81,6 +81,24 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:20px}
   <section class="panel" style="margin-top:18px">
     <div class="address-toolbar">
       <div>
+        <h2 style="font-size:17px;margin:0 0 4px;color:#183e32">مدارک اقامتگاه میزبان</h2>
+        <p class="small" style="margin:0">برای مشاهده خصوصی اجاره‌نامه/سند و مجوز گردشگری، شماره موبایل میزبان را وارد کنید.</p>
+      </div>
+    </div>
+    <div class="address-toolbar">
+      <input id="hostDocumentsPhone" type="tel" inputmode="tel" autocomplete="off" maxlength="16"
+        placeholder="شماره موبایل میزبان، مانند 0912xxxxxxx"
+        style="flex:1;min-width:220px;border:1px solid #d6e2d8;border-radius:10px;padding:10px 12px;font:inherit;font-size:12px">
+      <button type="button" class="btn" id="loadHostDocumentsBtn">دریافت مدارک</button>
+    </div>
+    <p id="hostDocumentsMessage" class="message" role="status" aria-live="polite" hidden></p>
+    <div id="hostDocumentsGrid" class="address-grid-admin"></div>
+    <div id="hostDocumentsEmpty" class="empty" hidden>برای این میزبان هنوز مدرکی ثبت نشده است.</div>
+  </section>
+
+  <section class="panel" style="margin-top:18px">
+    <div class="address-toolbar">
+      <div>
         <h2 style="font-size:17px;margin:0 0 4px;color:#183e32">نشانی اقامتگاه‌ها</h2>
         <p class="small" style="margin:0">نشانی کامل و کدپستی فقط در این پنل خصوصی مدیر نمایش داده می‌شود.</p>
       </div>
@@ -106,6 +124,11 @@ const addressEmpty=document.getElementById('addressEmpty');
 const refreshAddressesBtn=document.getElementById('refreshAddressesBtn');
 const addressLoadMoreWrap=document.getElementById('addressLoadMoreWrap');
 const addressLoadMoreBtn=document.getElementById('addressLoadMoreBtn');
+const hostDocumentsPhoneInput=document.getElementById('hostDocumentsPhone');
+const loadHostDocumentsBtn=document.getElementById('loadHostDocumentsBtn');
+const hostDocumentsMessage=document.getElementById('hostDocumentsMessage');
+const hostDocumentsGrid=document.getElementById('hostDocumentsGrid');
+const hostDocumentsEmpty=document.getElementById('hostDocumentsEmpty');
 let selectedStatus='pending',nextCursor=null,loading=false,addressCursor=null,addressLoading=false;
 function showMessage(text,kind=''){
   messageBox.textContent=text||'';
@@ -206,6 +229,69 @@ async function reviewPhoto(photo,decision,note,button){
     showMessage(data.message||'نتیجه بررسی ثبت شد.','success');await loadPhotos(false);
   }catch(error){button.disabled=false;showMessage(error.message||'ثبت نتیجه بررسی انجام نشد.','error');}
 }
+async function loadHostDocuments(){
+  const phone=String(hostDocumentsPhoneInput.value||'').trim();
+  if(!phone){
+    hostDocumentsMessage.textContent='شماره موبایل میزبان را وارد کنید.';
+    hostDocumentsMessage.className='message error';
+    hostDocumentsMessage.hidden=false;
+    hostDocumentsGrid.replaceChildren();
+    hostDocumentsEmpty.hidden=true;
+    return;
+  }
+  loadHostDocumentsBtn.disabled=true;
+  hostDocumentsGrid.replaceChildren();
+  hostDocumentsEmpty.hidden=true;
+  hostDocumentsMessage.textContent='در حال دریافت مدارک خصوصی میزبان...';
+  hostDocumentsMessage.className='message';
+  hostDocumentsMessage.hidden=false;
+  try{
+    const response=await fetch('/api/admin/host-documents?phone='+encodeURIComponent(phone),{
+      method:'GET',credentials:'include',cache:'no-store'
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok){
+      let text=data.message||'دریافت مدارک میزبان انجام نشد.';
+      if(response.status===401)text='برای مشاهده مدارک ابتدا با حساب مدیر وارد سایت شوید.';
+      if(response.status===403)text='این حساب به پنل مدیریت دسترسی ندارد.';
+      throw new Error(text);
+    }
+    const items=[
+      {kind:'property',title:'سند ملک یا قرارداد اجاره',file:data.propertyDocument},
+      {kind:'tourism',title:'مجوز خانه‌مسافر / گردشگری',file:data.tourismPermit}
+    ];
+    items.forEach(item=>{
+      const card=document.createElement('article');card.className='address-card';
+      const title=document.createElement('strong');title.textContent=item.title;
+      const details=document.createElement('p');
+      details.textContent=item.file
+        ? (item.file.name||'فایل بدون نام')+' · '+(Number(item.file.size||0)/1024/1024).toFixed(2)+' مگابایت'
+        : 'هنوز بارگذاری نشده است.';
+      card.append(title,details);
+      if(item.file){
+        const link=document.createElement('a');
+        link.className='btn';
+        link.href='/api/admin/host-documents/'+item.kind+'/file?phone='+encodeURIComponent(phone);
+        link.target='_blank';
+        link.rel='noopener';
+        link.textContent='مشاهده فایل خصوصی';
+        link.style.display='inline-block';
+        link.style.marginTop='8px';
+        link.style.textDecoration='none';
+        card.append(link);
+      }
+      hostDocumentsGrid.append(card);
+    });
+    hostDocumentsEmpty.hidden=items.some(item=>!!item.file);
+    hostDocumentsMessage.textContent='مدارک میزبان '+(data.phoneMasked||'')+' دریافت شد.';
+    hostDocumentsMessage.className='message success';
+    hostDocumentsMessage.hidden=false;
+  }catch(error){
+    hostDocumentsMessage.textContent=error.message||'ارتباط با سرور برقرار نشد.';
+    hostDocumentsMessage.className='message error';
+    hostDocumentsMessage.hidden=false;
+  }finally{loadHostDocumentsBtn.disabled=false;}
+}
 document.querySelectorAll('[data-status]').forEach(button=>{
   button.addEventListener('click',()=>{
     document.querySelectorAll('[data-status]').forEach(item=>item.classList.remove('active'));
@@ -285,6 +371,8 @@ async function loadHostAddresses(append=false){
 }
 refreshAddressesBtn.addEventListener('click',()=>loadHostAddresses(false));
 addressLoadMoreBtn.addEventListener('click',()=>loadHostAddresses(true));
+loadHostDocumentsBtn.addEventListener('click',loadHostDocuments);
+hostDocumentsPhoneInput.addEventListener('keydown',event=>{if(event.key==='Enter')loadHostDocuments();});
 </script>
 </body>
 </html>
