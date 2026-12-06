@@ -1030,6 +1030,41 @@ async function handleHostOnboarding(request, env) {
 }
 
 
+async function notifyAdminPhotoRemovalRequest(env, meta) {
+  if (!env.RESEND_API_KEY) return false;
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.RESEND_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: SUPPORT_SENDER,
+        to: [SUPPORT_EMAIL],
+        subject: "درخواست خروج عکس از گالری مسافران",
+        text: [
+          "یک میزبان درخواست خارج‌کردن عکس از مجموعه فعال را ثبت کرده است.",
+          "",
+          "نام فایل: " + String(meta.name || "photo"),
+          "بخش اقامتگاه: " + String(meta.area || "other"),
+          "شماره میزبان: " + maskPhone(meta.hostPhone),
+          "",
+          "عکس حذف نشده است. برای تأیید یا رد درخواست وارد پنل مدیر شوید:",
+          "https://mosaferan365.ir/admin-review.html"
+        ].join("\n")
+      })
+    });
+    const data = await response.json().catch(() => null);
+    return response.ok && !!data?.id;
+  } catch (error) {
+    console.error("Admin removal request email failed", {
+      errorName: String(error?.name || "Error")
+    });
+    return false;
+  }
+}
+
 async function handleHostAddress(request, env) {
   if (!env.KV_BINDING) {
     return json({ ok: false, message: "فضای ذخیره‌سازی در دسترس نیست." }, 503);
@@ -1220,6 +1255,18 @@ async function handleHostPhotos(request, env) {
           storageStatus: "stored"
         }));
         await kv.put(listKey, JSON.stringify(photos));
+        const removalEmailSent = await notifyAdminPhotoRemovalRequest(env, {
+          ...nextPhoto,
+          hostPhone: session.phone
+        });
+        if (removalEmailSent) {
+          nextPhoto.adminRemovalNotified = true;
+          photos[index] = nextPhoto;
+          await Promise.all([
+            kv.put(metaKey, JSON.stringify({ ...oldMeta, ...nextPhoto, hostPhone: session.phone, storageStatus: "stored" })),
+            kv.put(listKey, JSON.stringify(photos))
+          ]);
+        }
         await kv.put("host:photo:review:" + id + ":" + requestedAt, JSON.stringify({
           photoId: id,
           hostPhone: session.phone,
@@ -1532,10 +1579,12 @@ async function handleAdminPhotoMigration(request, env) {
           size: Number(photo.size || record.size) || 0,
           area: HOST_PHOTO_AREAS.has(photo.area || record.area) ? (photo.area || record.area) : "other",
           uploadedAt: Number(photo.uploadedAt || record.uploadedAt) || Date.now(),
-          reviewStatus: ["pending", "approved", "rejected"].includes(photo.reviewStatus)
+          reviewStatus: ["pending", "approved", "rejected", "removal_requested", "archived"].includes(photo.reviewStatus)
             ? photo.reviewStatus : "pending",
           reviewedAt: Number(photo.reviewedAt) || null,
           reviewNote: String(photo.reviewNote || "").slice(0, 500),
+          previousReviewStatus: String(photo.previousReviewStatus || ""),
+          removalRequestedAt: Number(photo.removalRequestedAt) || null,
           adminNotified: false,
           storageStatus: "stored"
         };
