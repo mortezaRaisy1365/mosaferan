@@ -174,12 +174,12 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
   <section class="panel">
     <div class="panel-head">
       <div class="panel-icon" aria-hidden="true">▧</div>
-      <div><strong>گالری عکس‌های اقامتگاه</strong><p>از بخش‌های مختلف ملک عکس اضافه کنید تا مهمانان تصویر روشنی از محل اقامت داشته باشند.</p></div>
+      <div><strong>بارگذاری عکس‌های اقامتگاه خودتان</strong><p>عکس‌هایی را که شخصاً از داخل و بیرون همین ویلا، سوئیت یا منزل گرفته‌اید از گوشی یا رایانه انتخاب و ارسال کنید.</p></div>
     </div>
-    <p class="note">می‌توانید عکس‌های چندگانه را در چند نوبت اضافه کنید؛ حداکثر ۳۰ عکس فعال برای هر اقامتگاه. برای هر عکس، بخش مربوط را انتخاب کنید. اگر خواستید عکسی از مجموعه خارج شود، درخواست حذف بفرستید؛ عکس فقط پس از بررسی مدیر از مجموعه فعال کنار می‌رود و نسخه اصلی آن محفوظ می‌ماند.</p>
+    <p class="note">این بخش برای بارگذاری فایل عکس‌های واقعی اقامتگاه خودتان است، نه انتخاب عکس آماده از سایت. عکس‌ها را از حافظه گوشی یا رایانه انتخاب کنید؛ می‌توانید در چند نوبت تا ۳۰ عکس فعال اضافه کنید. برای هر عکس، بخش مربوط را مشخص کنید. حذف عکس فقط با تأیید مدیر انجام می‌شود و نسخه اصلی تا آن زمان محفوظ می‌ماند.</p>
     <div class="photo-drop">
-      <strong>افزودن عکس‌های اقامتگاه</strong>
-      <p>هر بار چند عکس انتخاب کنید؛ بعداً هم می‌توانید عکس‌های تازه اضافه کنید.</p>
+      <strong>انتخاب فایل عکس از گوشی یا رایانه</strong>
+      <p>فقط عکس‌های متعلق به همین اقامتگاه را انتخاب کنید. هر بار می‌توانید چند عکس بارگذاری کنید و بعداً عکس‌های تازه بیفزایید.</p>
       <input id="hostPhotoFiles" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
       <div class="photo-guidance">فرمت‌های مجاز: JPG، PNG و WebP. حداکثر حجم هر عکس ۲ مگابایت است. پیشنهاد: نمای بیرونی، نشیمن، اتاق‌خواب‌ها، آشپزخانه، حمام، سرویس بهداشتی، تراس یا بالکن، استخر، حیاط، منظره و پارکینگ را جداگانه عکاسی کنید.</div>
     </div>
@@ -189,7 +189,7 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
     </div>
     <p class="status" id="hostPhotoStatus" role="status" aria-live="polite" hidden></p>
     <div class="separator"></div>
-    <div class="section-label">عکس‌های ثبت‌شده در حساب شما</div>
+    <div class="section-label">عکس‌هایی که از اقامتگاه خودتان بارگذاری کرده‌اید</div>
     <div id="savedHostPhotos" class="saved-grid"></div>
     <p class="empty-photos" id="emptyHostPhotos">هنوز عکسی برای این اقامتگاه ثبت نشده است.</p>
     <p class="security">مدارک و عکس‌ها فقط در فضای خصوصی حساب میزبان ذخیره می‌شوند و لینک عمومی ندارند.</p>
@@ -348,7 +348,7 @@ function renderSavedHostPhotos(){
     img.src='/api/host/photos/'+encodeURIComponent(photo.id)+'?v='+encodeURIComponent(photo.uploadedAt||'');
     img.alt=photo.name||'عکس اقامتگاه';img.loading='lazy';
     const caption=document.createElement('div');caption.className='photo-caption';
-    const name=document.createElement('strong');name.textContent=photo.name||'عکس اقامتگاه';
+    const name=document.createElement('strong');name.textContent=photo.name||'عکس بارگذاری‌شده از اقامتگاه شما';
     const size=document.createElement('span');size.textContent=(Number(photo.size||0)/1024/1024).toFixed(2)+' مگابایت';
     const area=document.createElement('span');area.textContent='بخش: '+(HOST_PHOTO_AREA_LABELS[photo.area]||'سایر بخش‌ها');
     const review=document.createElement('span');review.className='photo-review-status';
