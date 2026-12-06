@@ -42,6 +42,13 @@ h1{font-size:23px;margin:0 0 8px;color:#183e32}
 #message[hidden],#empty[hidden],#loadMoreWrap[hidden]{display:none}
 #loadMoreWrap{text-align:center;margin-top:18px}
 .small{color:var(--muted);font-size:11px;line-height:1.9}
+.address-grid-admin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.address-card{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fbfdfb;min-width:0}
+.address-card strong{display:block;color:#254c3b;font-size:12px;margin-bottom:7px}
+.address-card p{margin:4px 0;color:var(--muted);font-size:11px;line-height:2;overflow-wrap:anywhere}
+.address-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#addressMessage[hidden],#addressEmpty[hidden],#addressLoadMoreWrap[hidden]{display:none}
+#addressLoadMoreWrap{text-align:center;margin-top:14px}
 footer{text-align:center;color:#8b968d;font-size:10px;padding:20px}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.wrap{margin:20px auto;padding:0 12px 35px}h1{font-size:20px}.panel{padding:12px}.grid{grid-template-columns:1fr}.toolbar{align-items:stretch}.filters button{flex:1}.actions .btn{padding:10px 8px}}
@@ -70,8 +77,22 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:20px}
     <div id="loadMoreWrap" hidden><button type="button" class="btn" id="loadMoreBtn">نمایش موارد بیشتر</button></div>
     <p class="small">برای مشاهده عکس‌ها باید با همان شماره موبایلی وارد شده باشید که به‌عنوان شماره مدیر در تنظیمات امن سایت ثبت شده است.</p>
   </section>
+
+  <section class="panel" style="margin-top:18px">
+    <div class="address-toolbar">
+      <div>
+        <h2 style="font-size:17px;margin:0 0 4px;color:#183e32">نشانی اقامتگاه‌ها</h2>
+        <p class="small" style="margin:0">نشانی کامل و کدپستی فقط در این پنل خصوصی مدیر نمایش داده می‌شود.</p>
+      </div>
+      <button type="button" class="btn" id="refreshAddressesBtn">به‌روزرسانی نشانی‌ها</button>
+    </div>
+    <p id="addressMessage" class="message" role="status" aria-live="polite" hidden></p>
+    <div id="addressGrid" class="address-grid-admin"></div>
+    <div id="addressEmpty" class="empty" hidden>هنوز نشانی اقامتگاهی ثبت نشده است.</div>
+    <div id="addressLoadMoreWrap" hidden><button type="button" class="btn" id="addressLoadMoreBtn">نمایش نشانی‌های بیشتر</button></div>
+  </section>
 </main>
-<footer>مسافران | مدیریت بررسی تصاویر</footer>
+<footer>مسافران | مدیریت بررسی تصاویر و نشانی اقامتگاه‌ها</footer>
 <script>
 const grid=document.getElementById('photoGrid');
 const messageBox=document.getElementById('message');
@@ -79,7 +100,13 @@ const emptyBox=document.getElementById('empty');
 const loadMoreWrap=document.getElementById('loadMoreWrap');
 const loadMoreBtn=document.getElementById('loadMoreBtn');
 const refreshBtn=document.getElementById('refreshBtn');
-let selectedStatus='pending',nextCursor=null,loading=false;
+const addressGrid=document.getElementById('addressGrid');
+const addressMessage=document.getElementById('addressMessage');
+const addressEmpty=document.getElementById('addressEmpty');
+const refreshAddressesBtn=document.getElementById('refreshAddressesBtn');
+const addressLoadMoreWrap=document.getElementById('addressLoadMoreWrap');
+const addressLoadMoreBtn=document.getElementById('addressLoadMoreBtn');
+let selectedStatus='pending',nextCursor=null,loading=false,addressCursor=null,addressLoading=false;
 function showMessage(text,kind=''){
   messageBox.textContent=text||'';
   messageBox.className='message'+(kind?' '+kind:'');
@@ -218,6 +245,46 @@ async function refreshAdminPanel(){
 refreshBtn.addEventListener('click',refreshAdminPanel);
 loadMoreBtn.addEventListener('click',()=>loadPhotos(true));
 refreshAdminPanel();
+loadHostAddresses(false);
+async function loadHostAddresses(append=false){
+  if(addressLoading)return;
+  addressLoading=true;refreshAddressesBtn.disabled=true;addressLoadMoreBtn.disabled=true;
+  if(!append){addressGrid.replaceChildren();addressEmpty.hidden=true;addressCursor=null;addressMessage.textContent='در حال دریافت نشانی‌ها...';addressMessage.hidden=false;addressMessage.className='message';}
+  try{
+    const params=new URLSearchParams();
+    if(append&&addressCursor)params.set('cursor',addressCursor);
+    const response=await fetch('/api/admin/host-addresses'+(params.toString()?'?'+params.toString():''),{
+      method:'GET',credentials:'include',cache:'no-store'
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok){
+      let text=data.message||'دریافت نشانی اقامتگاه‌ها انجام نشد.';
+      if(response.status===401)text='برای مشاهده نشانی‌ها ابتدا با حساب مدیر وارد سایت شوید.';
+      if(response.status===403)text='این حساب به پنل مدیریت دسترسی ندارد.';
+      addressMessage.textContent=text;addressMessage.className='message error';addressMessage.hidden=false;
+      return;
+    }
+    const addresses=Array.isArray(data.addresses)?data.addresses:[];
+    addresses.forEach(address=>{
+      const card=document.createElement('article');card.className='address-card';
+      const title=document.createElement('strong');
+      title.textContent=(address.hostName||'میزبان بدون نام')+' · '+(address.hostPhoneMasked||'');
+      const country=document.createElement('p');country.textContent='کشور: '+(address.country||'ثبت نشده');
+      const full=document.createElement('p');full.textContent='آدرس کامل: '+(address.fullAddress||'ثبت نشده');
+      const postal=document.createElement('p');postal.textContent='کد پستی: '+(address.postalCode||'ثبت نشده');
+      const updated=document.createElement('p');updated.textContent='آخرین ویرایش: '+(address.updatedAt?new Date(address.updatedAt).toLocaleString('fa-IR'):'نامشخص');
+      card.append(title,country,full,postal,updated);addressGrid.append(card);
+    });
+    addressCursor=data.nextCursor||null;addressLoadMoreWrap.hidden=!addressCursor;
+    addressEmpty.hidden=addressGrid.children.length>0;
+    addressMessage.hidden=true;
+  }catch(error){
+    addressMessage.textContent=error.message||'ارتباط با سرور برقرار نشد.';
+    addressMessage.className='message error';addressMessage.hidden=false;
+  }finally{addressLoading=false;refreshAddressesBtn.disabled=false;addressLoadMoreBtn.disabled=false;}
+}
+refreshAddressesBtn.addEventListener('click',()=>loadHostAddresses(false));
+addressLoadMoreBtn.addEventListener('click',()=>loadHostAddresses(true));
 </script>
 </body>
 </html>
