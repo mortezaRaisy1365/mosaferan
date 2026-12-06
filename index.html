@@ -963,22 +963,38 @@ function renderAuthState(){
   renderAvatarUI();
 }
 
+let authStateCheckFailed=false;
+let authStateLoadPromise=null;
+
 async function loadAuthState(){
+  if(authStateLoadPromise) return authStateLoadPromise;
+  authStateLoadPromise=(async()=>{
+    try{
+      const response=await fetch('/api/auth/me',{
+        method:'GET',
+        cache:'no-store',
+        credentials:'same-origin'
+      });
+      if(!response.ok) throw new Error('HTTP '+response.status);
+      const data=await response.json().catch(()=>null);
+      if(!data||typeof data.authenticated!=='boolean') throw new Error('پاسخ نشست معتبر نیست.');
+      authState=data.authenticated?{
+        ...data,
+        profileComplete:data.profileComplete===true || !!(data.firstName && data.lastName)
+      }:null;
+      authStateCheckFailed=false;
+    }catch(error){
+      // A network/server failure is not proof that the user has logged out.
+      authStateCheckFailed=true;
+    }
+    renderAuthState();
+    return authState;
+  })();
   try{
-    const response=await fetch('/api/auth/me',{method:'GET',cache:'no-store',credentials:'same-origin'});
-    const data=await response.json().catch(()=>({}));
-    authState=response.ok&&data.authenticated?{
-      ...data,
-      // Older Worker deployments may not yet include profileComplete.
-      // Treat a missing flag as an incomplete profile so the user is
-      // always routed to the registration form instead of the account panel.
-      profileComplete:data.profileComplete===true || !!(data.firstName && data.lastName)
-    }:null;
-  }catch(error){
-    authState=null;
+    return await authStateLoadPromise;
+  }finally{
+    authStateLoadPromise=null;
   }
-  renderAuthState();
-  return authState;
 }
 
 function showProfileStep(){
@@ -1173,7 +1189,19 @@ function showAccountPanel(message){
   document.getElementById('modal').style.display='flex';
 }
 
-function openAccountPanel(){
+async function openAccountPanel(){
+  await loadAuthState();
+
+  if(authStateCheckFailed){
+    openModal('guest');
+    setAuthStatus(
+      'authStatus',
+      'ارتباط با سرور برای بررسی حساب برقرار نشد. هنوز پیامکی ارسال نشده است؛ اتصال را بررسی کنید و دوباره روی «حساب من» بزنید.',
+      'error'
+    );
+    return;
+  }
+
   if(!authState?.authenticated){
     openModal('guest');
     return;
