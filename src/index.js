@@ -61,6 +61,31 @@ async function hmacOtp(secret, phone, code) {
   return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function hashProfilePassword(password) {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const derived = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 120000 },
+    key,
+    256
+  );
+  const toHex = bytes => [...new Uint8Array(bytes)]
+    .map(byte => byte.toString(16).padStart(2, "0")).join("");
+  return {
+    algorithm: "PBKDF2-SHA-256",
+    iterations: 120000,
+    salt: toHex(salt),
+    hash: toHex(derived)
+  };
+}
+
 function safeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let difference = 0;
@@ -453,6 +478,66 @@ async function getSession(request, env) {
   }
 }
 
+async function completeProfile(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
+  const session = await getSession(request, env);
+  if (!session) return json({ ok: false, message: "نشست ورود معتبر نیست. دوباره با پیامک وارد شوید." }, 401);
+
+  const body = await readJson(request);
+  if (!body) return json({ ok: false, message: "اطلاعات ارسالی معتبر نیست." }, 400);
+
+  const firstName = String(body.firstName || "").trim().replace(/\\s+/g, " ").slice(0, 60);
+  const lastName = String(body.lastName || "").trim().replace(/\\s+/g, " ").slice(0, 60);
+  const password = String(body.password || "");
+  const passwordConfirm = String(body.passwordConfirm || "");
+
+  if (firstName.length < 2) {
+    return json({ ok: false, message: "نام باید حداقل ۲ نویسه باشد." }, 400);
+  }
+  if (lastName.length < 2) {
+    return json({ ok: false, message: "نام خانوادگی باید حداقل ۲ نویسه باشد." }, 400);
+  }
+  if (password.length < 8 || password.length > 128) {
+    return json({ ok: false, message: "رمز عبور باید حداقل ۸ و حداکثر ۱۲۸ نویسه باشد." }, 400);
+  }
+  if (password !== passwordConfirm) {
+    return json({ ok: false, message: "رمز عبور و تکرار آن یکسان نیستند." }, 400);
+  }
+
+  try {
+    const passwordRecord = await hashProfilePassword(password);
+    const now = Date.now();
+    const profile = {
+      firstName,
+      lastName,
+      password: passwordRecord,
+      createdAt: now,
+      updatedAt: now
+    };
+    await env.KV_BINDING.put("user:profile:" + session.phone, JSON.stringify(profile));
+
+    session.name = firstName + " " + lastName;
+    const sessionToken = readCookie(request, "mosaferan_session");
+    await env.KV_BINDING.put("session:" + sessionToken, JSON.stringify(session), {
+      expirationTtl: SESSION_TTL_SECONDS
+    });
+
+    return json({
+      ok: true,
+      message: "اطلاعات حساب شما با موفقیت ثبت شد.",
+      firstName,
+      lastName,
+      name: session.name,
+      profileComplete: true
+    });
+  } catch (error) {
+    console.error("Profile completion storage failed", {
+      errorName: String(error?.name || "Error")
+    });
+    return json({ ok: false, message: "ثبت اطلاعات انجام نشد. لطفاً دوباره تلاش کنید." }, 503);
+  }
+}
+
 async function handleApi(request, env) {
   const url = new URL(request.url);
   if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
@@ -460,12 +545,30 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/otp/send") return sendOtp(request, env);
   if (url.pathname === "/api/contact") return sendSupportEmail(request, env);
   if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
+  if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
 
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
     const session = await getSession(request, env);
-    return session
-      ? json({ ok: true, authenticated: true, phone: maskPhone(session.phone), role: session.role, name: session.name })
-      : json({ ok: true, authenticated: false });
+    if (!session) return json({ ok: true, authenticated: false });
+
+    let profile = null;
+    try {
+      const rawProfile = await env.KV_BINDING.get("user:profile:" + session.phone);
+      profile = rawProfile ? JSON.parse(rawProfile) : null;
+    } catch {
+      profile = null;
+    }
+    const profileComplete = !!(profile?.firstName && profile?.lastName);
+    return json({
+      ok: true,
+      authenticated: true,
+      phone: maskPhone(session.phone),
+      role: session.role,
+      name: profileComplete ? profile.firstName + " " + profile.lastName : (session.name || ""),
+      firstName: profile?.firstName || "",
+      lastName: profile?.lastName || "",
+      profileComplete
+    });
   }
 
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
