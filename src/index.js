@@ -2017,6 +2017,111 @@ async function handleHostPhotoFile(request, env, photoId) {
   }
 }
 
+async function handleApi(request, env) {
+  const url = new URL(request.url);
+  if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
+
+  if (url.pathname === "/api/health" && request.method === "GET") {
+    return json({ ok: true, service: "mosaferan-api", status: "healthy", timestamp: Date.now() }, 200, {
+      "cache-control": "no-store"
+    });
+  }
+  if (url.pathname === "/api/otp/send") return sendOtp(request, env);
+  if (url.pathname === "/api/contact") return sendSupportEmail(request, env);
+  if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
+  if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
+  if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
+  if (url.pathname === "/api/host/documents") return handleHostDocumentUpload(request, env);
+  const hostDocumentMatch = /^\/api\/host\/documents\/(property|tourism)\/file$/i.exec(url.pathname);
+  if (hostDocumentMatch) return handleHostDocumentFile(request, env, hostDocumentMatch[1].toLowerCase());
+  if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
+  if (url.pathname === "/api/host/address") return handleHostAddress(request, env);
+  if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
+  if (url.pathname === "/api/admin/host-addresses") return handleAdminHostAddresses(request, env);
+  if (url.pathname === "/api/admin/host-photos/migrate") return handleAdminPhotoMigration(request, env);
+  if (url.pathname === "/api/admin/host-photos") return handleAdminHostPhotos(request, env);
+  const adminDocumentFileMatch = /^\/api\/admin\/host-documents\/(property|tourism)\/file$/i.exec(url.pathname);
+  if (adminDocumentFileMatch) return handleAdminHostDocumentFile(request, env, adminDocumentFileMatch[1].toLowerCase());
+  const adminPhotoFileMatch = /^\/api\/admin\/host-photos\/([0-9a-f-]{36})\/file$/i.exec(url.pathname);
+  if (adminPhotoFileMatch) return handleAdminHostPhotoFile(request, env, adminPhotoFileMatch[1]);
+  const hostPhotoMatch = /^\/api\/host\/photos\/([0-9a-f-]{36})$/i.exec(url.pathname);
+  if (hostPhotoMatch) return handleHostPhotoFile(request, env, hostPhotoMatch[1]);
+
+  if (url.pathname === "/api/auth/me" && request.method === "GET") {
+    const resolvedSession = await resolveSession(request, env);
+    if (!resolvedSession) return json({ ok: true, authenticated: false });
+    const sessionToken = resolvedSession.token;
+    const session = resolvedSession.session;
+
+    // Sliding seven-day session: refresh the KV expiry and browser cookie on account checks.
+    try {
+      await env.KV_BINDING.put("session:" + sessionToken, JSON.stringify(session), {
+        expirationTtl: SESSION_TTL_SECONDS
+      });
+    } catch (error) {
+      console.error("Session renewal failed", {
+        errorName: String(error?.name || "Error")
+      });
+    }
+
+    let profile = null;
+    try {
+      const rawProfile = await env.KV_BINDING.get("user:profile:" + session.phone);
+      profile = rawProfile ? JSON.parse(rawProfile) : null;
+    } catch {
+      profile = null;
+    }
+    const profileComplete = !!(profile?.firstName && profile?.lastName);
+    let avatar = null;
+    try {
+      const rawAvatar = await env.KV_BINDING.get("user:avatar:" + session.phone);
+      avatar = rawAvatar ? JSON.parse(rawAvatar) : null;
+      if (avatar?.kind === "photo" &&
+          (typeof avatar.dataUrl !== "string" || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl))) {
+        avatar = null;
+      }
+    } catch {
+      avatar = null;
+    }
+    const response = json({
+      ok: true,
+      authenticated: true,
+      phone: maskPhone(session.phone),
+      role: session.role,
+      name: profileComplete ? profile.firstName + " " + profile.lastName : (session.name || ""),
+      firstName: profile?.firstName || "",
+      lastName: profile?.lastName || "",
+      avatar,
+      profileComplete
+    }, 200, { "set-cookie": createSessionCookie(sessionToken) });
+    return expireLegacySessionCookies(response);
+  }
+
+  if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+    const tokens = [...new Set([
+      ...readCookieValues(request, SESSION_COOKIE_NAME),
+      ...readCookieValues(request, LEGACY_SESSION_COOKIE_NAME)
+    ])];
+    if (env.KV_BINDING) {
+      await Promise.all(tokens.map(token => env.KV_BINDING.delete("session:" + token)));
+    }
+    const response = json({ ok: true }, 200, {
+      "set-cookie": SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
+        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+    });
+    response.headers.append("Set-Cookie",
+      SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    response.headers.append("Set-Cookie",
+      LEGACY_SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    response.headers.append("Set-Cookie",
+      LEGACY_SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
+        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    return response;
+  }
+
+  return json({ ok: false, message: "مسیر API پیدا نشد." }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
