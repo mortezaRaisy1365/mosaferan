@@ -25,6 +25,7 @@ const HOST_ACCOMMODATION_TYPES = new Set([
   "hostel", "guesthouse", "traditional_hotel", "pension", "eco_lodge",
   "rural_nomadic"
 ]);
+const HOST_RENTAL_TYPES = new Set(["entire", "semi_private", "shared"]);
 
 
 function json(data, status = 200, extraHeaders = {}) {
@@ -760,6 +761,7 @@ async function handleHostOnboarding(request, env) {
         ok: true,
         onboarding: onboarding ? {
           accommodationType: onboarding.accommodationType || "",
+          rentalType: onboarding.rentalType || "",
           status: onboarding.status || "draft",
           submittedAt: onboarding.submittedAt || null,
           propertyDocument: publicHostDocumentMeta(onboarding.propertyDocument),
@@ -785,6 +787,10 @@ async function handleHostOnboarding(request, env) {
   const accommodationType = String(body.accommodationType || "");
   if (!HOST_ACCOMMODATION_TYPES.has(accommodationType)) {
     return json({ ok: false, message: "لطفاً نوع اقامتگاه را انتخاب کنید." }, 400);
+  }
+  const rentalType = String(body.rentalType || "");
+  if (!HOST_RENTAL_TYPES.has(rentalType)) {
+    return json({ ok: false, message: "لطفاً نوع اجاره اقامتگاه را انتخاب کنید." }, 400);
   }
 
   const propertyValidation = validateHostDocument(body.propertyDocument);
@@ -836,6 +842,7 @@ async function handleHostOnboarding(request, env) {
 
     const onboarding = {
       accommodationType,
+      rentalType,
       propertyDocument: publicHostDocumentMeta(propertyDocument),
       tourismPermit: publicHostDocumentMeta(tourismPermit),
       status: "submitted",
