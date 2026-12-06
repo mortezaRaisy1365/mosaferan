@@ -874,6 +874,23 @@ function showAuthStep(stepId,focusId=''){
   }
 }
 
+async function fetchAuthWithTimeout(url,options={},timeoutMs=45000){
+  const Controller=window.AbortController||globalThis.AbortController;
+  if(typeof Controller!=='function') return fetch(url,options);
+  const controller=new Controller();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    return await fetch(url,{...options,signal:controller.signal});
+  }catch(error){
+    if(error?.name==='AbortError'){
+      throw new Error('پاسخ سرور دیر رسید. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.');
+    }
+    throw error;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
 function setAuthStatus(id,message,kind=''){
   const el=document.getElementById(id);
   el.textContent=message||'';
@@ -1279,7 +1296,7 @@ async function sendOtp(){
   button.textContent='در حال ارسال کد...';
   setAuthStatus('authStatus','در حال ارسال پیامک تأیید...');
   try{
-    const response=await fetch('/api/otp/send',{
+    const response=await fetchAuthWithTimeout('/api/otp/send',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       credentials:'same-origin',
@@ -1320,7 +1337,7 @@ async function sendOtpFromOtpStep(){
   button.textContent='در حال ارسال...';
   setAuthStatus('otpStatus','در حال درخواست کد تازه...');
   try{
-    const response=await fetch('/api/otp/send',{
+    const response=await fetchAuthWithTimeout('/api/otp/send',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       credentials:'same-origin',
@@ -1356,24 +1373,33 @@ async function verifyOtp(){
   button.textContent='در حال بررسی...';
   setAuthStatus('otpStatus','در حال بررسی کد تأیید...');
   try{
-    const response=await fetch('/api/otp/verify',{
+    const response=await fetchAuthWithTimeout('/api/otp/verify',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       credentials:'same-origin',
       body:JSON.stringify({phone,code})
-    });
+    },45000);
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok) throw new Error(data.message||'کد تأیید نشد.');
+
     stopOtpCountdown();
-    authState={authenticated:true,role:data.role||userType,phone:data.phone||phone,profileComplete:false};
-    const verifiedState=await loadAuthState();
-    if(!verifiedState){
-      authState={authenticated:true,role:data.role||userType,phone:data.phone||phone,profileComplete:false};
-      renderAuthState();
-    }
-    if(authState?.profileComplete) {
+    authState={
+      authenticated:true,
+      role:data.role||userType,
+      phone:data.phone||phone,
+      profileComplete:data.profileComplete===true ||
+        !!(data.firstName&&data.lastName),
+      firstName:data.firstName||'',
+      lastName:data.lastName||'',
+      name:data.name||'',
+      avatar:null
+    };
+    authStateCheckFailed=false;
+    renderAuthState();
+
+    if(authState.profileComplete){
       showAccountPanel('خوش آمدید. ورود شما به مسافران با موفقیت انجام شد.');
-    } else {
+    }else{
       showProfileStep();
     }
   }catch(error){
@@ -1383,7 +1409,6 @@ async function verifyOtp(){
     button.textContent='تأیید کد و ورود';
   }
 }
-
 function toggleProfilePassword(inputId,button){
   const input=document.getElementById(inputId);
   const visible=input.type==='password';
