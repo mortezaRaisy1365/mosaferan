@@ -671,7 +671,7 @@ async function notifyAdminPhotoUpload(env, record, meta) {
           "شماره میزبان: " + maskPhone(meta.hostPhone),
           "وضعیت: در انتظار بررسی مدیر",
           "",
-          "فایل در فضای خصوصی R2 ذخیره شده و به ایمیل پیوست نشده است.",
+          "فایل در فضای خصوصی ذخیره شده و به ایمیل پیوست نشده است.",
           "برای مشاهده و بررسی عکس وارد پنل خصوصی مدیر شوید:",
           "https://mosaferan365.ir/admin-review.html"
         ].join("\n")
