@@ -123,6 +123,10 @@ footer a{display:block;margin:7px 0}
 .modal-content .btn{width:100%;margin-top:9px}
 .close-btn{background:#edf0ec;color:#526159}
 .modal-content{position:relative;text-align:right;max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain}
+#phoneStep[hidden],#otpStep[hidden],#profileStep[hidden],#accountStep[hidden]{display:none!important}
+#phoneStep:not([hidden]),#otpStep:not([hidden]),#profileStep:not([hidden]),#accountStep:not([hidden]){display:block}
+#otpStep #otpCode{font-size:22px;font-weight:800;letter-spacing:8px;text-align:center;min-height:54px}
+
 .modal-x{position:absolute;left:16px;top:14px;width:34px;height:34px;border:0;border-radius:10px;background:#f3f5f1;color:#586b61;font-size:23px;line-height:1;cursor:pointer}
 .auth-brand-mark{width:45px;height:45px;border-radius:15px;background:linear-gradient(145deg,#276c58,#123d35);display:grid;place-items:center;color:#fff;font-size:24px;margin-bottom:12px}
 .auth-help{font-size:11px;color:var(--muted);line-height:1.9;margin:0 0 10px}
@@ -712,6 +716,29 @@ document.addEventListener('click',e=>{const pop=document.getElementById('calenda
 let authState = null;
 let otpCountdownInterval = null;
 
+function showAuthStep(stepId,focusId=''){
+  const stepIds=['phoneStep','otpStep','profileStep','accountStep'];
+  for(const id of stepIds){
+    const panel=document.getElementById(id);
+    if(!panel) continue;
+    const visible=id===stepId;
+    panel.hidden=!visible;
+    panel.style.display=visible?'block':'none';
+    panel.setAttribute('aria-hidden',visible?'false':'true');
+  }
+  const modalContent=document.querySelector('#modal .modal-content');
+  if(modalContent) modalContent.scrollTop=0;
+  if(focusId){
+    requestAnimationFrame(()=>{
+      const target=document.getElementById(focusId);
+      if(target){
+        target.focus();
+        target.scrollIntoView({block:'nearest',behavior:'smooth'});
+      }
+    });
+  }
+}
+
 function setAuthStatus(id,message,kind=''){
   const el=document.getElementById(id);
   el.textContent=message||'';
@@ -790,10 +817,7 @@ function showProfileStep(){
   stopOtpCountdown();
   document.getElementById('modalTitle').textContent='تکمیل اطلاعات حساب';
   document.getElementById('modalDescription').textContent='یک قدم تا شروع تجربه‌های خوب در مسافران';
-  document.getElementById('phoneStep').hidden=true;
-  document.getElementById('otpStep').hidden=true;
-  document.getElementById('profileStep').hidden=false;
-  document.getElementById('accountStep').hidden=true;
+  showAuthStep('profileStep','profileFirstName');
   const firstName=document.getElementById('profileFirstName');
   const lastName=document.getElementById('profileLastName');
   if(authState?.firstName && !firstName.value) firstName.value=authState.firstName;
@@ -807,10 +831,7 @@ function showAccountPanel(message){
   const isHost=authState?.role==='host';
   document.getElementById('modalTitle').textContent=isHost?'حساب میزبان':'حساب مهمان';
   document.getElementById('modalDescription').textContent='ورود شما به مسافران با موفقیت انجام شده است.';
-  document.getElementById('phoneStep').hidden=true;
-  document.getElementById('otpStep').hidden=true;
-  document.getElementById('profileStep').hidden=true;
-  document.getElementById('accountStep').hidden=false;
+  showAuthStep('accountStep');
   document.getElementById('accountRole').textContent=isHost?'حساب میزبان':'حساب مهمان';
   document.getElementById('accountPhone').textContent=authState?.phone||'شماره تأییدشده';
   document.getElementById('accountStatus').textContent=message||'شماره موبایل شما تأیید شده و ورود شما فعال است.';
@@ -847,10 +868,7 @@ function openModal(type){
   document.getElementById('phone').value='';
   document.getElementById('name').value='';
   document.getElementById('otpCode').value='';
-  document.getElementById('phoneStep').hidden=false;
-  document.getElementById('otpStep').hidden=true;
-  document.getElementById('profileStep').hidden=true;
-  document.getElementById('accountStep').hidden=true;
+  showAuthStep('phoneStep','phone');
   document.getElementById('profileForm').reset();
   setAuthStatus('profileStatus','');
   document.getElementById('sendOtpBtn').disabled=false;
@@ -870,10 +888,8 @@ function closeModal(){
 }
 
 function backToPhone(){
-  document.getElementById('otpStep').hidden=true;
-  document.getElementById('phoneStep').hidden=false;
+  showAuthStep('phoneStep','phone');
   setAuthStatus('authStatus','');
-  setTimeout(()=>document.getElementById('phone').focus(),30);
 }
 
 async function sendOtp(){
@@ -903,13 +919,11 @@ async function sendOtp(){
       if(data.retryAfter) startOtpCountdown(data.retryAfter);
       throw new Error(data.message||'ارسال کد انجام نشد.');
     }
-    document.getElementById('phoneStep').hidden=true;
-    document.getElementById('otpStep').hidden=false;
     document.getElementById('otpInfo').textContent='کد شش‌رقمی به شماره '+(data.phone||phone)+' ارسال شد.';
     document.getElementById('otpCode').value='';
     setAuthStatus('otpStatus','');
+    showAuthStep('otpStep','otpCode');
     startOtpCountdown(data.resendAfter||60);
-    setTimeout(()=>document.getElementById('otpCode').focus(),30);
   }catch(error){
     setAuthStatus('authStatus',error.message||'ارتباط با سامانه پیامک برقرار نشد.','error');
   }finally{
