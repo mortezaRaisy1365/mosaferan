@@ -804,6 +804,10 @@ function openAccountPanel(){
     openModal('guest');
     return;
   }
+  if(authState.profileComplete===false){
+    showProfileStep();
+    return;
+  }
   showAccountPanel();
 }
 
