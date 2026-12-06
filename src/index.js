@@ -486,8 +486,8 @@ async function completeProfile(request, env) {
   const body = await readJson(request);
   if (!body) return json({ ok: false, message: "اطلاعات ارسالی معتبر نیست." }, 400);
 
-  const firstName = String(body.firstName || "").trim().replace(/\\s+/g, " ").slice(0, 60);
-  const lastName = String(body.lastName || "").trim().replace(/\\s+/g, " ").slice(0, 60);
+  const firstName = String(body.firstName || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  const lastName = String(body.lastName || "").trim().replace(/\s+/g, " ").slice(0, 60);
   const password = String(body.password || "");
   const passwordConfirm = String(body.passwordConfirm || "");
 
