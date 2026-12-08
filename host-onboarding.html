@@ -1276,7 +1276,8 @@ async function postHostOnboarding(payload){
   }finally{
     if(timeoutId!==null)clearTimeout(timeoutId);
   }
-  const contentType=response.headers.get('content-type')||'';
+  const contentType=(response.headers.get('content-type')||'').toLowerCase();
+  const isJsonResponse=contentType.includes('application/json')||contentType.includes('+json');
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok){
     const applicationMessage=typeof data?.message==='string'?data.message:'';
@@ -1286,7 +1287,7 @@ async function postHostOnboarding(payload){
       response.status===429||
       response.status>=500||
       (!data&&[403,404,405].includes(response.status))||
-      (!/application\\/(?:[a-z0-9.+-]+\\+)?json/i.test(contentType)&&[403,404,405].includes(response.status));
+      (!isJsonResponse&&[403,404,405].includes(response.status));
     if(edgeOrTransientFailure&&!knownAccessError){
       const submitError=new Error('پاسخ مسیر ارسال کامل دریافت نشد (کد '+response.status+'). فایل‌ها در همین صفحه باقی مانده‌اند؛ دوباره تلاش کنید.');
       submitError.code='HOST_ONBOARDING_NETWORK_FAILURE';
