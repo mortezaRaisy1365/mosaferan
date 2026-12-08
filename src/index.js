@@ -1470,8 +1470,13 @@ async function handleHostPhotoUpload(request, env, session, kv, listKey, readLis
   const areaValue = String(url.searchParams.get("area") || "other");
   const area = HOST_PHOTO_AREAS.has(areaValue) ? areaValue : "other";
   const name = safeStoredFileName(url.searchParams.get("name"), "photo");
+  const uploadId = String(url.searchParams.get("uploadId") || "").slice(0, 64);
   try {
     const photos = await readList();
+    if (uploadId) {
+      const existing = photos.find(photo => photo.uploadId === uploadId);
+      if (existing) return json({ ok: true, message: "این عکس قبلاً ذخیره شده است.", photo: existing, photos, emailNotificationSent: Boolean(existing.adminNotified), duplicate: true });
+    }
     const activeCount = photos.filter(photo => !["rejected", "removal_requested", "archived"].includes(photo.reviewStatus)).length;
     if (activeCount >= MAX_HOST_PHOTO_COUNT) {
       return json({
@@ -1484,7 +1489,7 @@ async function handleHostPhotoUpload(request, env, session, kv, listKey, readLis
     const storageKey = "host:file:photo:" + session.phone + ":" + id;
     const uploadedAt = Date.now();
     const meta = {
-      id, name, mimeType, size: upload.bytes.byteLength, area, uploadedAt,
+      id, uploadId: uploadId || null, name, mimeType, size: upload.bytes.byteLength, area, uploadedAt,
       reviewStatus: "pending", reviewedAt: null, reviewNote: "", adminNotified: false
     };
     const globalMeta = { ...meta, hostPhone: session.phone, storageKey, storageStatus: "stored" };
@@ -1643,10 +1648,16 @@ async function handleHostPhotos(request, env) {
       }
     }
 
+    if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
     const validation = validateHostPhoto(body.photo);
     if (validation.error) return json({ ok: false, message: validation.error }, 400);
     try {
       const photos = await readList();
+      const uploadId = String(body.uploadId || "").slice(0, 64);
+      if (uploadId) {
+        const existing = photos.find(photo => photo.uploadId === uploadId);
+        if (existing) return json({ ok: true, message: "این عکس قبلاً ذخیره شده است.", photo: existing, photos, emailNotificationSent: Boolean(existing.adminNotified), duplicate: true });
+      }
       const activeCount = photos.filter(photo =>
         !["rejected", "removal_requested", "archived"].includes(photo.reviewStatus)
       ).length;
@@ -1663,6 +1674,7 @@ async function handleHostPhotos(request, env) {
       const record = validation.record;
       const meta = {
         id,
+        uploadId: uploadId || null,
         name: record.name,
         mimeType: record.mimeType,
         size: record.size,
