@@ -986,61 +986,6 @@ function readAsDataUrl(file){
     reader.readAsDataURL(file);
   });
 }
-async function uploadHostDocument(file,kind){
-  if(!file)return null;
-  const mimeType=documentMime(file);
-  const label=kind==='property'?'سند مالکیت یا اجاره‌نامه':'مجوز گردشگری';
-  if(!mimeType)throw new Error('فرمت مدرک باید PDF، JPG، PNG یا WebP باشد.');
-  if(file.size<=0||file.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم '+label+' باید حداکثر ۵ مگابایت باشد.');
-  const params=new URLSearchParams({type:kind,name:file.name});
-  showStatus('hostOnboardingStatus','در حال ارسال '+label+' ('+(file.size/1024/1024).toFixed(2)+' مگابایت)...');
-  let response;
-  let timeoutId=null;
-  const controller=new AbortController();
-  try{
-    timeoutId=setTimeout(()=>controller.abort(),45000);
-    response=await fetch('/api/host/documents?'+params.toString(),{
-      method:'POST',
-      headers:{'Content-Type':mimeType},
-      credentials:'same-origin',
-      cache:'no-store',
-      body:file,
-      signal:controller.signal
-    });
-  }catch(error){
-    const timedOut=error?.name==='AbortError';
-    console.warn('Host document upload needs fallback',{kind,errorName:String(error?.name||'Error'),timedOut});
-    const uploadError=new Error(
-      timedOut
-        ?'ارسال مستقیم '+label+' بیش از ۴۵ ثانیه طول کشید؛ مسیر جایگزین امن فعال می‌شود.'
-        :'ارتباط مستقیم هنگام ارسال '+label+' برقرار نشد؛ مسیر جایگزین امن فعال می‌شود.'
-    );
-    uploadError.code='HOST_DOCUMENT_NETWORK_FAILURE';
-    uploadError.documentType=kind;
-    throw uploadError;
-  }finally{
-    if(timeoutId!==null)clearTimeout(timeoutId);
-  }
-  let data={};
-  try{data=await response.json();}catch{}
-  if(!response.ok||!data.ok){
-    // A transient Worker/storage failure should not make a host lose the
-    // selected file. Re-send it through the bounded JSON onboarding fallback.
-    if(response.status===404||response.status===405||response.status===408||response.status>=500){
-      const uploadError=new Error('سرور در مسیر مستقیم بارگذاری پاسخ کامل نداد؛ مسیر جایگزین امن فعال می‌شود.');
-      uploadError.code='HOST_DOCUMENT_NETWORK_FAILURE';
-      uploadError.documentType=kind;
-      uploadError.httpStatus=response.status;
-      throw uploadError;
-    }
-    let message=data.message||('ذخیره '+label+' انجام نشد.');
-    if(response.status===401)message='نشست ورود شما منقضی شده است. دوباره وارد حساب میزبان شوید.';
-    else if(response.status===403)message='دسترسی بارگذاری مدرک تأیید نشد. از حساب میزبان خارج و دوباره وارد شوید.';
-    else if(response.status===413)message='حجم '+label+' از حد مجاز بیشتر است؛ فایل حداکثر ۵ مگابایت باشد.';
-    throw new Error(message+' (کد '+response.status+')');
-  }
-  return data.document||null;
-}
 function loadPhotoForCompression(file){
   return new Promise((resolve,reject)=>{
     const objectUrl=URL.createObjectURL(file);
@@ -1283,6 +1228,7 @@ async function postHostOnboarding(payload){
     const applicationMessage=typeof data?.message==='string'?data.message:'';
     const knownAccessError=/نشست ورود|وارد حساب میزبان|فقط برای حساب‌های میزبان|مبدأ درخواست معتبر نیست/.test(applicationMessage);
     const edgeOrTransientFailure=
+      response.status===403&&!knownAccessError||
       response.status===408||
       response.status===429||
       response.status>=500||
@@ -1300,7 +1246,7 @@ async function postHostOnboarding(payload){
   }
   return data;
 }
-async function hostDocumentFallbackRecord(file){
+async function hostDocumentJsonRecord(file){
   if(!file)return null;
   const mimeType=documentMime(file);
   if(!mimeType)throw new Error('فرمت مدرک باید PDF، JPG، PNG یا WebP باشد.');
@@ -1332,13 +1278,13 @@ async function saveHostOnboarding(event){
       if(!documentMime(propertyFile))throw new Error('فرمت سند ملک یا اجاره‌نامه باید PDF، JPG، PNG یا WebP باشد.');
       if(propertyFile.size<=0||propertyFile.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم سند ملک یا اجاره‌نامه باید حداکثر ۵ مگابایت باشد.');
       showStatus('hostOnboardingStatus','در حال آماده‌سازی سند ملک یا اجاره‌نامه برای ارسال امن...');
-      onboardingPayload.propertyDocument=await hostDocumentFallbackRecord(propertyFile);
+      onboardingPayload.propertyDocument=await hostDocumentJsonRecord(propertyFile);
     }
     if(permitFile){
       if(!documentMime(permitFile))throw new Error('فرمت مجوز گردشگری باید PDF، JPG، PNG یا WebP باشد.');
       if(permitFile.size<=0||permitFile.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم مجوز گردشگری باید حداکثر ۵ مگابایت باشد.');
       showStatus('hostOnboardingStatus','در حال آماده‌سازی مجوز گردشگری برای ارسال امن...');
-      onboardingPayload.tourismPermit=await hostDocumentFallbackRecord(permitFile);
+      onboardingPayload.tourismPermit=await hostDocumentJsonRecord(permitFile);
     }
     showStatus('hostOnboardingStatus','مدارک آماده شد؛ در حال ارسال امن اطلاعات و فایل‌ها...');
     let data;
