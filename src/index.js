@@ -1320,6 +1320,8 @@ async function handleHostAddress(request, env) {
           addressLine: String(address.addressLine || address.fullAddress || ""),
           fullAddress: String(address.fullAddress || address.addressLine || ""),
           postalCode: String(address.postalCode || ""),
+          latitude: address.latitude === null || address.latitude === undefined ? null : Number(address.latitude),
+          longitude: address.longitude === null || address.longitude === undefined ? null : Number(address.longitude),
           updatedAt: Number(address.updatedAt) || null
         } : null
       });
@@ -1339,6 +1341,18 @@ async function handleHostAddress(request, env) {
   const locality = String(body.locality || "").trim().slice(0, 160);
   const addressLine = String(body.addressLine || body.fullAddress || "").trim().slice(0, 1000);
   const postalCode = String(body.postalCode || "").trim().slice(0, 30);
+  const latitudeValue = body.latitude;
+  const longitudeValue = body.longitude;
+  if (latitudeValue === null || latitudeValue === undefined || String(latitudeValue).trim() === "" ||
+      longitudeValue === null || longitudeValue === undefined || String(longitudeValue).trim() === "") {
+    return json({ ok: false, message: "ثبت موقعیت دقیق اقامتگاه روی نقشه الزامی است." }, 400);
+  }
+  const latitude = Number(latitudeValue);
+  const longitude = Number(longitudeValue);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+    return json({ ok: false, message: "مختصات جغرافیایی معتبر نیست." }, 400);
+  }
   if (!country) return json({ ok: false, message: "لطفاً کشور اقامتگاه را مشخص کنید." }, 400);
   const hasHierarchy = !!(province || county || city || locality);
   if (hasHierarchy && country === "ایران" && (!province || !county || !city)) {
@@ -1354,7 +1368,7 @@ async function handleHostAddress(request, env) {
   try {
     const address = {
       countryCode, country, province, county, city, locality, addressLine,
-      fullAddress, postalCode, updatedAt: Date.now()
+      fullAddress, postalCode, latitude, longitude, updatedAt: Date.now()
     };
     await env.KV_BINDING.put(key, JSON.stringify(address));
     return json({ ok: true, message: "نشانی اقامتگاه با موفقیت ذخیره شد.", address });
@@ -1909,6 +1923,8 @@ async function handleAdminHostAddresses(request, env) {
           country: String(address.country || ""),
           fullAddress: String(address.fullAddress || ""),
           postalCode: String(address.postalCode || ""),
+          latitude: address.latitude === null || address.latitude === undefined ? null : Number(address.latitude),
+          longitude: address.longitude === null || address.longitude === undefined ? null : Number(address.longitude),
           updatedAt: Number(address.updatedAt) || null
         };
       } catch {
