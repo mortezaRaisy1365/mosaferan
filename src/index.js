@@ -2354,6 +2354,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/host-upload/documents/chunk") return handleHostDocumentChunk(request, env);
+    if (url.pathname === "/host-upload/photos") return handleHostPhotos(request, env);
     if (url.pathname.startsWith("/api/")) return handleApi(request, env);
     return env.ASSETS.fetch(request);
   }
