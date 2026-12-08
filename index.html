@@ -77,10 +77,10 @@ button,input,select{font:inherit}
 .topbar-calendar{position:relative;flex:0 0 auto}
 .topbar-calendar-button{display:flex;align-items:center;gap:9px;padding:5px 11px;border:1px solid #ffffff35;border-radius:13px;background:#ffffff12;color:#fff;cursor:pointer;text-align:right;transition:background .2s,border-color .2s}
 .topbar-calendar-button:hover,.topbar-calendar-button[aria-expanded="true"]{background:#ffffff20;border-color:#f0c66f88}
-.topbar-calendar-icon{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#f0c66f;color:#174b3f;font-size:19px;line-height:1}
-.topbar-calendar-copy{display:flex;flex-direction:column;line-height:1.55}
-.topbar-calendar-copy small{font-size:9px;color:#d4e5da}
-.topbar-calendar-copy strong{font-size:11px;color:#fff;white-space:nowrap}
+.topbar-calendar-copy{display:flex;flex-direction:column;line-height:1.5;gap:1px}
+.topbar-calendar-copy .topbar-calendar-title{font-size:12px;color:#f0c66f;font-weight:900;white-space:nowrap}
+.topbar-calendar-date{font-size:11px;color:#fff;white-space:nowrap}
+.topbar-calendar-clock{font-size:10px;color:#d4e5da;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .topbar-calendar-chevron{color:#f0c66f;font-size:15px;margin-right:2px}
 .mini-calendar-pop{position:absolute;top:calc(100% + 11px);right:50%;transform:translateX(50%);z-index:35;width:268px;padding:13px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:17px;box-shadow:0 18px 48px #0a251d35}
 .mini-calendar-pop[hidden]{display:none}
@@ -97,9 +97,9 @@ button,input,select{font:inherit}
  .topbar{gap:7px 12px;padding:8px 10px}
  .topbar>span{font-size:10px}
  .topbar-calendar-button{padding:4px 8px;gap:7px}
- .topbar-calendar-icon{width:27px;height:27px;font-size:17px}
- .topbar-calendar-copy small{font-size:8px}
- .topbar-calendar-copy strong{font-size:10px}
+ .topbar-calendar-copy .topbar-calendar-title{font-size:11px}
+ .topbar-calendar-date{font-size:10px}
+ .topbar-calendar-clock{font-size:9px}
  .mini-calendar-pop{right:50%;width:258px}
 }
 header{background:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 22px #173d3010}
@@ -454,8 +454,11 @@ footer a{display:block;margin:7px 0}
 <span>🌿 سفرهای به‌یادماندنی از همین‌جا شروع می‌شوند</span>
 <div class="topbar-calendar">
   <button class="topbar-calendar-button" id="miniCalendarButton" type="button" onclick="toggleMiniCalendar()" aria-haspopup="true" aria-expanded="false" aria-controls="miniCalendarPanel">
-    <span class="topbar-calendar-icon" aria-hidden="true">▦</span>
-    <span class="topbar-calendar-copy"><small>امروز در مسافران</small><strong id="topbarCalendarDate">تقویم شمسی</strong></span>
+    <span class="topbar-calendar-copy">
+      <strong class="topbar-calendar-title">ساعت و تقویم</strong>
+      <span class="topbar-calendar-date" id="topbarCalendarDate">تقویم شمسی</span>
+      <small class="topbar-calendar-clock" id="topbarClock" aria-label="ساعت محلی">--:--</small>
+    </span>
     <span class="topbar-calendar-chevron" aria-hidden="true">⌄</span>
   </button>
   <div class="mini-calendar-pop" id="miniCalendarPanel" dir="rtl" hidden>
@@ -822,9 +825,15 @@ function selectJalaliDate(date,p){const input=document.getElementById(calendarTa
 let miniCalendarYear=0,miniCalendarMonth=0;
 const miniWeekdayFmt=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long'});
 const miniFullDateFmt=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const miniClockFmt=new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function renderTopbarClock(){
+  const clock=document.getElementById('topbarClock');
+  if(clock)clock.textContent=miniClockFmt.format(new Date());
+}
 function renderTopbarCalendarDate(){
   const now=new Date(),p=jalaliParts(now);
   document.getElementById('topbarCalendarDate').textContent=miniWeekdayFmt.format(now)+'، '+faDigits.format(p.day)+' '+jalaliMonthFmt.format(now);
+  renderTopbarClock();
 }
 function toggleMiniCalendar(){
   const panel=document.getElementById('miniCalendarPanel');
@@ -879,6 +888,7 @@ document.addEventListener('click',event=>{
   }
 });
 renderTopbarCalendarDate();
+setInterval(renderTopbarClock,15000);
 document.addEventListener('click',e=>{const pop=document.getElementById('calendarPop');if(pop.style.display==='block'&&!pop.contains(e.target)&&!e.target.classList.contains('jalali-input'))pop.style.display='none'});
 let authState = null;
 let otpCountdownInterval = null;
