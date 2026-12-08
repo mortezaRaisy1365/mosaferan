@@ -9,8 +9,6 @@ const RESEND_WAIT_SECONDS = 60;
 const MAX_SENDS_PER_PHONE_PER_DAY = 10;
 const MAX_SENDS_PER_IP_PER_DAY = 20;
 const MAX_VERIFY_ATTEMPTS = 5;
-const MAX_PASSWORD_LOGIN_ATTEMPTS = 5;
-const PASSWORD_LOGIN_WINDOW_SECONDS = 900;
 // Cloudflare Workers enforces a 100,000-iteration PBKDF2 ceiling.
 const PASSWORD_HASH_ITERATIONS = 100000;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
@@ -108,36 +106,6 @@ async function hashProfilePassword(password) {
     salt: toHex(salt),
     hash: toHex(derived)
   };
-}
-
-async function verifyProfilePassword(password, record) {
-  if (typeof password !== "string" || password.length < 8 || password.length > 128 ||
-      !record || record.algorithm !== "PBKDF2-SHA-256" ||
-      record.iterations !== PASSWORD_HASH_ITERATIONS ||
-      !/^[a-f0-9]{32}$/i.test(String(record.salt || "")) ||
-      !/^[a-f0-9]{64}$/i.test(String(record.hash || ""))) {
-    return false;
-  }
-  try {
-    const salt = new Uint8Array(String(record.salt).match(/.{2}/g).map(byte => parseInt(byte, 16)));
-    const key = await crypto.subtle.importKey(
-      "raw",
-      new TextEncoder().encode(password),
-      { name: "PBKDF2" },
-      false,
-      ["deriveBits"]
-    );
-    const derived = await crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-256", salt, iterations: PASSWORD_HASH_ITERATIONS },
-      key,
-      256
-    );
-    const actualHash = [...new Uint8Array(derived)]
-      .map(byte => byte.toString(16).padStart(2, "0")).join("");
-    return safeEqual(actualHash, record.hash.toLowerCase());
-  } catch {
-    return false;
-  }
 }
 
 function safeEqual(a, b) {
@@ -332,70 +300,6 @@ async function sendOtp(request, env) {
     expiresIn: OTP_TTL_SECONDS,
     resendAfter: RESEND_WAIT_SECONDS
   });
-}
-
-async function startPasswordLogin(request, env) {
-  if (request.method !== "POST") {
-    return json({ ok: false, message: "درخواست نامعتبر است." }, 405);
-  }
-  const body = await readJson(request);
-  if (!body) return json({ ok: false, message: "اطلاعات ارسالی معتبر نیست." }, 400);
-
-  const phone = normaliseIranianPhone(body.phone);
-  const password = String(body.password || "");
-  const role = body.type === "host" ? "host" : "guest";
-  if (!phone || password.length < 8 || password.length > 128) {
-    return json({ ok: false, message: "شماره موبایل یا رمز عبور صحیح نیست." }, 400);
-  }
-  if (!env.KV_BINDING) {
-    return json({ ok: false, message: "سرویس ورود موقتاً در دسترس نیست." }, 503);
-  }
-
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const ipHash = await sha256Hex(ip);
-  const attemptsKey = "password-login:attempts:" + phone + ":" + ipHash;
-  const attempts = Number(await env.KV_BINDING.get(attemptsKey) || 0);
-  if (attempts >= MAX_PASSWORD_LOGIN_ATTEMPTS) {
-    return json({
-      ok: false,
-      message: "تعداد تلاش برای ورود بیش از حد مجاز است. ۱۵ دقیقه بعد دوباره تلاش کنید."
-    }, 429);
-  }
-
-  let profile = null;
-  try {
-    const rawProfile = await env.KV_BINDING.get("user:profile:" + phone);
-    profile = rawProfile ? JSON.parse(rawProfile) : null;
-  } catch (error) {
-    console.error("Password login profile read failed", {
-      errorName: String(error?.name || "Error")
-    });
-    return json({ ok: false, message: "بررسی اطلاعات حساب انجام نشد. دوباره تلاش کنید." }, 503);
-  }
-
-  const passwordValid = await verifyProfilePassword(password, profile?.password);
-  if (!passwordValid) {
-    await env.KV_BINDING.put(
-      attemptsKey,
-      String(attempts + 1),
-      { expirationTtl: PASSWORD_LOGIN_WINDOW_SECONDS }
-    );
-    return json({ ok: false, message: "شماره موبایل یا رمز عبور صحیح نیست." }, 401);
-  }
-
-  await env.KV_BINDING.delete(attemptsKey);
-  const headers = new Headers({ "content-type": "application/json" });
-  for (const headerName of ["Origin", "CF-Connecting-IP", "User-Agent"]) {
-    const value = request.headers.get(headerName);
-    if (value) headers.set(headerName, value);
-  }
-  const name = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
-  const otpRequest = new Request(request.url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ phone, type: role, name })
-  });
-  return sendOtp(otpRequest, env);
 }
 
 async function sendSupportEmail(request, env) {
@@ -2143,7 +2047,6 @@ async function handleApi(request, env) {
     });
   }
   if (url.pathname === "/api/otp/send") return sendOtp(request, env);
-  if (url.pathname === "/api/auth/password/start") return startPasswordLogin(request, env);
   if (url.pathname === "/api/contact") return sendSupportEmail(request, env);
   if (url.pathname === "/api/otp/verify") return verifyOtp(request, env);
   if (url.pathname === "/api/profile/complete") return completeProfile(request, env);
