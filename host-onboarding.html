@@ -707,6 +707,25 @@ async function initHostLocationMap(){
     setHostLocationMessage('نقشه آنلاین بارگذاری نشد. می‌توانید دکمه «ثبت موقعیت فعلی» را بزنید یا مختصات عرض و طول جغرافیایی را دستی وارد کنید.',true);
   }
 }
+function observeHostLocationMap(){
+  const mapElement=document.getElementById('hostLocationMap');
+  if(!mapElement||mapElement.dataset.initialized==='true'||mapElement.dataset.observing==='true')return;
+  setHostLocationMessage('نقشه برای سریع‌تر باز شدن صفحه، هنگام رسیدن به این بخش بارگذاری می‌شود.');
+  if(!('IntersectionObserver' in window)){
+    initHostLocationMap();
+    return;
+  }
+  mapElement.dataset.observing='true';
+  const observer=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting)){
+      observer.disconnect();
+      mapElement.dataset.observing='false';
+      initHostLocationMap();
+    }
+  },{rootMargin:'280px 0px',threshold:0.01});
+  observer.observe(mapElement);
+}
+
 function currentAddressFormValues(){
   const countrySelect=document.getElementById('hostCountry');
   const isIran=countrySelect.value==='IR';
@@ -1390,13 +1409,13 @@ async function requestHostPhotoRemoval(id,button){
     showStatus('hostPhotoStatus',error.message||'ثبت درخواست حذف انجام نشد.','error');
   }
 }
-async function loadHostAddress(){
+async function loadHostAddress(applyToForm=true){
   const response=await fetch('/api/host/address',{method:'GET',credentials:'include',cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.message||'دریافت نشانی اقامتگاه انجام نشد.');
   if(data.address){
     hostServerAddress=data.address;
-    applyHostAddressToForm(data.address);
+    if(applyToForm)applyHostAddressToForm(data.address);
     showStatus('hostAddressStatus','نشانی قبلی شما بارگذاری شد؛ در صورت نیاز آن را ویرایش و ذخیره کنید.','success');
   }
 }
@@ -1539,17 +1558,37 @@ async function initHostPage(){
   }
 
   document.getElementById('hostPage').hidden=false;
-  try{await loadAddressReferenceData();}
-  catch(error){setAddressDataStatus(error.message||'دریافت فهرست نشانی انجام نشد.',true);}
-  try{await loadHostOnboarding();}
-  catch(error){showStatus('hostOnboardingStatus',error.message||'دریافت اطلاعات اقامتگاه انجام نشد.','error');}
-  try{await loadHostPhotos();}
-  catch(error){showStatus('hostPhotoStatus',error.message||'دریافت عکس‌های قبلی انجام نشد.','error');}
-  try{await loadHostAddress();}
-  catch(error){showStatus('hostAddressStatus',error.message||'دریافت نشانی قبلی انجام نشد.','error');}
+
+  // Photos are below the main form; load them in the background so they
+  // never delay address and accommodation editing.
+  loadHostPhotos().catch(error=>{
+    showStatus('hostPhotoStatus',error.message||'دریافت عکس‌های قبلی انجام نشد.','error');
+  });
+
+  // These independent requests used to run one after another. Start them
+  // together and restore the address only after the reference lists arrive.
+  const [referenceResult,onboardingResult,addressResult]=await Promise.allSettled([
+    loadAddressReferenceData(),
+    loadHostOnboarding(),
+    loadHostAddress(false)
+  ]);
+  if(referenceResult.status==='rejected'){
+    setAddressDataStatus(referenceResult.reason?.message||'دریافت فهرست نشانی انجام نشد.',true);
+  }
+  if(onboardingResult.status==='rejected'){
+    showStatus('hostOnboardingStatus',onboardingResult.reason?.message||'دریافت اطلاعات اقامتگاه انجام نشد.','error');
+  }
+  if(addressResult.status==='rejected'){
+    showStatus('hostAddressStatus',addressResult.reason?.message||'دریافت نشانی قبلی انجام نشد.','error');
+  }
+  if(hostServerAddress&&hostAddressReferenceData){
+    applyHostAddressToForm(hostServerAddress);
+  }
   try{await restoreHostDraft();}
   catch(error){setHostDraftStatus(error.message||'بازیابی پیشرفت قبلی انجام نشد.',true);}
-  await initHostLocationMap();
+
+  // The map loads only when the host scrolls near the location section.
+  observeHostLocationMap();
 }
 initHostPage();
 </script>
