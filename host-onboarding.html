@@ -915,29 +915,21 @@ async function restoreHostDraft(){
   hostDraftCache=draft;
   hostDraftRestoring=true;
   try{
-    if(draft.accommodationType){
+    if(draft.accommodationType && !hostOnboardingState?.accommodationType){
       document.querySelectorAll('input[name="accommodationType"]').forEach(input=>{
         input.checked=input.value===draft.accommodationType;
       });
     }
-    if(draft.rentalType){
+    if(draft.rentalType && !hostOnboardingState?.rentalType){
       document.querySelectorAll('input[name="rentalType"]').forEach(input=>{
         input.checked=input.value===draft.rentalType;
       });
     }
     markSelectedTypes();
-    if(draft.address){
-      applyHostAddressToForm({
-        ...(hostServerAddress||{}),
-        ...draft.address,
-        countryCode:draft.address.countryCode||hostServerAddress?.countryCode||'',
-        country:draft.address.country||hostServerAddress?.country||'ایران',
-        province:draft.address.province||hostServerAddress?.province||'',
-        county:draft.address.county||hostServerAddress?.county||'',
-        city:draft.address.city||hostServerAddress?.city||'',
-        locality:draft.address.locality||hostServerAddress?.locality||'',
-        addressLine:draft.address.addressLine||draft.address.fullAddress||hostServerAddress?.addressLine||hostServerAddress?.fullAddress||''
-      });
+    // Server data is authoritative. Restore the local address draft only
+    // when no saved server address exists, so stale local data cannot overwrite it.
+    if(draft.address && !hostServerAddress){
+      applyHostAddressToForm(draft.address);
     }
     const propertyFile=draft.documents?.property;
     const permitFile=draft.documents?.permit;
