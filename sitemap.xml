@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://mosaferan365.ir/</loc>
-    <lastmod>2026-12-08</lastmod>
-  </url>
-  <url>
-    <loc>https://mosaferan365.ir/terms.html</loc>
-  </url>
-  <url>
-    <loc>https://mosaferan365.ir/guide/choosing-accommodation.html</loc>
-    <lastmod>2026-12-08</lastmod>
-  </url>
+  <url><loc>https://mosaferan365.ir/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://mosaferan365.ir/terms.html</loc></url>
+  <url><loc>https://mosaferan365.ir/guide/index.html</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://mosaferan365.ir/guide/choosing-accommodation.html</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://mosaferan365.ir/guide/north-villa-rental-guide.html</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://mosaferan365.ir/guide/forest-cabin-rental-checklist.html</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://mosaferan365.ir/guide/pool-villa-rental-checklist.html</loc><lastmod>2026-12-08</lastmod></url>
 </urlset>
