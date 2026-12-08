@@ -1128,8 +1128,21 @@ async function handleHostDocumentChunk(request, env) {
     }
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const chunkKey = baseKey + ":chunk:" + index;
     try {
-      await kv.put(baseKey + ":chunk:" + index, bytes.buffer, { expirationTtl: 3600 });
+      const previousChunk = await kv.get(chunkKey, "arrayBuffer");
+      if (previousChunk) {
+        const previousBytes = new Uint8Array(previousChunk);
+        let identical = previousBytes.length === bytes.length;
+        if (identical) {
+          for (let i = 0; i < bytes.length; i++) {
+            if (previousBytes[i] !== bytes[i]) { identical = false; break; }
+          }
+        }
+        if (identical) return json({ ok: true, index, receivedBytes: bytes.length, duplicate: true });
+        return json({ ok: false, message: "این بخش قبلاً با محتوای متفاوت ثبت شده است؛ بارگذاری را از ابتدا شروع کنید." }, 409);
+      }
+      await kv.put(chunkKey, bytes.buffer, { expirationTtl: 3600 });
       return json({ ok: true, index, receivedBytes: bytes.length });
     } catch (error) {
       console.error("Host document chunk write failed", { index, errorName: String(error?.name || "Error") });
