@@ -124,12 +124,12 @@ header{background:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 22px #1
 .navlinks{display:flex;align-items:center;gap:26px;color:#50635a;font-size:14px;font-weight:600}
 .navlinks a:hover{color:var(--gold)}
 .navactions{display:flex;align-items:center;gap:9px;flex-wrap:nowrap}
-.nav-auth-link{border:0;background:transparent;color:var(--green);font-weight:800;padding:8px 10px;cursor:pointer;white-space:nowrap}
-.nav-auth-link:hover{color:var(--gold)}
 .btn{border:0;border-radius:12px;padding:10px 17px;cursor:pointer;font-weight:700;transition:.2s}
 .btn:hover{transform:translateY(-2px)}
 .btn-outline{background:#fff;color:var(--green);border:1px solid #d9e2dc}
 .btn-primary{background:var(--green);color:white;box-shadow:0 7px 18px #174b3f25}
+#guestLoginBtn{background:#eaff00;color:#26320a;border:1px solid #d3e900;box-shadow:0 5px 14px #c9dc0038}
+#hostRegisterBtn{background:#39ff14;color:#12340d;border:1px solid #25e900;box-shadow:0 5px 14px #39ff1438}
 .hero{max-width:1180px;margin:28px auto 0;padding:0 24px}
 .hero-panel{min-height:440px;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(90deg,#102e27 0%,#153f35 58%,#174b3f 100%);display:flex;align-items:center;padding:55px 7%;color:#fff}.hero-cabin{position:absolute;z-index:0;left:0;top:0;width:49%;height:100%;object-fit:cover;object-position:center;display:block;mask-image:linear-gradient(to right,#000 72%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 72%,transparent 100%)}.hero-copy{position:relative;z-index:2;margin-right:0;margin-left:auto;max-width:52%;text-align:right;text-shadow:0 2px 12px #071d18aa}
 .hero-copy{max-width:590px}
@@ -492,7 +492,7 @@ footer a{display:block;margin:7px 0}
 <header><div class="navwrap">
 <a class="brand" href="#"><span class="brandmark">⌂</span> مسافران</a>
 <nav class="navlinks"><a href="#destinations">مقصدهای محبوب</a><a href="#stays">اقامتگاه‌ها</a><a href="/guide/index.html">راهنمای سفر</a><a href="#why">چرا مسافران؟</a><a href="#about">با ما آشنا شو</a><a href="#memories">خاطرات شما</a><a href="#download">دانلود اپلیکیشن</a><a href="/terms.html">قوانین و مقررات</a></nav>
-<div class="navactions"><button class="nav-auth-link" id="navAuthLink" type="button" onclick="openModal('guest')">ورود / ثبت‌نام</button><button class="btn btn-outline" id="guestLoginBtn" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" onclick="openModal('host')">میزبان شوید</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden><span class="account-nav-name" id="accountNavName">حساب من</span></button></div>
+<div class="navactions"><button class="btn btn-outline" id="guestLoginBtn" type="button" onclick="openModal('guest')">ورود مهمان</button><button class="btn btn-primary" id="hostRegisterBtn" type="button" onclick="openModal('host')">ورود میزبان</button><button class="btn btn-outline account-btn" id="accountBtn" type="button" onclick="openAccountPanel()" hidden><span class="account-nav-name" id="accountNavName">حساب من</span></button></div>
 </div></header>
 <main>
 <section class="hero"><div class="hero-panel"><img class="hero-cabin" src="/images/hero-cabin.webp?v=2" alt="کلبه چوبی کوهستانی در میان جنگل مه‌آلود" loading="eager" fetchpriority="high" decoding="async"><div class="hero-copy">
