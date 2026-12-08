@@ -23,6 +23,8 @@ const MAX_SUPPORT_MESSAGES_PER_IP_PER_DAY = 5;
 const MAX_AVATAR_BYTES = 128 * 1024;
 const AVATAR_PRESETS = new Set(["leaf", "mountain", "flower", "wave", "sunrise", "sparkle"]);
 const MAX_HOST_DOCUMENT_BYTES = 5 * 1024 * 1024;
+const MAX_HOST_DOCUMENT_CHUNK_BYTES = 256 * 1024;
+const MAX_HOST_DOCUMENT_CHUNK_COUNT = Math.ceil(MAX_HOST_DOCUMENT_BYTES / MAX_HOST_DOCUMENT_CHUNK_BYTES);
 const MAX_HOST_ONBOARDING_REQUEST_BYTES = 15 * 1024 * 1024;
 const MAX_HOST_PHOTO_BYTES = 2 * 1024 * 1024;
 const MAX_HOST_PHOTO_COUNT = 30;
@@ -1040,6 +1042,166 @@ async function handleHostDocumentUpload(request, env) {
     console.error("Host document KV upload failed", { errorName: String(error?.name || "Error"), errorMessage: String(error?.message || "No details").slice(0, 160) });
     return json({ ok: false, message: "ذخیره مدرک در فضای خصوصی انجام نشد. دوباره تلاش کنید." }, 503);
   }
+}
+
+async function handleHostDocumentChunk(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی خصوصی فایل‌ها در دسترس نیست." }, 503);
+  const session = await getSession(request, env);
+  if (!session) return json({ ok: false, message: "برای بارگذاری مدرک ابتدا وارد حساب میزبان شوید." }, 401);
+  if (session.role !== "host") return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
+
+  const body = await readHostOnboardingJson(request);
+  if (!body || typeof body !== "object") return json({ ok: false, message: "درخواست بارگذاری معتبر نیست." }, 400);
+  const action = String(body.action || "");
+  const uploadId = String(body.uploadId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return json({ ok: false, message: "شناسه بارگذاری معتبر نیست." }, 400);
+
+  const kv = env.KV_BINDING;
+  const baseKey = "host:document:upload:" + session.phone + ":" + uploadId;
+  const metaKey = baseKey + ":meta";
+
+  if (action === "start") {
+    const documentType = String(body.type || "");
+    const mimeType = String(body.mimeType || "").toLowerCase();
+    const size = Number(body.size);
+    const totalChunks = Number(body.totalChunks);
+    if (!["property", "tourism"].includes(documentType)) return json({ ok: false, message: "نوع مدرک معتبر نیست." }, 400);
+    if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+      return json({ ok: false, message: "فرمت مدرک باید PDF، JPG، PNG یا WebP باشد." }, 400);
+    }
+    if (!Number.isInteger(size) || size <= 0 || size > MAX_HOST_DOCUMENT_BYTES) {
+      return json({ ok: false, message: "حجم هر مدرک باید حداکثر ۵ مگابایت باشد." }, 413);
+    }
+    const expectedChunks = Math.ceil(size / MAX_HOST_DOCUMENT_CHUNK_BYTES);
+    if (!Number.isInteger(totalChunks) || totalChunks !== expectedChunks ||
+        totalChunks < 1 || totalChunks > MAX_HOST_DOCUMENT_CHUNK_COUNT) {
+      return json({ ok: false, message: "تعداد بخش‌های فایل با حجم آن مطابقت ندارد." }, 400);
+    }
+    const meta = {
+      uploadId,
+      type: documentType,
+      name: safeStoredFileName(body.name, "document"),
+      mimeType,
+      size,
+      totalChunks,
+      chunkBytes: MAX_HOST_DOCUMENT_CHUNK_BYTES,
+      startedAt: Date.now()
+    };
+    try {
+      await kv.put(metaKey, JSON.stringify(meta), { expirationTtl: 3600 });
+      return json({ ok: true, uploadId, totalChunks, chunkBytes: MAX_HOST_DOCUMENT_CHUNK_BYTES });
+    } catch (error) {
+      console.error("Host document chunk start failed", { errorName: String(error?.name || "Error") });
+      return json({ ok: false, message: "شروع بارگذاری مدرک انجام نشد. دوباره تلاش کنید." }, 503);
+    }
+  }
+
+  let meta = null;
+  try {
+    const raw = await kv.get(metaKey);
+    meta = raw ? JSON.parse(raw) : null;
+  } catch {}
+  if (!meta || meta.uploadId !== uploadId || !["property", "tourism"].includes(meta.type)) {
+    return json({ ok: false, message: "نشست بارگذاری منقضی شده است. فایل را دوباره انتخاب کنید." }, 404);
+  }
+
+  if (action === "chunk") {
+    const index = Number(body.index);
+    const encoded = String(body.chunkBase64 || "");
+    if (!Number.isInteger(index) || index < 0 || index >= meta.totalChunks) {
+      return json({ ok: false, message: "شماره بخش فایل معتبر نیست." }, 400);
+    }
+    const maxEncodedLength = Math.ceil(MAX_HOST_DOCUMENT_CHUNK_BYTES / 3) * 4 + 4;
+    if (!encoded || encoded.length > maxEncodedLength || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      return json({ ok: false, message: "داده بخش فایل معتبر نیست." }, 400);
+    }
+    let binary;
+    try { binary = atob(encoded); }
+    catch { return json({ ok: false, message: "خواندن بخش فایل انجام نشد." }, 400); }
+    const expectedSize = index === meta.totalChunks - 1
+      ? meta.size - index * MAX_HOST_DOCUMENT_CHUNK_BYTES
+      : MAX_HOST_DOCUMENT_CHUNK_BYTES;
+    if (!binary.length || binary.length !== expectedSize || binary.length > MAX_HOST_DOCUMENT_CHUNK_BYTES) {
+      return json({ ok: false, message: "حجم یکی از بخش‌های فایل با اندازه اصلی مطابقت ندارد." }, 400);
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    try {
+      await kv.put(baseKey + ":chunk:" + index, bytes.buffer, { expirationTtl: 3600 });
+      return json({ ok: true, index, receivedBytes: bytes.length });
+    } catch (error) {
+      console.error("Host document chunk write failed", { index, errorName: String(error?.name || "Error") });
+      return json({ ok: false, message: "ذخیره موقت یکی از بخش‌های مدرک انجام نشد. همان بخش را دوباره ارسال کنید." }, 503);
+    }
+  }
+
+  if (action === "complete") {
+    try {
+      const fileBytes = new Uint8Array(meta.size);
+      let offset = 0;
+      for (let index = 0; index < meta.totalChunks; index++) {
+        const chunkKey = baseKey + ":chunk:" + index;
+        let stored = null;
+        for (let attempt = 0; attempt < 6 && !stored; attempt++) {
+          stored = await kv.get(chunkKey, "arrayBuffer");
+          if (!stored && attempt < 5) await new Promise(resolve => setTimeout(resolve, 180));
+        }
+        if (!stored) {
+          return json({ ok: false, message: "بخشی از مدرک هنوز به فضای ذخیره‌سازی نرسیده است. دوباره ثبت را بزنید." }, 503);
+        }
+        const chunk = new Uint8Array(stored);
+        fileBytes.set(chunk, offset);
+        offset += chunk.length;
+      }
+      if (offset !== meta.size || !isValidStoredFileContent(fileBytes, meta.mimeType)) {
+        return json({ ok: false, message: "محتوای فایل با فرمت اعلام‌شده مطابقت ندارد؛ فایل را دوباره انتخاب کنید." }, 400);
+      }
+
+      const documentKey = "host:document:" + meta.type + ":" + session.phone;
+      const previousRaw = await kv.get(documentKey);
+      let previousRecord = null;
+      try { previousRecord = previousRaw ? JSON.parse(previousRaw) : null; } catch {}
+      const storageKey = "host:file:document:" + session.phone + ":" + meta.type + ":" + crypto.randomUUID();
+      const record = {
+        name: meta.name,
+        mimeType: meta.mimeType,
+        size: fileBytes.byteLength,
+        storageKey,
+        uploadedAt: Date.now()
+      };
+      await kv.put(storageKey, fileBytes.buffer.slice(fileBytes.byteOffset, fileBytes.byteOffset + fileBytes.byteLength));
+      try {
+        await kv.put(documentKey, JSON.stringify(record));
+      } catch (error) {
+        await Promise.allSettled([kv.delete(storageKey)]);
+        throw error;
+      }
+      if (previousRecord?.storageKey && previousRecord.storageKey !== storageKey) {
+        try { await kv.delete(previousRecord.storageKey); }
+        catch (cleanupError) {
+          console.error("Previous chunk-upload document cleanup failed", { errorName: String(cleanupError?.name || "Error") });
+        }
+      }
+      const cleanup = [kv.delete(metaKey)];
+      for (let index = 0; index < meta.totalChunks; index++) cleanup.push(kv.delete(baseKey + ":chunk:" + index));
+      await Promise.allSettled(cleanup);
+      return json({
+        ok: true,
+        message: meta.type === "property" ? "مدرک مالکیت یا اجاره‌نامه در فضای خصوصی ذخیره شد." : "مجوز گردشگری در فضای خصوصی ذخیره شد.",
+        document: publicHostDocumentMeta(record)
+      });
+    } catch (error) {
+      console.error("Host document chunk assembly failed", {
+        errorName: String(error?.name || "Error"),
+        errorMessage: String(error?.message || "No details").slice(0, 120)
+      });
+      return json({ ok: false, message: "تجمیع و ذخیره نهایی مدرک انجام نشد. دوباره تلاش کنید." }, 503);
+    }
+  }
+
+  return json({ ok: false, message: "عملیات بارگذاری شناخته نشد." }, 400);
 }
 
 async function handleHostOnboarding(request, env) {
@@ -2095,6 +2257,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/profile/avatar") return updateProfileAvatar(request, env);
   if (url.pathname === "/api/admin/host-documents") return handleAdminHostDocuments(request, env);
   if (url.pathname === "/api/host/documents") return handleHostDocumentUpload(request, env);
+  if (url.pathname === "/api/host/documents/chunk") return handleHostDocumentChunk(request, env);
   const hostDocumentMatch = /^\/api\/host\/documents\/(property|tourism)\/file$/i.exec(url.pathname);
   if (hostDocumentMatch) return handleHostDocumentFile(request, env, hostDocumentMatch[1].toLowerCase());
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
