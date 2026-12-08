@@ -598,31 +598,29 @@ function expireLegacySessionCookies(response) {
 
 async function resolveSession(request, env) {
   if (!env.KV_BINDING) return null;
-  // Browsers can temporarily retain duplicate cookies (host-only and domain-wide).
-  // Check every candidate instead of trusting the first stale cookie value.
+  // Check duplicate current/legacy cookie candidates concurrently instead of
+  // waiting for each KV lookup in sequence.
   const candidates = [
     ...readCookieValues(request, SESSION_COOKIE_NAME),
     ...readCookieValues(request, LEGACY_SESSION_COOKIE_NAME)
   ];
-  let bestMatch = null;
-  for (const token of candidates) {
+  const matches = await Promise.all(candidates.map(async token => {
     try {
       const raw = await env.KV_BINDING.get("session:" + token);
-      if (!raw) continue;
+      if (!raw) return null;
       const session = JSON.parse(raw);
       if (!session || !/^09\d{9}$/.test(String(session.phone || "")) ||
-          (session.role !== "host" && session.role !== "guest")) continue;
-      const createdAt = Number(session.createdAt) || 0;
-      const bestCreatedAt = Number(bestMatch?.session?.createdAt) || 0;
-      if (!bestMatch || createdAt > bestCreatedAt) {
-        bestMatch = { token, session };
-      }
+          (session.role !== "host" && session.role !== "guest")) return null;
+      return { token, session };
     } catch {
-      // Continue to the next cookie candidate if a stale value cannot be read.
+      return null;
     }
-  }
-  return bestMatch;
+  }));
+  return matches.filter(Boolean).sort((a,b)=>
+    (Number(b.session.createdAt)||0)-(Number(a.session.createdAt)||0)
+  )[0] || null;
 }
+
 
 async function getSession(request, env) {
   const resolved = await resolveSession(request, env);
@@ -2106,35 +2104,33 @@ async function handleApi(request, env) {
     const sessionToken = resolvedSession.token;
     const session = resolvedSession.session;
 
-    // Sliding 30-day session: refresh the KV expiry and HttpOnly browser cookie on account checks.
-    try {
-      await env.KV_BINDING.put("session:" + sessionToken, JSON.stringify(session), {
+    // Renew the session and read profile/avatar in parallel. None of these
+    // independent KV operations needs to wait for another one to finish.
+    const [renewalResult, profileResult, avatarResult] = await Promise.allSettled([
+      env.KV_BINDING.put("session:" + sessionToken, JSON.stringify(session), {
         expirationTtl: SESSION_TTL_SECONDS
-      });
-    } catch (error) {
+      }),
+      env.KV_BINDING.get("user:profile:" + session.phone),
+      env.KV_BINDING.get("user:avatar:" + session.phone)
+    ]);
+    if (renewalResult.status === "rejected") {
       console.error("Session renewal failed", {
-        errorName: String(error?.name || "Error")
+        errorName: String(renewalResult.reason?.name || "Error")
       });
     }
 
     let profile = null;
-    try {
-      const rawProfile = await env.KV_BINDING.get("user:profile:" + session.phone);
-      profile = rawProfile ? JSON.parse(rawProfile) : null;
-    } catch {
-      profile = null;
+    if (profileResult.status === "fulfilled" && profileResult.value) {
+      try { profile = JSON.parse(profileResult.value); } catch { profile = null; }
     }
     const profileComplete = !!(profile?.firstName && profile?.lastName);
     let avatar = null;
-    try {
-      const rawAvatar = await env.KV_BINDING.get("user:avatar:" + session.phone);
-      avatar = rawAvatar ? JSON.parse(rawAvatar) : null;
+    if (avatarResult.status === "fulfilled" && avatarResult.value) {
+      try { avatar = JSON.parse(avatarResult.value); } catch { avatar = null; }
       if (avatar?.kind === "photo" &&
           (typeof avatar.dataUrl !== "string" || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar.dataUrl))) {
         avatar = null;
       }
-    } catch {
-      avatar = null;
     }
     const response = json({
       ok: true,
