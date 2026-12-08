@@ -1388,7 +1388,7 @@ async function uploadHostPhotos(){
         let response;
         let usedFallback=false;
         try{
-          response=await fetch('/api/host/photos?'+params.toString(),{
+          response=await fetch('/host-upload/photos?'+params.toString(),{
             method:'POST',headers:{'Content-Type':photo.mimeType},credentials:'same-origin',
             cache:'no-store',body:photo.blob
           });
@@ -1396,7 +1396,7 @@ async function uploadHostPhotos(){
           console.warn('Direct host photo upload failed; retrying through JSON fallback.',String(networkError?.name||'Error'));
           usedFallback=true;
           const dataUrl=await readAsDataUrl(photo.blob);
-          response=await fetch('/api/host/photos',{
+          response=await fetch('/host-upload/photos',{
             method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
             cache:'no-store',
             body:JSON.stringify({uploadId,photo:{name:photo.name,mimeType:photo.mimeType,area:group.area,dataUrl}})
