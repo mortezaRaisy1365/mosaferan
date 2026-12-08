@@ -80,7 +80,22 @@ button,input,select{font:inherit}
 .topbar-calendar-copy{display:flex;flex-direction:column;line-height:1.5;gap:1px}
 .topbar-calendar-copy .topbar-calendar-title{font-size:12px;color:#f0c66f;font-weight:900;white-space:nowrap}
 .topbar-calendar-date{font-size:11px;color:#fff;white-space:nowrap}
-.topbar-calendar-clock{font-size:10px;color:#d4e5da;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.topbar-calendar-clock{
+  display:inline-block;
+  margin-top:2px;
+  padding:2px 8px;
+  border-radius:8px;
+  background:#ffffff20;
+  color:#fff;
+  font-size:15px;
+  font-weight:900;
+  line-height:1.55;
+  letter-spacing:.5px;
+  direction:ltr;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 3px #001c16a8;
+}
 .topbar-calendar-chevron{color:#f0c66f;font-size:15px;margin-right:2px}
 .mini-calendar-pop{position:absolute;top:calc(100% + 11px);right:50%;transform:translateX(50%);z-index:35;width:268px;padding:13px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:17px;box-shadow:0 18px 48px #0a251d35}
 .mini-calendar-pop[hidden]{display:none}
@@ -99,7 +114,7 @@ button,input,select{font:inherit}
  .topbar-calendar-button{padding:4px 8px;gap:7px}
  .topbar-calendar-copy .topbar-calendar-title{font-size:11px}
  .topbar-calendar-date{font-size:10px}
- .topbar-calendar-clock{font-size:9px}
+ .topbar-calendar-clock{font-size:13px;padding:2px 7px}
  .mini-calendar-pop{right:50%;width:258px}
 }
 header{background:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 22px #173d3010}
