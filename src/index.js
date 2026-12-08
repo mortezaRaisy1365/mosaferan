@@ -2147,13 +2147,6 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Keep every visitor on encrypted HTTPS before serving the site or API.
-    // 308 preserves the HTTP method for API requests that arrive over HTTP.
-    if (url.protocol === "http:") {
-      url.protocol = "https:";
-      return Response.redirect(url.toString(), 308);
-    }
-
     if (url.pathname.startsWith("/api/")) return handleApi(request, env);
     return env.ASSETS.fetch(request);
   }
