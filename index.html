@@ -133,8 +133,8 @@ footer a{display:block;margin:7px 0}
 .modal-content .btn{width:100%;margin-top:9px}
 .close-btn{background:#edf0ec;color:#526159}
 .modal-content{position:relative;text-align:right;max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain}
-#phoneStep[hidden],#otpStep[hidden],#profileStep[hidden],#accountStep[hidden]{display:none!important}
-#phoneStep:not([hidden]),#otpStep:not([hidden]),#profileStep:not([hidden]),#accountStep:not([hidden]){display:block}
+#phoneStep[hidden],#passwordStep[hidden],#otpStep[hidden],#profileStep[hidden],#accountStep[hidden]{display:none!important}
+#phoneStep:not([hidden]),#passwordStep:not([hidden]),#otpStep:not([hidden]),#profileStep:not([hidden]),#accountStep:not([hidden]){display:block}
 #otpStep #otpCode{font-size:22px;font-weight:800;letter-spacing:8px;text-align:center;min-height:54px}
 
 .modal-x{position:absolute;left:16px;top:14px;width:34px;height:34px;border:0;border-radius:10px;background:#f3f5f1;color:#586b61;font-size:23px;line-height:1;cursor:pointer}
@@ -614,6 +614,23 @@ footer a{display:block;margin:7px 0}
       <p class="auth-help">یک کد یک‌بارمصرف برای تأیید شماره شما پیامک می‌شود.</p>
       <p id="authStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
       <button class="btn btn-primary" id="sendOtpBtn" type="button" onclick="register()">دریافت کد تأیید</button>
+      <button class="btn close-btn" id="showPasswordLoginBtn" type="button" onclick="showPasswordLogin()">ورود با رمز عبور و کد پیامکی</button>
+    </div>
+
+    <div id="passwordStep" hidden>
+      <p class="modal-description">ابتدا رمز عبور حساب خود را وارد کنید؛ سپس برای تأیید دومرحله‌ای، کد یک‌بارمصرف به شماره موبایلتان پیامک می‌شود.</p>
+      <label class="modal-field-label" for="loginPassword">رمز عبور حساب</label>
+      <div class="profile-field">
+        <input id="loginPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" placeholder="رمز عبور خود را وارد کنید">
+        <button class="profile-password-toggle" type="button" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز عبور" onclick="toggleProfilePassword('loginPassword',this)">
+          <svg class="eye-icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M1.5 12s3.7-7 10.5-7 10.5 7 10.5 7-3.7 7-10.5 7S1.5 12 1.5 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
+          <svg class="eye-icon-closed" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6.5 10-6.5c2.2 0 4.1.8 5.7 1.9M21.5 12s-1.2 2.2-3.5 4M9.8 18.2c.7.2 1.4.3 2.2.3 6.5 0 10-6.5 10-6.5M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="auth-help">کد پیامکی مرحلهٔ دوم فقط پس از صحیح بودن رمز عبور ارسال می‌شود.</p>
+      <p id="passwordStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
+      <button class="btn btn-primary" id="passwordLoginBtn" type="button" onclick="loginWithPassword()">تأیید رمز و ارسال کد</button>
+      <button class="btn close-btn" type="button" onclick="backToPhone()">بازگشت</button>
     </div>
 
     <div id="otpStep" hidden>
@@ -723,7 +740,7 @@ let authState = null;
 let otpCountdownInterval = null;
 
 function showAuthStep(stepId,focusId=''){
-  const stepIds=['phoneStep','otpStep','profileStep','accountStep'];
+  const stepIds=['phoneStep','passwordStep','otpStep','profileStep','accountStep'];
   for(const id of stepIds){
     const panel=document.getElementById(id);
     if(!panel) continue;
@@ -964,6 +981,10 @@ async function openModal(type,sessionAlreadyChecked=false){
   document.getElementById('phone').value='';
   document.getElementById('name').value='';
   document.getElementById('otpCode').value='';
+  document.getElementById('loginPassword').value='';
+  setAuthStatus('passwordStatus','');
+  document.getElementById('passwordLoginBtn').disabled=false;
+  document.getElementById('passwordLoginBtn').textContent='تأیید رمز و ارسال کد';
   showAuthStep('phoneStep','phone');
   document.getElementById('profileForm').reset();
   setAuthStatus('profileStatus','');
@@ -986,6 +1007,19 @@ function closeModal(){
 function backToPhone(){
   showAuthStep('phoneStep','phone');
   setAuthStatus('authStatus','');
+  setAuthStatus('passwordStatus','');
+}
+
+function showPasswordLogin(){
+  const phone=document.getElementById('phone').value.trim();
+  if(!phone){
+    setAuthStatus('authStatus','ابتدا شماره موبایل خود را وارد کنید.','error');
+    document.getElementById('phone').focus();
+    return;
+  }
+  setAuthStatus('passwordStatus','');
+  document.getElementById('loginPassword').value='';
+  showAuthStep('passwordStep','loginPassword');
 }
 
 async function sendOtp(){
@@ -1030,6 +1064,48 @@ async function sendOtp(){
 
 function register(){
   sendOtp();
+}
+
+async function loginWithPassword(){
+  const phone=document.getElementById('phone').value.trim();
+  const password=document.getElementById('loginPassword').value;
+  if(!phone){
+    setAuthStatus('passwordStatus','شماره موبایل را وارد کنید.','error');
+    return;
+  }
+  if(!password){
+    setAuthStatus('passwordStatus','رمز عبور حساب خود را وارد کنید.','error');
+    return;
+  }
+
+  const button=document.getElementById('passwordLoginBtn');
+  button.disabled=true;
+  button.textContent='در حال بررسی رمز...';
+  setAuthStatus('passwordStatus','در حال بررسی رمز عبور...');
+  try{
+    const response=await fetchAuthWithTimeout('/api/auth/password/start',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify({phone,password,type:userType})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok){
+      throw new Error(data.message||'ورود با رمز عبور انجام نشد.');
+    }
+
+    document.getElementById('otpCode').value='';
+    document.getElementById('otpInfo').textContent='رمز عبور صحیح است. کد شش‌رقمی مرحلهٔ دوم به شماره '+(data.phone||phone)+' پیامک شد.';
+    setAuthStatus('otpStatus','');
+    showAuthStep('otpStep','otpCode');
+    startOtpCountdown(data.resendAfter||60);
+    document.getElementById('loginPassword').value='';
+  }catch(error){
+    setAuthStatus('passwordStatus',error.message||'ورود با رمز عبور انجام نشد.','error');
+  }finally{
+    button.disabled=false;
+    button.textContent='تأیید رمز و ارسال کد';
+  }
 }
 
 function resendOtp(){
