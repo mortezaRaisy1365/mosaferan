@@ -1265,7 +1265,8 @@ async function postHostDocumentChunk(payload){
       const data=await response.json().catch(()=>null);
       if(response.ok&&data?.ok)return data;
       const message=typeof data?.message==='string'?data.message:'پاسخ سرور برای یکی از بخش‌های مدرک معتبر نبود.';
-      const retryable=response.status===408||response.status===429||response.status>=500||(!data&&[403,404,405].includes(response.status));
+      const knownAccessError=/نشست ورود|وارد حساب میزبان|فقط برای حساب‌های میزبان|مبدأ درخواست معتبر نیست/.test(message);
+      const retryable=(response.status===403&&!knownAccessError)||response.status===408||response.status===429||response.status>=500||(!data&&[403,404,405].includes(response.status));
       const error=new Error(message+' (کد '+response.status+')');
       error.retryable=retryable;
       error.status=response.status;
