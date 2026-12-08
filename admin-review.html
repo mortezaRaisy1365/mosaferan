@@ -358,8 +358,21 @@ async function loadHostAddresses(append=false){
       const country=document.createElement('p');country.textContent='کشور: '+(address.country||'ثبت نشده');
       const full=document.createElement('p');full.textContent='آدرس کامل: '+(address.fullAddress||'ثبت نشده');
       const postal=document.createElement('p');postal.textContent='کد پستی: '+(address.postalCode||'ثبت نشده');
+      const location=document.createElement('p');
+      const latitude=address.latitude===null||address.latitude===undefined?'':Number(address.latitude);
+      const longitude=address.longitude===null||address.longitude===undefined?'':Number(address.longitude);
+      if(latitude!==''&&longitude!==''&&Number.isFinite(latitude)&&Number.isFinite(longitude)){
+        location.append('موقعیت دقیق: ');
+        const mapLink=document.createElement('a');
+        mapLink.href='https://www.openstreetmap.org/?mlat='+latitude+'&mlon='+longitude+'#map=17/'+latitude+'/'+longitude;
+        mapLink.target='_blank';mapLink.rel='noopener noreferrer';
+        mapLink.textContent='مشاهده روی نقشه';
+        location.append(mapLink,' · '+latitude.toFixed(6)+', '+longitude.toFixed(6));
+      }else{
+        location.textContent='موقعیت دقیق: هنوز ثبت نشده است';
+      }
       const updated=document.createElement('p');updated.textContent='آخرین ویرایش: '+(address.updatedAt?new Date(address.updatedAt).toLocaleString('fa-IR'):'نامشخص');
-      card.append(title,country,full,postal,updated);addressGrid.append(card);
+      card.append(title,country,full,postal,location,updated);addressGrid.append(card);
     });
     addressCursor=data.nextCursor||null;addressLoadMoreWrap.hidden=!addressCursor;
     addressEmpty.hidden=addressGrid.children.length>0;
