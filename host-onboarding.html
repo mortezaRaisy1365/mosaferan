@@ -793,7 +793,10 @@ async function uploadHostDocument(file,kind){
     });
   }catch(error){
     console.error('Host document upload network failure',{kind,errorName:String(error?.name||'Error')});
-    throw new Error('ارتباط با سرور هنگام ارسال '+label+' برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.');
+    const uploadError=new Error('ارتباط مستقیم هنگام ارسال '+label+' برقرار نشد؛ مسیر جایگزین ارسال فعال می‌شود.');
+    uploadError.code='HOST_DOCUMENT_NETWORK_FAILURE';
+    uploadError.documentType=kind;
+    throw uploadError;
   }
   let data={};
   try{data=await response.json();}catch{}
@@ -1008,6 +1011,41 @@ async function loadHostOnboarding(){
   updateDocumentMeta('tourism',hostOnboardingState?.tourismPermit);
   showStatus('hostOnboardingStatus',hostOnboardingState?'اطلاعات ثبت‌شده قبلی شما بارگذاری شد. می‌توانید آن‌ها را ویرایش کنید.':'نوع اقامتگاه و مدارک را تکمیل و ثبت کنید.');
 }
+async function postHostOnboarding(payload){
+  let response;
+  try{
+    response=await fetch('/api/host/onboarding',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      cache:'no-store',
+      body:JSON.stringify(payload)
+    });
+  }catch(error){
+    console.error('Host onboarding submit network failure',{errorName:String(error?.name||'Error')});
+    const submitError=new Error('ارتباط با سرور هنگام ثبت مشخصات اقامتگاه برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.');
+    submitError.code='HOST_ONBOARDING_NETWORK_FAILURE';
+    throw submitError;
+  }
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok){
+    const submitError=new Error(data.message||'ثبت مشخصات اقامتگاه انجام نشد.');
+    submitError.status=response.status;
+    throw submitError;
+  }
+  return data;
+}
+async function hostDocumentFallbackRecord(file){
+  if(!file)return null;
+  const mimeType=documentMime(file);
+  if(!mimeType)throw new Error('فرمت مدرک باید PDF، JPG، PNG یا WebP باشد.');
+  if(file.size<=0||file.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم هر مدرک باید حداکثر ۵ مگابایت باشد.');
+  return {
+    name:file.name,
+    mimeType,
+    dataUrl:await readAsDataUrl(file)
+  };
+}
 async function saveHostOnboarding(event){
   event.preventDefault();
   const button=document.getElementById('saveHostOnboardingBtn');
@@ -1023,33 +1061,51 @@ async function saveHostOnboarding(event){
   button.disabled=true;button.textContent='در حال ثبت اطلاعات...';
   showStatus('hostOnboardingStatus','در حال آماده‌سازی و ارسال مشخصات و مدارک...');
   try{
-    const propertyDocument=propertyFile?await uploadHostDocument(propertyFile,'property'):null;
-    if(propertyDocument)updateDocumentMeta('property',propertyDocument);
-    const tourismPermit=permitFile?await uploadHostDocument(permitFile,'tourism'):null;
-    if(tourismPermit)updateDocumentMeta('tourism',tourismPermit);
-    showStatus('hostOnboardingStatus','مدارک بارگذاری شد؛ در حال ثبت مشخصات اقامتگاه...');
-    let response;
+    const onboardingPayload={accommodationType:selectedType,rentalType:selectedRental};
+    let propertyUploaded=!propertyFile;
+    let permitUploaded=!permitFile;
+    let usedFallback=false;
     try{
-      response=await fetch('/api/host/onboarding',{
-        method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-        cache:'no-store',
-        body:JSON.stringify({accommodationType:selectedType,rentalType:selectedRental})
-      });
-    }catch(error){
-      console.error('Host onboarding submit network failure',{errorName:String(error?.name||'Error')});
-      throw new Error('مدارک ارسال شد، اما ارتباط هنگام ثبت مشخصات اقامتگاه قطع شد. دوباره روی «ثبت مشخصات و مدارک» بزنید؛ مدارک بارگذاری‌شده حفظ شده‌اند.');
+      if(propertyFile){
+        const propertyDocument=await uploadHostDocument(propertyFile,'property');
+        propertyUploaded=true;
+        if(propertyDocument)updateDocumentMeta('property',propertyDocument);
+      }
+      if(permitFile){
+        const tourismPermit=await uploadHostDocument(permitFile,'tourism');
+        permitUploaded=true;
+        if(tourismPermit)updateDocumentMeta('tourism',tourismPermit);
+      }
+    }catch(uploadError){
+      if(uploadError?.code!=='HOST_DOCUMENT_NETWORK_FAILURE')throw uploadError;
+      usedFallback=true;
+      showStatus('hostOnboardingStatus','ارتباط مستقیم فایل برقرار نشد؛ در حال ارسال مدرک از مسیر جایگزین امن...');
+      const fallbackProperty=propertyFile&&!propertyUploaded?await hostDocumentFallbackRecord(propertyFile):null;
+      const fallbackPermit=permitFile&&!permitUploaded?await hostDocumentFallbackRecord(permitFile):null;
+      if(fallbackProperty)onboardingPayload.propertyDocument=fallbackProperty;
+      if(fallbackPermit)onboardingPayload.tourismPermit=fallbackPermit;
     }
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok||!data.ok) throw new Error(data.message||'ثبت مشخصات اقامتگاه انجام نشد.');
+    showStatus('hostOnboardingStatus',usedFallback?'در حال ثبت مدارک از مسیر جایگزین...':'مدارک بارگذاری شد؛ در حال ثبت مشخصات اقامتگاه...');
+    let data;
+    try{
+      data=await postHostOnboarding(onboardingPayload);
+    }catch(submitError){
+      if(submitError?.code!=='HOST_ONBOARDING_NETWORK_FAILURE')throw submitError;
+      showStatus('hostOnboardingStatus','ارتباط لحظه‌ای قطع شد؛ در حال تلاش دوباره برای ثبت مشخصات...');
+      data=await postHostOnboarding(onboardingPayload);
+    }
     hostOnboardingState=data.onboarding||null;
     document.getElementById('hostPropertyDocument').value='';
     document.getElementById('hostTourismPermit').value='';
     updateDocumentMeta('property',hostOnboardingState?.propertyDocument);
     updateDocumentMeta('tourism',hostOnboardingState?.tourismPermit);
     await saveHostDraftNow().catch(()=>{});
-    showStatus('hostOnboardingStatus',data.message||'مشخصات و مدارک اقامتگاه ثبت شد.','success');
+    showStatus('hostOnboardingStatus',usedFallback?'مدارک و مشخصات اقامتگاه با موفقیت از مسیر جایگزین ذخیره شد.':(data.message||'مشخصات و مدارک اقامتگاه ثبت شد.'),'success');
   }catch(error){
-    showStatus('hostOnboardingStatus',error.message||'ثبت اطلاعات انجام نشد. دوباره تلاش کنید.','error');
+    const message=error?.code==='HOST_ONBOARDING_NETWORK_FAILURE'
+      ?'ارتباط با سرور برقرار نشد. فایل‌های انتخاب‌شده در همین صفحه باقی مانده‌اند؛ پس از بررسی اتصال دوباره تلاش کنید.'
+      :(error.message||'ثبت اطلاعات انجام نشد. دوباره تلاش کنید.');
+    showStatus('hostOnboardingStatus',message,'error');
   }finally{
     button.disabled=false;button.textContent='ثبت مشخصات و مدارک';
   }
