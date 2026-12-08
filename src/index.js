@@ -11,7 +11,8 @@ const MAX_SENDS_PER_IP_PER_DAY = 20;
 const MAX_VERIFY_ATTEMPTS = 5;
 // Cloudflare Workers enforces a 100,000-iteration PBKDF2 ceiling.
 const PASSWORD_HASH_ITERATIONS = 100000;
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+// Sliding 30-day persistent session; browser cookie remains HttpOnly, Secure and SameSite=Lax.
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const SESSION_COOKIE_NAME = "mosaferan_session_v2";
 const LEGACY_SESSION_COOKIE_NAME = "mosaferan_session";
 const SESSION_COOKIE_DOMAIN = ".mosaferan365.ir";
@@ -168,7 +169,6 @@ async function sendOtp(request, env) {
   const name = String(body.name || "").trim().slice(0, 80);
 
   if (!phone) return json({ ok: false, message: "شماره موبایل معتبر نیست. شماره را با ۰۹ وارد کنید." }, 400);
-  if (role === "host" && !name) return json({ ok: false, message: "لطفاً نام و نام خانوادگی را وارد کنید." }, 400);
   const missingSettings = missingConfiguration(env);
   if (missingSettings.length) {
     return json({
@@ -2106,7 +2106,7 @@ async function handleApi(request, env) {
     const sessionToken = resolvedSession.token;
     const session = resolvedSession.session;
 
-    // Sliding seven-day session: refresh the KV expiry and browser cookie on account checks.
+    // Sliding 30-day session: refresh the KV expiry and HttpOnly browser cookie on account checks.
     try {
       await env.KV_BINDING.put("session:" + sessionToken, JSON.stringify(session), {
         expirationTtl: SESSION_TTL_SECONDS
