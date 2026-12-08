@@ -85,6 +85,25 @@ legend,.section-label{font-size:13px;font-weight:900;color:#344f42;margin:6px 0 
 .address-input:disabled{background:#f1f3f0;color:#7a827c;cursor:not-allowed}
 .address-field textarea{min-height:100px;resize:vertical;line-height:2}
 .address-hint{font-size:10px;line-height:1.8;color:#171717;margin:0}
+.location-picker{display:flex;flex-direction:column;gap:10px}
+.location-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.location-picker-head strong{font-size:12px;color:#344f42}
+.location-picker-head small{display:block;color:#171717;font-size:10px;line-height:1.8;margin-top:3px}
+.location-tools{display:flex;gap:8px;flex-wrap:wrap}
+.location-tools .btn{font-size:10px;padding:8px 11px}
+.location-map{width:100%;height:340px;border:1px solid #dce5dc;border-radius:13px;background:#edf2eb;overflow:hidden;z-index:0;direction:ltr}
+.location-map-message{font-size:10px;line-height:1.9;color:#344f42;background:#f3f7f2;border-radius:9px;padding:8px 11px;margin:0}
+.location-coordinates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.location-coordinates .address-field label{font-size:11px}
+.location-coordinates .address-input{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.location-privacy{font-size:10px;color:#456653;background:#edf6ed;border:1px solid #deebdc;border-radius:9px;padding:9px 11px;line-height:1.9}
+@media(max-width:650px){
+ .location-map{height:270px}
+ .location-picker-head{align-items:flex-start}
+ .location-tools{width:100%}
+ .location-tools .btn{flex:1}
+ .location-coordinates{grid-template-columns:1fr}
+}
 #addressDataStatus{display:block}
 .empty-photos{font-size:11px;color:#171717;border:1px dashed #d9e2d8;border-radius:12px;padding:14px;text-align:center;margin-top:12px}
 .status{font-size:12px;line-height:1.9;margin:12px 0;padding:9px 12px;border-radius:10px;background:#f2f5ef;color:#627368}
@@ -348,11 +367,38 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
           <label for="hostPostalCode">کد پستی (اختیاری)</label>
           <input class="address-input" id="hostPostalCode" name="postalCode" type="text" maxlength="30" autocomplete="postal-code" placeholder="کد پستی اقامتگاه">
         </div>
+        <div class="address-field full">
+          <div class="location-picker">
+            <div class="location-picker-head">
+              <div>
+                <strong>موقعیت دقیق اقامتگاه روی نقشه <span class="req">*</span></strong>
+                <small>روی نقشه دقیقاً محل ورود یا ساختمان اقامتگاه را لمس کنید تا نشانگر همان‌جا قرار بگیرد.</small>
+              </div>
+              <div class="location-tools">
+                <button class="btn btn-light" type="button" id="useCurrentHostLocationBtn" onclick="useCurrentHostLocation()">⌖ ثبت موقعیت فعلی</button>
+                <button class="btn btn-light" type="button" id="clearHostLocationBtn" onclick="clearHostLocation()">پاک کردن نقطه</button>
+              </div>
+            </div>
+            <div id="hostLocationMap" class="location-map" role="application" aria-label="نقشه انتخاب موقعیت دقیق اقامتگاه"></div>
+            <p class="location-map-message" id="hostLocationMapMessage" role="status" aria-live="polite">در حال آماده‌سازی نقشه...</p>
+            <div class="location-coordinates">
+              <div class="address-field">
+                <label for="hostLatitude">عرض جغرافیایی (Latitude) <span class="req">*</span></label>
+                <input class="address-input" id="hostLatitude" type="number" inputmode="decimal" min="-90" max="90" step="any" required placeholder="مثلاً 35.7219" onchange="syncHostLocationFromInputs()">
+              </div>
+              <div class="address-field">
+                <label for="hostLongitude">طول جغرافیایی (Longitude) <span class="req">*</span></label>
+                <input class="address-input" id="hostLongitude" type="number" inputmode="decimal" min="-180" max="180" step="any" required placeholder="مثلاً 51.3347" onchange="syncHostLocationFromInputs()">
+              </div>
+            </div>
+            <p class="location-privacy">برای ثبت خودکار، فقط وقتی در محل اقامتگاه هستید از دکمه «ثبت موقعیت فعلی» استفاده کنید. موقعیت و نشانی دقیق در پرونده خصوصی میزبان و پنل مدیر ذخیره می‌شود و به مهمانان نمایش داده نمی‌شود.</p>
+          </div>
+        </div>
       </div>
       <p class="security" id="addressDataStatus" role="status" aria-live="polite">در حال بارگذاری فهرست کشورها، استان‌ها و شهرستان‌ها...</p>
-      <p class="note">برای ایران، استان، شهرستان و شهر از فهرست انتخاب می‌شوند. اگر نام روستا یا شهر شما در فهرست نبود، گزینه «روستا یا شهر دیگر» را انتخاب و نام آن را وارد کنید. نشانی کامل فقط در پنل خصوصی مدیر نمایش داده می‌شود.</p>
+      <p class="note">برای ایران، استان، شهرستان و شهر از فهرست انتخاب می‌شوند. اگر نام روستا یا شهر شما در فهرست نبود، گزینه «روستا یا شهر دیگر» را انتخاب و نام آن را وارد کنید. نشانی و مختصات دقیق فقط برای بررسی در پنل خصوصی مدیر ذخیره می‌شود.</p>
       <div class="actions">
-        <button class="btn btn-primary" id="saveHostAddressBtn" type="submit">ذخیره آدرس اقامتگاه</button>
+        <button class="btn btn-primary" id="saveHostAddressBtn" type="submit">ذخیره آدرس و موقعیت اقامتگاه</button>
       </div>
       <p class="status" id="hostAddressStatus" role="status" aria-live="polite" hidden></p>
     </form>
@@ -510,6 +556,157 @@ function setAddressCountryMode(){
     document.getElementById('hostIranOtherCountyField').hidden=true;
   }
 }
+let hostLocationMap=null;
+let hostLocationMarker=null;
+let hostLeafletLoadPromise=null;
+const HOST_LOCATION_DEFAULT=[32.4279,53.6880];
+function setHostLocationMessage(message,isError=false){
+  const element=document.getElementById('hostLocationMapMessage');
+  if(!element)return;
+  element.textContent=message;
+  element.style.color=isError?'#a3332a':'#344f42';
+}
+function validHostCoordinates(latitude,longitude){
+  return Number.isFinite(latitude)&&Number.isFinite(longitude)&&latitude>=-90&&latitude<=90&&longitude>=-180&&longitude<=180;
+}
+function updateHostLocationMarker(latitude,longitude,zoom=16){
+  if(!hostLocationMap||!window.L)return;
+  const point=[latitude,longitude];
+  if(!hostLocationMarker){
+    hostLocationMarker=window.L.circleMarker(point,{
+      radius:9,color:'#fff',weight:3,fillColor:'#d9a441',fillOpacity:1
+    }).addTo(hostLocationMap);
+  }else hostLocationMarker.setLatLng(point);
+  hostLocationMap.setView(point,Math.max(hostLocationMap.getZoom(),zoom));
+}
+function setHostLocationCoordinates(latitude,longitude,message='موقعیت روی نقشه انتخاب شد.'){
+  latitude=Number(latitude);longitude=Number(longitude);
+  if(!validHostCoordinates(latitude,longitude)){
+    setHostLocationMessage('مختصات معتبر نیست؛ دوباره نقطه را روی نقشه انتخاب کنید.',true);
+    return false;
+  }
+  latitude=Number(latitude.toFixed(6));
+  longitude=Number(longitude.toFixed(6));
+  document.getElementById('hostLatitude').value=String(latitude);
+  document.getElementById('hostLongitude').value=String(longitude);
+  updateHostLocationMarker(latitude,longitude,16);
+  setHostLocationMessage(message+' عرض: '+latitude+'، طول: '+longitude);
+  scheduleHostDraftSave(150);
+  return true;
+}
+function syncHostLocationFromInputs(){
+  const latitude=document.getElementById('hostLatitude').value.trim();
+  const longitude=document.getElementById('hostLongitude').value.trim();
+  if(!latitude&&!longitude){
+    if(hostLocationMarker&&hostLocationMap){hostLocationMap.removeLayer(hostLocationMarker);hostLocationMarker=null;}
+    setHostLocationMessage('هنوز نقطه‌ای انتخاب نشده است؛ روی نقشه کلیک کنید یا موقعیت فعلی را ثبت کنید.');
+  }else if(!latitude||!longitude){
+    setHostLocationMessage('برای ثبت موقعیت، هر دو مختصات عرض و طول جغرافیایی را وارد کنید.',true);
+  }else{
+    const lat=Number(latitude),lng=Number(longitude);
+    if(!validHostCoordinates(lat,lng))setHostLocationMessage('مختصات واردشده معتبر نیست.',true);
+    else{
+      updateHostLocationMarker(lat,lng,16);
+      setHostLocationMessage('مختصات دستی ثبت شد؛ برای ذخیره روی دکمه پایین فرم بزنید.');
+    }
+  }
+  scheduleHostDraftSave(200);
+}
+function clearHostLocation(){
+  document.getElementById('hostLatitude').value='';
+  document.getElementById('hostLongitude').value='';
+  if(hostLocationMarker&&hostLocationMap){hostLocationMap.removeLayer(hostLocationMarker);hostLocationMarker=null;}
+  if(hostLocationMap)hostLocationMap.setView(HOST_LOCATION_DEFAULT,5);
+  setHostLocationMessage('نقطه پاک شد؛ برای ثبت، روی نقشه کلیک کنید یا موقعیت فعلی را ثبت کنید.');
+  scheduleHostDraftSave(150);
+}
+function useCurrentHostLocation(){
+  const button=document.getElementById('useCurrentHostLocationBtn');
+  if(!navigator.geolocation){
+    setHostLocationMessage('مرورگر شما امکان دریافت موقعیت دستگاه را ندارد؛ نقطه را روی نقشه انتخاب کنید یا مختصات را دستی وارد کنید.',true);
+    return;
+  }
+  button.disabled=true;
+  button.textContent='در حال دریافت موقعیت...';
+  setHostLocationMessage('درخواست اجازه دسترسی به موقعیت دستگاه ارسال شد؛ در پیام مرورگر گزینه اجازه را انتخاب کنید.');
+  navigator.geolocation.getCurrentPosition(position=>{
+    const accuracy=Math.round(Number(position.coords.accuracy)||0);
+    setHostLocationCoordinates(position.coords.latitude,position.coords.longitude,
+      'موقعیت دستگاه دریافت شد'+(accuracy?'؛ دقت اعلام‌شده حدود '+accuracy+' متر است.':'')+' اگر در محل اقامتگاه نیستید، نقطه را روی نقشه جابه‌جا کنید.');
+    button.disabled=false;
+    button.textContent='⌖ ثبت موقعیت فعلی';
+  },error=>{
+    const messages={
+      1:'اجازه دسترسی به موقعیت داده نشد. از تنظیمات مرورگر اجازه Location را فعال کنید یا نقطه را روی نقشه بزنید.',
+      2:'موقعیت دستگاه پیدا نشد. GPS یا خدمات مکان‌یابی را فعال کنید یا نقطه را روی نقشه انتخاب کنید.',
+      3:'دریافت موقعیت بیش از حد طول کشید. دوباره تلاش کنید یا نقطه را روی نقشه انتخاب کنید.'
+    };
+    setHostLocationMessage(messages[error.code]||'دریافت موقعیت دستگاه ناموفق بود؛ نقطه را روی نقشه انتخاب کنید.',true);
+    button.disabled=false;
+    button.textContent='⌖ ثبت موقعیت فعلی';
+  },{enableHighAccuracy:true,timeout:18000,maximumAge:0});
+}
+async function loadHostLeaflet(){
+  if(window.L)return window.L;
+  if(hostLeafletLoadPromise)return hostLeafletLoadPromise;
+  hostLeafletLoadPromise=(async()=>{
+    const cdns=[
+      {js:'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',css:'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'},
+      {js:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',css:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'}
+    ];
+    let lastError=null;
+    for(const cdn of cdns){
+      try{
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          const timer=setTimeout(()=>{script.remove();reject(new Error('بارگذاری نقشه زمان‌بر شد.'));},12000);
+          script.src=cdn.js;
+          script.async=true;
+          script.onload=()=>{clearTimeout(timer);window.L?resolve():reject(new Error('کتابخانه نقشه در دسترس نیست.'));};
+          script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('اتصال به کتابخانه نقشه برقرار نشد.'));};
+          document.head.appendChild(script);
+        });
+        if(!document.getElementById('hostLeafletStyles')){
+          const link=document.createElement('link');
+          link.id='hostLeafletStyles';link.rel='stylesheet';link.href=cdn.css;
+          document.head.appendChild(link);
+        }
+        return window.L;
+      }catch(error){lastError=error;}
+    }
+    throw lastError||new Error('نقشه بارگذاری نشد.');
+  })();
+  try{return await hostLeafletLoadPromise;}
+  catch(error){hostLeafletLoadPromise=null;throw error;}
+}
+async function initHostLocationMap(){
+  const mapElement=document.getElementById('hostLocationMap');
+  if(!mapElement)return;
+  try{
+    await loadHostLeaflet();
+    if(mapElement.dataset.initialized==='true')return;
+    hostLocationMap=window.L.map(mapElement,{scrollWheelZoom:false}).setView(HOST_LOCATION_DEFAULT,5);
+    const tiles=window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(hostLocationMap);
+    tiles.on('tileerror',()=>setHostLocationMessage('نمای نقشه از سرویس نقشه دریافت نشد؛ مختصات را دستی وارد کنید یا بعداً دوباره تلاش کنید.',true));
+    hostLocationMap.on('click',event=>{
+      setHostLocationCoordinates(event.latlng.lat,event.latlng.lng,'نقطه اقامتگاه روی نقشه انتخاب شد.');
+    });
+    mapElement.dataset.initialized='true';
+    const latitude=document.getElementById('hostLatitude').value.trim();
+    const longitude=document.getElementById('hostLongitude').value.trim();
+    if(latitude&&longitude&&validHostCoordinates(Number(latitude),Number(longitude))){
+      updateHostLocationMarker(Number(latitude),Number(longitude),16);
+      setHostLocationMessage('موقعیت ذخیره‌شده اقامتگاه روی نقشه مشخص شد.');
+    }else{
+      setHostLocationMessage('برای انتخاب موقعیت، روی نقشه در محل دقیق اقامتگاه کلیک کنید؛ با بزرگ‌نمایی می‌توانید نقطه را دقیق‌تر انتخاب کنید.');
+    }
+    setTimeout(()=>hostLocationMap?.invalidateSize(),150);
+  }catch(error){
+    setHostLocationMessage('نقشه آنلاین بارگذاری نشد. می‌توانید دکمه «ثبت موقعیت فعلی» را بزنید یا مختصات عرض و طول جغرافیایی را دستی وارد کنید.',true);
+  }
+}
 function currentAddressFormValues(){
   const countrySelect=document.getElementById('hostCountry');
   const isIran=countrySelect.value==='IR';
@@ -536,7 +733,9 @@ function currentAddressFormValues(){
     province,county,city,
     locality:document.getElementById('hostLocality').value.trim(),
     addressLine:document.getElementById('hostFullAddress').value.trim(),
-    postalCode:document.getElementById('hostPostalCode').value.trim()
+    postalCode:document.getElementById('hostPostalCode').value.trim(),
+    latitude:document.getElementById('hostLatitude').value.trim()===''?null:Number(document.getElementById('hostLatitude').value),
+    longitude:document.getElementById('hostLongitude').value.trim()===''?null:Number(document.getElementById('hostLongitude').value)
   };
 }
 function applyHostAddressToForm(address){
@@ -572,6 +771,8 @@ function applyHostAddressToForm(address){
   document.getElementById('hostLocality').value=address.locality||'';
   document.getElementById('hostFullAddress').value=address.addressLine||address.fullAddress||'';
   document.getElementById('hostPostalCode').value=address.postalCode||'';
+  document.getElementById('hostLatitude').value=address.latitude??'';
+  document.getElementById('hostLongitude').value=address.longitude??'';
 }
 
 function setHostDraftStatus(message,isError=false){
@@ -1203,6 +1404,16 @@ async function saveHostAddress(event){
   event.preventDefault();
   const values=currentAddressFormValues();
   const fullAddress=values.addressLine;
+  const hasLatitude=values.latitude!==null&&Number.isFinite(values.latitude);
+  const hasLongitude=values.longitude!==null&&Number.isFinite(values.longitude);
+  if(!hasLatitude||!hasLongitude){
+    showStatus('hostAddressStatus','لطفاً نقطه دقیق اقامتگاه را روی نقشه انتخاب کنید یا مختصات جغرافیایی را وارد کنید.','error');
+    return;
+  }
+  if(values.latitude < -90 || values.latitude > 90 || values.longitude < -180 || values.longitude > 180){
+    showStatus('hostAddressStatus','مختصات جغرافیایی خارج از محدوده معتبر است.','error');
+    return;
+  }
   if(!values.country){showStatus('hostAddressStatus','لطفاً کشور را انتخاب کنید.','error');return}
   if(values.countryCode==='IR'){
     if(!values.province){showStatus('hostAddressStatus','لطفاً استان را انتخاب کنید.','error');return}
@@ -1225,7 +1436,9 @@ async function saveHostAddress(event){
         city:values.city,
         locality:values.locality,
         addressLine:values.addressLine,
-        postalCode:values.postalCode
+        postalCode:values.postalCode,
+        latitude:values.latitude,
+        longitude:values.longitude
       })
     });
     const data=await response.json().catch(()=>({}));
@@ -1336,6 +1549,7 @@ async function initHostPage(){
   catch(error){showStatus('hostAddressStatus',error.message||'دریافت نشانی قبلی انجام نشد.','error');}
   try{await restoreHostDraft();}
   catch(error){setHostDraftStatus(error.message||'بازیابی پیشرفت قبلی انجام نشد.',true);}
+  await initHostLocationMap();
 }
 initHostPage();
 </script>
