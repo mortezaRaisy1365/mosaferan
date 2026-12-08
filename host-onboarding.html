@@ -416,6 +416,7 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
 <script>
 const HOST_DOCUMENT_MAX_BYTES=5*1024*1024;
 const HOST_PHOTO_MAX_BYTES=2*1024*1024;
+const HOST_PHOTO_CHUNK_BYTES=128*1024;
 const HOST_PHOTO_TARGET_BYTES=1750*1024;
 const HOST_PHOTO_SOURCE_MAX_BYTES=35*1024*1024;
 const HOST_PHOTO_MAX_COUNT=30;
@@ -1360,6 +1361,61 @@ async function saveHostOnboarding(event){
     button.disabled=false;button.textContent='ثبت مشخصات و مدارک';
   }
 }
+async function postHostPhotoChunk(payload){
+  let lastError=null;
+  for(let attempt=0;attempt<3;attempt++){
+    let timeoutId=null;
+    const controller=new AbortController();
+    try{
+      timeoutId=setTimeout(()=>controller.abort(),45000);
+      const response=await fetch('/host-upload/photos/chunk',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        credentials:'same-origin',
+        cache:'no-store',
+        body:JSON.stringify(payload),
+        signal:controller.signal
+      });
+      const data=await response.json().catch(()=>null);
+      if(response.ok&&data?.ok)return data;
+      const message=typeof data?.message==='string'?data.message:'پاسخ سرور برای یکی از بخش‌های عکس معتبر نبود.';
+      const knownAccessError=/نشست ورود|وارد حساب میزبان|فقط برای حساب‌های میزبان|مبدأ درخواست معتبر نیست/.test(message);
+      const retryable=(response.status===403&&!knownAccessError)||response.status===408||response.status===429||response.status>=500||(!data&&[403,404,405].includes(response.status));
+      const error=new Error(message+' (کد '+response.status+')');
+      error.retryable=retryable;
+      throw error;
+    }catch(error){
+      lastError=error;
+      const retryable=error?.name==='AbortError'||error?.retryable===true||error instanceof TypeError;
+      if(!retryable||attempt===2)break;
+      showStatus('hostPhotoStatus','ارتباط ناپایدار است؛ بخش عکس دوباره فرستاده می‌شود ('+(attempt+2)+'/3)...');
+      await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));
+    }finally{
+      if(timeoutId!==null)clearTimeout(timeoutId);
+    }
+  }
+  if(lastError?.name==='AbortError')throw new Error('ارسال یک بخش عکس بیش از ۴۵ ثانیه طول کشید؛ عکس انتخاب‌شده پاک نشده است.');
+  throw lastError||new Error('ارسال عکس انجام نشد. دوباره تلاش کنید.');
+}
+async function uploadHostPhotoChunked(photo,area,uploadId){
+  const totalChunks=Math.ceil(photo.blob.size/HOST_PHOTO_CHUNK_BYTES);
+  await postHostPhotoChunk({
+    action:'start',uploadId,name:photo.name,mimeType:photo.mimeType,
+    area,size:photo.blob.size,totalChunks
+  });
+  for(let index=0;index<totalChunks;index++){
+    const start=index*HOST_PHOTO_CHUNK_BYTES;
+    const end=Math.min(photo.blob.size,start+HOST_PHOTO_CHUNK_BYTES);
+    const piece=photo.blob.slice(start,end);
+    const dataUrl=await readAsDataUrl(new Blob([piece],{type:'application/octet-stream'}));
+    const comma=dataUrl.indexOf(',');
+    if(comma<0)throw new Error('آماده‌سازی بخش '+(index+1)+' از عکس انجام نشد.');
+    showStatus('hostPhotoStatus','در حال ارسال عکس '+photo.name+'؛ بخش '+(index+1)+' از '+totalChunks+' ...');
+    await postHostPhotoChunk({action:'chunk',uploadId,index,chunkBase64:dataUrl.slice(comma+1)});
+  }
+  showStatus('hostPhotoStatus','بخش‌های عکس ارسال شد؛ در حال بازسازی و ذخیره نهایی...');
+  return await postHostPhotoChunk({action:'complete',uploadId});
+}
 async function uploadHostPhotos(){
   const inputs=[...document.querySelectorAll('.host-photo-input')];
   const groups=inputs.map(input=>({
@@ -1384,26 +1440,8 @@ async function uploadHostPhotos(){
         showStatus('hostPhotoStatus','در حال آماده‌سازی و در صورت نیاز کم‌حجم‌سازی عکس '+(uploadedCount+1)+' از '+total+' ...');
         const photo=await photoPayload(file,group.area);
         const uploadId=crypto.randomUUID();
-        const params=new URLSearchParams({area:group.area,name:photo.name,uploadId});
-        let response;
-        let usedFallback=false;
-        try{
-          response=await fetch('/host-upload/photos?'+params.toString(),{
-            method:'POST',headers:{'Content-Type':photo.mimeType},credentials:'same-origin',
-            cache:'no-store',body:photo.blob
-          });
-        }catch(networkError){
-          console.warn('Direct host photo upload failed; retrying through JSON fallback.',String(networkError?.name||'Error'));
-          usedFallback=true;
-          const dataUrl=await readAsDataUrl(photo.blob);
-          response=await fetch('/host-upload/photos',{
-            method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-            cache:'no-store',
-            body:JSON.stringify({uploadId,photo:{name:photo.name,mimeType:photo.mimeType,area:group.area,dataUrl}})
-          });
-        }
-        const data=await response.json().catch(()=>({}));
-        if(!response.ok||!data.ok) throw new Error(data.message||('بارگذاری عکس '+file.name+' انجام نشد.')+' (کد '+response.status+')');
+        const data=await uploadHostPhotoChunked(photo,group.area,uploadId);
+        if(!data?.ok) throw new Error(data?.message||('بارگذاری عکس '+file.name+' انجام نشد.'));
         savedHostPhotos=Array.isArray(data.photos)?data.photos:savedHostPhotos;
         uploadedSelectedPhotoFiles.add(file);
         uploadedCount++;
