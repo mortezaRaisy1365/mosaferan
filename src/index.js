@@ -1145,9 +1145,25 @@ async function handleHostOnboarding(request, env) {
 
     if (propertyValidation.record) {
       await kv.put(propertyDocumentKey, JSON.stringify(propertyValidation.record));
+      if (existingProperty?.storageKey && existingProperty.storageKey !== propertyValidation.record.storageKey) {
+        try { await kv.delete(existingProperty.storageKey); }
+        catch (cleanupError) {
+          console.error("Previous property document cleanup failed", {
+            errorName: String(cleanupError?.name || "Error")
+          });
+        }
+      }
     }
     if (permitValidation.record) {
       await kv.put(tourismPermitKey, JSON.stringify(permitValidation.record));
+      if (existingPermit?.storageKey && existingPermit.storageKey !== permitValidation.record.storageKey) {
+        try { await kv.delete(existingPermit.storageKey); }
+        catch (cleanupError) {
+          console.error("Previous tourism permit cleanup failed", {
+            errorName: String(cleanupError?.name || "Error")
+          });
+        }
+      }
     }
 
     const onboarding = {
