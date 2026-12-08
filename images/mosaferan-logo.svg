@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">لوگوی مسافران</title>
+  <desc id="desc">نشان خانه و سفر برای وب‌سایت مسافران</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#286c58"/>
+      <stop offset="1" stop-color="#103b32"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="476" height="476" rx="112" fill="url(#bg)"/>
+  <path d="M104 244 256 112l152 132" fill="none" stroke="#f0c66f" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M145 232v174h222V232" fill="none" stroke="#fffaf0" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M222 406v-96c0-22 15-38 34-38s34 16 34 38v96" fill="#f0c66f"/>
+  <path d="M172 270h42v42h-42z" fill="#dcebe1" rx="7"/>
+  <path d="M298 270h42v42h-42z" fill="#dcebe1" rx="7"/>
+  <path d="M128 438c34-20 72-30 128-30s94 10 128 30" fill="none" stroke="#f0c66f" stroke-width="15" stroke-linecap="round"/>
+</svg>
