@@ -27,6 +27,8 @@ const MAX_HOST_DOCUMENT_CHUNK_BYTES = 128 * 1024;
 const MAX_HOST_DOCUMENT_CHUNK_COUNT = Math.ceil(MAX_HOST_DOCUMENT_BYTES / MAX_HOST_DOCUMENT_CHUNK_BYTES);
 const MAX_HOST_ONBOARDING_REQUEST_BYTES = 15 * 1024 * 1024;
 const MAX_HOST_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_HOST_PHOTO_CHUNK_BYTES = 128 * 1024;
+const MAX_HOST_PHOTO_CHUNK_COUNT = Math.ceil(MAX_HOST_PHOTO_BYTES / MAX_HOST_PHOTO_CHUNK_BYTES);
 const MAX_HOST_PHOTO_COUNT = 30;
 const HOST_ACCOMMODATION_TYPES = new Set([
   "villa", "apartment", "cabin", "house", "suite", "hotel_apartment",
@@ -1617,6 +1619,156 @@ function validateHostPhoto(file) {
   };
 }
 
+async function handleHostPhotoChunk(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره عکس در دسترس نیست." }, 503);
+  const session = await getSession(request, env);
+  if (!session) return json({ ok: false, message: "برای بارگذاری عکس ابتدا وارد حساب میزبان شوید." }, 401);
+  if (session.role !== "host") return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
+
+  const body = await readHostOnboardingJson(request);
+  if (!body || typeof body !== "object") return json({ ok: false, message: "درخواست بارگذاری عکس معتبر نیست." }, 400);
+  const action = String(body.action || "");
+  const uploadId = String(body.uploadId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return json({ ok: false, message: "شناسه بارگذاری عکس معتبر نیست." }, 400);
+
+  const kv = env.KV_BINDING;
+  const baseKey = "host:photo:upload:" + session.phone + ":" + uploadId;
+  const metaKey = baseKey + ":meta";
+
+  if (action === "start") {
+    const mimeType = String(body.mimeType || "").toLowerCase();
+    const size = Number(body.size);
+    const totalChunks = Number(body.totalChunks);
+    const area = String(body.area || "other");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+      return json({ ok: false, message: "فرمت عکس باید JPG، PNG یا WebP باشد." }, 400);
+    }
+    if (!Number.isInteger(size) || size <= 0 || size > MAX_HOST_PHOTO_BYTES) {
+      return json({ ok: false, message: "حجم عکس پس از کم‌حجم‌سازی باید حداکثر ۲ مگابایت باشد." }, 413);
+    }
+    const expectedChunks = Math.ceil(size / MAX_HOST_PHOTO_CHUNK_BYTES);
+    if (!Number.isInteger(totalChunks) || totalChunks !== expectedChunks ||
+        totalChunks < 1 || totalChunks > MAX_HOST_PHOTO_CHUNK_COUNT) {
+      return json({ ok: false, message: "تعداد بخش‌های عکس با حجم آن مطابقت ندارد." }, 400);
+    }
+    const meta = {
+      uploadId,
+      name: safeStoredFileName(body.name, "photo"),
+      mimeType,
+      size,
+      area: HOST_PHOTO_AREAS.has(area) ? area : "other",
+      totalChunks,
+      startedAt: Date.now()
+    };
+    try {
+      await kv.put(metaKey, JSON.stringify(meta), { expirationTtl: 3600 });
+      return json({ ok: true, uploadId, totalChunks, chunkBytes: MAX_HOST_PHOTO_CHUNK_BYTES });
+    } catch (error) {
+      console.error("Host photo chunk start failed", { errorName: String(error?.name || "Error") });
+      return json({ ok: false, message: "شروع بارگذاری عکس انجام نشد. دوباره تلاش کنید." }, 503);
+    }
+  }
+
+  let meta = null;
+  try {
+    const raw = await kv.get(metaKey);
+    meta = raw ? JSON.parse(raw) : null;
+  } catch {}
+  if (!meta || meta.uploadId !== uploadId || !["image/jpeg", "image/png", "image/webp"].includes(meta.mimeType)) {
+    return json({ ok: false, message: "نشست بارگذاری عکس منقضی شده است. عکس را دوباره انتخاب کنید." }, 404);
+  }
+
+  if (action === "chunk") {
+    const index = Number(body.index);
+    const encoded = String(body.chunkBase64 || "");
+    if (!Number.isInteger(index) || index < 0 || index >= meta.totalChunks) {
+      return json({ ok: false, message: "شماره بخش عکس معتبر نیست." }, 400);
+    }
+    const maxEncodedLength = Math.ceil(MAX_HOST_PHOTO_CHUNK_BYTES / 3) * 4 + 4;
+    if (!encoded || encoded.length > maxEncodedLength || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      return json({ ok: false, message: "داده بخش عکس معتبر نیست." }, 400);
+    }
+    let binary;
+    try { binary = atob(encoded); }
+    catch { return json({ ok: false, message: "خواندن بخش عکس انجام نشد." }, 400); }
+    const expectedSize = index === meta.totalChunks - 1
+      ? meta.size - index * MAX_HOST_PHOTO_CHUNK_BYTES
+      : MAX_HOST_PHOTO_CHUNK_BYTES;
+    if (!binary.length || binary.length !== expectedSize || binary.length > MAX_HOST_PHOTO_CHUNK_BYTES) {
+      return json({ ok: false, message: "حجم یکی از بخش‌های عکس با اندازه اصلی مطابقت ندارد." }, 400);
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    try {
+      await kv.put(baseKey + ":chunk:" + index, bytes.buffer, { expirationTtl: 3600 });
+      return json({ ok: true, index, receivedBytes: bytes.length });
+    } catch (error) {
+      console.error("Host photo chunk write failed", { index, errorName: String(error?.name || "Error") });
+      return json({ ok: false, message: "ذخیره موقت یکی از بخش‌های عکس انجام نشد. همان بخش را دوباره ارسال کنید." }, 503);
+    }
+  }
+
+  if (action === "complete") {
+    try {
+      const fileBytes = new Uint8Array(meta.size);
+      let offset = 0;
+      for (let index = 0; index < meta.totalChunks; index++) {
+        const chunkKey = baseKey + ":chunk:" + index;
+        let stored = null;
+        for (let attempt = 0; attempt < 6 && !stored; attempt++) {
+          stored = await kv.get(chunkKey, "arrayBuffer");
+          if (!stored && attempt < 5) await new Promise(resolve => setTimeout(resolve, 180));
+        }
+        if (!stored) {
+          return json({ ok: false, message: "بخشی از عکس هنوز به فضای ذخیره‌سازی نرسیده است. دوباره ثبت را بزنید." }, 503);
+        }
+        const chunk = new Uint8Array(stored);
+        fileBytes.set(chunk, offset);
+        offset += chunk.length;
+      }
+      if (offset !== meta.size || !isValidStoredFileContent(fileBytes, meta.mimeType)) {
+        return json({ ok: false, message: "محتوای عکس معتبر نیست؛ عکس را دوباره انتخاب کنید." }, 400);
+      }
+
+      const uploadUrl = new URL(request.url);
+      uploadUrl.pathname = "/host-upload/photos";
+      uploadUrl.search = "";
+      uploadUrl.searchParams.set("area", meta.area);
+      uploadUrl.searchParams.set("name", meta.name);
+      uploadUrl.searchParams.set("uploadId", uploadId);
+      const uploadRequest = new Request(uploadUrl.toString(), {
+        method: "POST",
+        headers: {
+          "Content-Type": meta.mimeType,
+          "Origin": uploadUrl.origin
+        },
+        body: fileBytes
+      });
+      const photoListKey = "host:photos:list:" + session.phone;
+      const readList = async () => {
+        const raw = await kv.get(photoListKey);
+        if (!raw) return [];
+        try {
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.filter(item =>
+            item && typeof item.id === "string" && typeof item.name === "string"
+          ) : [];
+        } catch {
+          return [];
+        }
+      };
+      return await handleHostPhotoUpload(uploadRequest, env, session, kv, photoListKey, readList);
+    } catch (error) {
+      console.error("Host photo chunk completion failed", { errorName: String(error?.name || "Error") });
+      return json({ ok: false, message: "بازسازی یا ذخیره نهایی عکس انجام نشد. دوباره تلاش کنید." }, 503);
+    }
+  }
+
+  return json({ ok: false, message: "عملیات بارگذاری عکس شناخته نشد." }, 400);
+}
+
 async function handleHostPhotoUpload(request, env, session, kv, listKey, readList) {
   if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
   if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره عکس در دسترس نیست." }, 503);
@@ -2354,6 +2506,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/host-upload/documents/chunk") return handleHostDocumentChunk(request, env);
+    if (url.pathname === "/host-upload/photos/chunk") return handleHostPhotoChunk(request, env);
     if (url.pathname === "/host-upload/photos") return handleHostPhotos(request, env);
     if (url.pathname.startsWith("/api/")) return handleApi(request, env);
     return env.ASSETS.fetch(request);
