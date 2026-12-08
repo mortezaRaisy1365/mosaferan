@@ -1246,7 +1246,7 @@ async function postHostOnboarding(payload){
   }
   return data;
 }
-const HOST_DOCUMENT_CHUNK_BYTES=256*1024;
+const HOST_DOCUMENT_CHUNK_BYTES=128*1024;
 async function postHostDocumentChunk(payload){
   let lastError=null;
   for(let attempt=0;attempt<3;attempt++){
@@ -1254,7 +1254,7 @@ async function postHostDocumentChunk(payload){
     const controller=new AbortController();
     try{
       timeoutId=setTimeout(()=>controller.abort(),45000);
-      const response=await fetch('/api/host/documents/chunk',{
+      const response=await fetch('/host-upload/documents/chunk',{
         method:'POST',
         headers:{'Content-Type':'application/json','Accept':'application/json'},
         credentials:'same-origin',
