@@ -1353,13 +1353,27 @@ async function uploadHostPhotos(){
       for(const file of group.files){
         showStatus('hostPhotoStatus','در حال آماده‌سازی و در صورت نیاز کم‌حجم‌سازی عکس '+(uploadedCount+1)+' از '+total+' ...');
         const photo=await photoPayload(file,group.area);
-        const params=new URLSearchParams({area:group.area,name:photo.name});
-        const response=await fetch('/api/host/photos?'+params.toString(),{
-          method:'POST',headers:{'Content-Type':photo.mimeType},credentials:'same-origin',
-          body:photo.blob
-        });
+        const uploadId=crypto.randomUUID();
+        const params=new URLSearchParams({area:group.area,name:photo.name,uploadId});
+        let response;
+        let usedFallback=false;
+        try{
+          response=await fetch('/api/host/photos?'+params.toString(),{
+            method:'POST',headers:{'Content-Type':photo.mimeType},credentials:'same-origin',
+            cache:'no-store',body:photo.blob
+          });
+        }catch(networkError){
+          console.warn('Direct host photo upload failed; retrying through JSON fallback.',String(networkError?.name||'Error'));
+          usedFallback=true;
+          const dataUrl=await readAsDataUrl(photo.blob);
+          response=await fetch('/api/host/photos',{
+            method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+            cache:'no-store',
+            body:JSON.stringify({uploadId,photo:{name:photo.name,mimeType:photo.mimeType,area:group.area,dataUrl}})
+          });
+        }
         const data=await response.json().catch(()=>({}));
-        if(!response.ok||!data.ok) throw new Error(data.message||('بارگذاری عکس '+file.name+' انجام نشد.'));
+        if(!response.ok||!data.ok) throw new Error(data.message||('بارگذاری عکس '+file.name+' انجام نشد.')+' (کد '+response.status+')');
         savedHostPhotos=Array.isArray(data.photos)?data.photos:savedHostPhotos;
         uploadedSelectedPhotoFiles.add(file);
         uploadedCount++;
