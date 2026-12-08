@@ -753,7 +753,7 @@ footer a{display:block;margin:7px 0}
         <div class="profile-intro-icon">✦</div>
         <div>
           <strong>به خانواده مسافران خوش آمدید</strong>
-          <p>برای ساخت حساب شخصی، مشخصات خود را وارد کنید. این اطلاعات فقط برای مدیریت حساب شما استفاده می‌شود.</p>
+          <p>نام و نام خانوادگی و رمز عبور شما به‌صورت امن در حساب ذخیره می‌شوند؛ در ورودهای بعدی نیازی به ثبت دوباره آن‌ها نیست.</p>
         </div>
       </div>
       <form id="profileForm" class="profile-form" novalidate onsubmit="saveProfile(event)">
@@ -1144,9 +1144,9 @@ async function openModal(type,sessionAlreadyChecked=false){
   userType=type;
   const isHost=type==='host';
   document.getElementById('modalTitle').textContent=isHost?'ثبت‌نام میزبان 🏡':'ورود یا ثبت‌نام در مسافران';
-  document.getElementById('modalDescription').textContent=isHost?'برای ثبت‌نام به‌عنوان میزبان، اطلاعات خود را وارد کنید.':'با شماره موبایل خود وارد شوید یا حساب مهمان بسازید.';
-  document.getElementById('nameField').hidden=!isHost;
-  document.getElementById('name').required=isHost;
+  document.getElementById('modalDescription').textContent=isHost?'برای ورود یا ساخت حساب میزبان، شماره موبایل خود را وارد کنید؛ نام و رمز فقط هنگام تکمیل اولیه حساب ثبت می‌شوند.':'با شماره موبایل خود وارد شوید یا حساب مهمان بسازید.';
+  document.getElementById('nameField').hidden=true;
+  document.getElementById('name').required=false;
   document.getElementById('phone').value='';
   document.getElementById('name').value='';
   document.getElementById('otpCode').value='';
@@ -1181,10 +1181,6 @@ async function sendOtp(){
     setAuthStatus('authStatus','لطفاً شماره موبایل خود را وارد کنید.','error');
     return;
   }
-  if(userType==='host'&&!name){
-    setAuthStatus('authStatus','لطفاً نام و نام خانوادگی را وارد کنید.','error');
-    return;
-  }
   const button=document.getElementById('sendOtpBtn');
   button.disabled=true;
   button.textContent='در حال ارسال کد...';
@@ -1194,7 +1190,7 @@ async function sendOtp(){
       method:'POST',
       headers:{'Content-Type':'application/json'},
       credentials:'same-origin',
-      body:JSON.stringify({phone,type:userType,name})
+      body:JSON.stringify({phone,type:userType})
     });
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok){
@@ -1225,7 +1221,6 @@ function resendOtp(){
 
 async function sendOtpFromOtpStep(){
   const phone=document.getElementById('phone').value.trim();
-  const name=document.getElementById('name').value.trim();
   const button=document.getElementById('resendOtpBtn');
   button.disabled=true;
   button.textContent='در حال ارسال...';
@@ -1235,7 +1230,7 @@ async function sendOtpFromOtpStep(){
       method:'POST',
       headers:{'Content-Type':'application/json'},
       credentials:'same-origin',
-      body:JSON.stringify({phone,type:userType,name})
+      body:JSON.stringify({phone,type:userType})
     });
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok){
