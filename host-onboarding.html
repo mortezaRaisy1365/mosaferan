@@ -1246,16 +1246,69 @@ async function postHostOnboarding(payload){
   }
   return data;
 }
-async function hostDocumentJsonRecord(file){
+const HOST_DOCUMENT_CHUNK_BYTES=256*1024;
+async function postHostDocumentChunk(payload){
+  let lastError=null;
+  for(let attempt=0;attempt<3;attempt++){
+    let timeoutId=null;
+    const controller=new AbortController();
+    try{
+      timeoutId=setTimeout(()=>controller.abort(),45000);
+      const response=await fetch('/api/host/documents/chunk',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        credentials:'same-origin',
+        cache:'no-store',
+        body:JSON.stringify(payload),
+        signal:controller.signal
+      });
+      const data=await response.json().catch(()=>null);
+      if(response.ok&&data?.ok)return data;
+      const message=typeof data?.message==='string'?data.message:'پاسخ سرور برای یکی از بخش‌های مدرک معتبر نبود.';
+      const retryable=response.status===408||response.status===429||response.status>=500||(!data&&[403,404,405].includes(response.status));
+      const error=new Error(message+' (کد '+response.status+')');
+      error.retryable=retryable;
+      error.status=response.status;
+      throw error;
+    }catch(error){
+      lastError=error;
+      const retryable=error?.name==='AbortError'||error?.retryable===true||error instanceof TypeError;
+      if(!retryable||attempt===2)break;
+      showStatus('hostOnboardingStatus','ارتباط ناپایدار است؛ بخش ارسال‌نشده مدرک دوباره فرستاده می‌شود ('+(attempt+2)+'/3)...');
+      await new Promise(resolve=>setTimeout(resolve,650*(attempt+1)));
+    }finally{
+      if(timeoutId!==null)clearTimeout(timeoutId);
+    }
+  }
+  if(lastError?.name==='AbortError')throw new Error('ارسال یکی از بخش‌های مدرک بیش از ۴۵ ثانیه طول کشید. فایل انتخاب‌شده پاک نشده است؛ دوباره تلاش کنید.');
+  throw lastError||new Error('ارسال مدرک انجام نشد. دوباره تلاش کنید.');
+}
+async function uploadHostDocumentChunked(file,kind){
   if(!file)return null;
   const mimeType=documentMime(file);
-  if(!mimeType)throw new Error('فرمت مدرک باید PDF، JPG، PNG یا WebP باشد.');
-  if(file.size<=0||file.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم هر مدرک باید حداکثر ۵ مگابایت باشد.');
-  return {
-    name:file.name,
-    mimeType,
-    dataUrl:await readAsDataUrl(file)
-  };
+  const label=kind==='property'?'سند ملک یا اجاره‌نامه':'مجوز گردشگری';
+  if(!mimeType)throw new Error('فرمت '+label+' باید PDF، JPG، PNG یا WebP باشد.');
+  if(file.size<=0||file.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم '+label+' باید حداکثر ۵ مگابایت باشد.');
+  const uploadId=crypto.randomUUID();
+  const totalChunks=Math.ceil(file.size/HOST_DOCUMENT_CHUNK_BYTES);
+  await postHostDocumentChunk({
+    action:'start',uploadId,type:kind,name:file.name,mimeType,
+    size:file.size,totalChunks
+  });
+  for(let index=0;index<totalChunks;index++){
+    const start=index*HOST_DOCUMENT_CHUNK_BYTES;
+    const end=Math.min(file.size,start+HOST_DOCUMENT_CHUNK_BYTES);
+    const piece=file.slice(start,end);
+    const dataUrl=await readAsDataUrl(new Blob([piece],{type:'application/octet-stream'}));
+    const comma=dataUrl.indexOf(',');
+    if(comma<0)throw new Error('آماده‌سازی بخش '+(index+1)+' از مدرک انجام نشد.');
+    const chunkBase64=dataUrl.slice(comma+1);
+    showStatus('hostOnboardingStatus','در حال ارسال '+label+'؛ بخش '+(index+1)+' از '+totalChunks+' ...');
+    await postHostDocumentChunk({action:'chunk',uploadId,index,chunkBase64});
+  }
+  showStatus('hostOnboardingStatus','همه بخش‌های '+label+' ارسال شد؛ در حال بازسازی و ذخیره امن فایل...');
+  const result=await postHostDocumentChunk({action:'complete',uploadId});
+  return result.document||null;
 }
 async function saveHostOnboarding(event){
   event.preventDefault();
@@ -1271,28 +1324,22 @@ async function saveHostOnboarding(event){
   }
   button.disabled=true;button.textContent='در حال ثبت اطلاعات...';
   try{
-    // Use the same-origin JSON endpoint for documents first. This avoids
-    // raw PDF/JPEG POST requests that can be interrupted on some networks.
-    const onboardingPayload={accommodationType:selectedType,rentalType:selectedRental};
     if(propertyFile){
-      if(!documentMime(propertyFile))throw new Error('فرمت سند ملک یا اجاره‌نامه باید PDF، JPG، PNG یا WebP باشد.');
-      if(propertyFile.size<=0||propertyFile.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم سند ملک یا اجاره‌نامه باید حداکثر ۵ مگابایت باشد.');
-      showStatus('hostOnboardingStatus','در حال آماده‌سازی سند ملک یا اجاره‌نامه برای ارسال امن...');
-      onboardingPayload.propertyDocument=await hostDocumentJsonRecord(propertyFile);
+      const propertyDocument=await uploadHostDocumentChunked(propertyFile,'property');
+      if(propertyDocument)updateDocumentMeta('property',propertyDocument);
     }
     if(permitFile){
-      if(!documentMime(permitFile))throw new Error('فرمت مجوز گردشگری باید PDF، JPG، PNG یا WebP باشد.');
-      if(permitFile.size<=0||permitFile.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم مجوز گردشگری باید حداکثر ۵ مگابایت باشد.');
-      showStatus('hostOnboardingStatus','در حال آماده‌سازی مجوز گردشگری برای ارسال امن...');
-      onboardingPayload.tourismPermit=await hostDocumentJsonRecord(permitFile);
+      const tourismPermit=await uploadHostDocumentChunked(permitFile,'tourism');
+      if(tourismPermit)updateDocumentMeta('tourism',tourismPermit);
     }
-    showStatus('hostOnboardingStatus','مدارک آماده شد؛ در حال ارسال امن اطلاعات و فایل‌ها...');
+    showStatus('hostOnboardingStatus','مدارک در فضای خصوصی ذخیره شد؛ در حال ثبت مشخصات اقامتگاه...');
+    const onboardingPayload={accommodationType:selectedType,rentalType:selectedRental};
     let data;
     try{
       data=await postHostOnboarding(onboardingPayload);
     }catch(submitError){
       if(submitError?.code!=='HOST_ONBOARDING_NETWORK_FAILURE')throw submitError;
-      showStatus('hostOnboardingStatus','ارتباط موقت قطع شد؛ در حال تلاش دوباره برای ارسال امن مدارک...');
+      showStatus('hostOnboardingStatus','ارتباط موقت قطع شد؛ در حال تلاش دوباره برای ثبت مشخصات...');
       await new Promise(resolve=>setTimeout(resolve,900));
       data=await postHostOnboarding(onboardingPayload);
     }
