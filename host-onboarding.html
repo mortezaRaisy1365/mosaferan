@@ -995,28 +995,48 @@ async function uploadHostDocument(file,kind){
   const params=new URLSearchParams({type:kind,name:file.name});
   showStatus('hostOnboardingStatus','در حال ارسال '+label+' ('+(file.size/1024/1024).toFixed(2)+' مگابایت)...');
   let response;
+  let timeoutId=null;
+  const controller=new AbortController();
   try{
+    timeoutId=setTimeout(()=>controller.abort(),45000);
     response=await fetch('/api/host/documents?'+params.toString(),{
       method:'POST',
       headers:{'Content-Type':mimeType},
       credentials:'same-origin',
       cache:'no-store',
-      body:file
+      body:file,
+      signal:controller.signal
     });
   }catch(error){
-    console.error('Host document upload network failure',{kind,errorName:String(error?.name||'Error')});
-    const uploadError=new Error('ارتباط مستقیم هنگام ارسال '+label+' برقرار نشد؛ مسیر جایگزین ارسال فعال می‌شود.');
+    const timedOut=error?.name==='AbortError';
+    console.warn('Host document upload needs fallback',{kind,errorName:String(error?.name||'Error'),timedOut});
+    const uploadError=new Error(
+      timedOut
+        ?'ارسال مستقیم '+label+' بیش از ۴۵ ثانیه طول کشید؛ مسیر جایگزین امن فعال می‌شود.'
+        :'ارتباط مستقیم هنگام ارسال '+label+' برقرار نشد؛ مسیر جایگزین امن فعال می‌شود.'
+    );
     uploadError.code='HOST_DOCUMENT_NETWORK_FAILURE';
     uploadError.documentType=kind;
     throw uploadError;
+  }finally{
+    if(timeoutId!==null)clearTimeout(timeoutId);
   }
   let data={};
   try{data=await response.json();}catch{}
   if(!response.ok||!data.ok){
+    // A transient Worker/storage failure should not make a host lose the
+    // selected file. Re-send it through the bounded JSON onboarding fallback.
+    if(response.status===404||response.status===405||response.status===408||response.status>=500){
+      const uploadError=new Error('سرور در مسیر مستقیم بارگذاری پاسخ کامل نداد؛ مسیر جایگزین امن فعال می‌شود.');
+      uploadError.code='HOST_DOCUMENT_NETWORK_FAILURE';
+      uploadError.documentType=kind;
+      uploadError.httpStatus=response.status;
+      throw uploadError;
+    }
     let message=data.message||('ذخیره '+label+' انجام نشد.');
     if(response.status===401)message='نشست ورود شما منقضی شده است. دوباره وارد حساب میزبان شوید.';
+    else if(response.status===403)message='دسترسی بارگذاری مدرک تأیید نشد. از حساب میزبان خارج و دوباره وارد شوید.';
     else if(response.status===413)message='حجم '+label+' از حد مجاز بیشتر است؛ فایل حداکثر ۵ مگابایت باشد.';
-    else if(response.status>=500)message='سرور هنگام ذخیره '+label+' با خطا روبه‌رو شد. چند لحظه بعد دوباره تلاش کنید.';
     throw new Error(message+' (کد '+response.status+')');
   }
   return data.document||null;
