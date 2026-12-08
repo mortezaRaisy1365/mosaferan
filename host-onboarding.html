@@ -1245,23 +1245,55 @@ async function loadHostOnboarding(){
 }
 async function postHostOnboarding(payload){
   let response;
+  let timeoutId=null;
+  const controller=new AbortController();
   try{
+    timeoutId=setTimeout(()=>controller.abort(),90000);
     response=await fetch('/api/host/onboarding',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{
+        'Content-Type':'application/json',
+        'Accept':'application/json'
+      },
       credentials:'same-origin',
       cache:'no-store',
-      body:JSON.stringify(payload)
+      body:JSON.stringify(payload),
+      signal:controller.signal
     });
   }catch(error){
-    console.error('Host onboarding submit network failure',{errorName:String(error?.name||'Error')});
-    const submitError=new Error('ارتباط با سرور هنگام ثبت مشخصات اقامتگاه برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.');
+    const timedOut=error?.name==='AbortError';
+    console.error('Host onboarding JSON request failed',{
+      errorName:String(error?.name||'Error'),
+      timedOut
+    });
+    const submitError=new Error(
+      timedOut
+        ?'ارسال مدارک بیش از ۹۰ ثانیه طول کشید. فایل‌ها در همین صفحه باقی مانده‌اند؛ دوباره تلاش کنید.'
+        :'ارتباط با سرور هنگام ارسال مدارک برقرار نشد. فایل‌ها در همین صفحه باقی مانده‌اند؛ اتصال را بررسی و دوباره تلاش کنید.'
+    );
     submitError.code='HOST_ONBOARDING_NETWORK_FAILURE';
     throw submitError;
+  }finally{
+    if(timeoutId!==null)clearTimeout(timeoutId);
   }
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ok){
-    const submitError=new Error(data.message||'ثبت مشخصات اقامتگاه انجام نشد.');
+  const contentType=response.headers.get('content-type')||'';
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok){
+    const applicationMessage=typeof data?.message==='string'?data.message:'';
+    const knownAccessError=/نشست ورود|وارد حساب میزبان|فقط برای حساب‌های میزبان|مبدأ درخواست معتبر نیست/.test(applicationMessage);
+    const edgeOrTransientFailure=
+      response.status===408||
+      response.status===429||
+      response.status>=500||
+      (!data&&[403,404,405].includes(response.status))||
+      (!/application\\/(?:[a-z0-9.+-]+\\+)?json/i.test(contentType)&&[403,404,405].includes(response.status));
+    if(edgeOrTransientFailure&&!knownAccessError){
+      const submitError=new Error('پاسخ مسیر ارسال کامل دریافت نشد (کد '+response.status+'). فایل‌ها در همین صفحه باقی مانده‌اند؛ دوباره تلاش کنید.');
+      submitError.code='HOST_ONBOARDING_NETWORK_FAILURE';
+      submitError.status=response.status;
+      throw submitError;
+    }
+    const submitError=new Error(applicationMessage||'ثبت مشخصات و مدارک انجام نشد.');
     submitError.status=response.status;
     throw submitError;
   }
@@ -1291,39 +1323,30 @@ async function saveHostOnboarding(event){
     showStatus('hostOnboardingStatus','بارگذاری سند ملک یا اجاره‌نامه الزامی است.','error');return;
   }
   button.disabled=true;button.textContent='در حال ثبت اطلاعات...';
-  showStatus('hostOnboardingStatus','در حال آماده‌سازی و ارسال مشخصات و مدارک...');
   try{
+    // Use the same-origin JSON endpoint for documents first. This avoids
+    // raw PDF/JPEG POST requests that can be interrupted on some networks.
     const onboardingPayload={accommodationType:selectedType,rentalType:selectedRental};
-    let propertyUploaded=!propertyFile;
-    let permitUploaded=!permitFile;
-    let usedFallback=false;
-    try{
-      if(propertyFile){
-        const propertyDocument=await uploadHostDocument(propertyFile,'property');
-        propertyUploaded=true;
-        if(propertyDocument)updateDocumentMeta('property',propertyDocument);
-      }
-      if(permitFile){
-        const tourismPermit=await uploadHostDocument(permitFile,'tourism');
-        permitUploaded=true;
-        if(tourismPermit)updateDocumentMeta('tourism',tourismPermit);
-      }
-    }catch(uploadError){
-      if(uploadError?.code!=='HOST_DOCUMENT_NETWORK_FAILURE')throw uploadError;
-      usedFallback=true;
-      showStatus('hostOnboardingStatus','ارتباط مستقیم فایل برقرار نشد؛ در حال ارسال مدرک از مسیر جایگزین امن...');
-      const fallbackProperty=propertyFile&&!propertyUploaded?await hostDocumentFallbackRecord(propertyFile):null;
-      const fallbackPermit=permitFile&&!permitUploaded?await hostDocumentFallbackRecord(permitFile):null;
-      if(fallbackProperty)onboardingPayload.propertyDocument=fallbackProperty;
-      if(fallbackPermit)onboardingPayload.tourismPermit=fallbackPermit;
+    if(propertyFile){
+      if(!documentMime(propertyFile))throw new Error('فرمت سند ملک یا اجاره‌نامه باید PDF، JPG، PNG یا WebP باشد.');
+      if(propertyFile.size<=0||propertyFile.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم سند ملک یا اجاره‌نامه باید حداکثر ۵ مگابایت باشد.');
+      showStatus('hostOnboardingStatus','در حال آماده‌سازی سند ملک یا اجاره‌نامه برای ارسال امن...');
+      onboardingPayload.propertyDocument=await hostDocumentFallbackRecord(propertyFile);
     }
-    showStatus('hostOnboardingStatus',usedFallback?'در حال ثبت مدارک از مسیر جایگزین...':'مدارک بارگذاری شد؛ در حال ثبت مشخصات اقامتگاه...');
+    if(permitFile){
+      if(!documentMime(permitFile))throw new Error('فرمت مجوز گردشگری باید PDF، JPG، PNG یا WebP باشد.');
+      if(permitFile.size<=0||permitFile.size>HOST_DOCUMENT_MAX_BYTES)throw new Error('حجم مجوز گردشگری باید حداکثر ۵ مگابایت باشد.');
+      showStatus('hostOnboardingStatus','در حال آماده‌سازی مجوز گردشگری برای ارسال امن...');
+      onboardingPayload.tourismPermit=await hostDocumentFallbackRecord(permitFile);
+    }
+    showStatus('hostOnboardingStatus','مدارک آماده شد؛ در حال ارسال امن اطلاعات و فایل‌ها...');
     let data;
     try{
       data=await postHostOnboarding(onboardingPayload);
     }catch(submitError){
       if(submitError?.code!=='HOST_ONBOARDING_NETWORK_FAILURE')throw submitError;
-      showStatus('hostOnboardingStatus','ارتباط لحظه‌ای قطع شد؛ در حال تلاش دوباره برای ثبت مشخصات...');
+      showStatus('hostOnboardingStatus','ارتباط موقت قطع شد؛ در حال تلاش دوباره برای ارسال امن مدارک...');
+      await new Promise(resolve=>setTimeout(resolve,900));
       data=await postHostOnboarding(onboardingPayload);
     }
     hostOnboardingState=data.onboarding||null;
@@ -1332,10 +1355,10 @@ async function saveHostOnboarding(event){
     updateDocumentMeta('property',hostOnboardingState?.propertyDocument);
     updateDocumentMeta('tourism',hostOnboardingState?.tourismPermit);
     await saveHostDraftNow().catch(()=>{});
-    showStatus('hostOnboardingStatus',usedFallback?'مدارک و مشخصات اقامتگاه با موفقیت از مسیر جایگزین ذخیره شد.':(data.message||'مشخصات و مدارک اقامتگاه ثبت شد.'),'success');
+    showStatus('hostOnboardingStatus',data.message||'مشخصات و مدارک اقامتگاه با موفقیت ذخیره شد.','success');
   }catch(error){
     const message=error?.code==='HOST_ONBOARDING_NETWORK_FAILURE'
-      ?'ارتباط با سرور برقرار نشد. فایل‌های انتخاب‌شده در همین صفحه باقی مانده‌اند؛ پس از بررسی اتصال دوباره تلاش کنید.'
+      ?(error.message||'ارتباط با سرور برقرار نشد. فایل‌های انتخاب‌شده در همین صفحه باقی مانده‌اند؛ دوباره تلاش کنید.')
       :(error.message||'ثبت اطلاعات انجام نشد. دوباره تلاش کنید.');
     showStatus('hostOnboardingStatus',message,'error');
   }finally{
