@@ -1276,7 +1276,7 @@ async function postHostDocumentChunk(payload){
       const retryable=error?.name==='AbortError'||error?.retryable===true||error instanceof TypeError;
       if(!retryable||attempt===2)break;
       showStatus('hostOnboardingStatus','ارتباط ناپایدار است؛ بخش ارسال‌نشده مدرک دوباره فرستاده می‌شود ('+(attempt+2)+'/3)...');
-      await new Promise(resolve=>setTimeout(resolve,650*(attempt+1)));
+      await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));
     }finally{
       if(timeoutId!==null)clearTimeout(timeoutId);
     }
