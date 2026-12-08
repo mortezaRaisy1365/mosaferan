@@ -1187,9 +1187,9 @@ async function handleHostDocumentChunk(request, env) {
           console.error("Previous chunk-upload document cleanup failed", { errorName: String(cleanupError?.name || "Error") });
         }
       }
-      const cleanup = [kv.delete(metaKey)];
-      for (let index = 0; index < meta.totalChunks; index++) cleanup.push(kv.delete(baseKey + ":chunk:" + index));
-      await Promise.allSettled(cleanup);
+      // Temporary chunks expire automatically after one hour. Delete only
+      // the manifest here to avoid a burst of unnecessary KV delete writes.
+      await Promise.allSettled([kv.delete(metaKey)]);
       return json({
         ok: true,
         message: meta.type === "property" ? "مدرک مالکیت یا اجاره‌نامه در فضای خصوصی ذخیره شد." : "مجوز گردشگری در فضای خصوصی ذخیره شد.",
