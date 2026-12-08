@@ -23,7 +23,7 @@ const MAX_SUPPORT_MESSAGES_PER_IP_PER_DAY = 5;
 const MAX_AVATAR_BYTES = 128 * 1024;
 const AVATAR_PRESETS = new Set(["leaf", "mountain", "flower", "wave", "sunrise", "sparkle"]);
 const MAX_HOST_DOCUMENT_BYTES = 5 * 1024 * 1024;
-const MAX_HOST_DOCUMENT_CHUNK_BYTES = 256 * 1024;
+const MAX_HOST_DOCUMENT_CHUNK_BYTES = 128 * 1024;
 const MAX_HOST_DOCUMENT_CHUNK_COUNT = Math.ceil(MAX_HOST_DOCUMENT_BYTES / MAX_HOST_DOCUMENT_CHUNK_BYTES);
 const MAX_HOST_ONBOARDING_REQUEST_BYTES = 15 * 1024 * 1024;
 const MAX_HOST_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -2353,6 +2353,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/host-upload/documents/chunk") return handleHostDocumentChunk(request, env);
     if (url.pathname.startsWith("/api/")) return handleApi(request, env);
     return env.ASSETS.fetch(request);
   }
