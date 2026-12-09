@@ -1,0 +1,17 @@
+{
+  "name": "mosaferan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mosaferan accommodation platform running on Node.js",
+  "engines": {
+    "node": ">=20 <23"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check src/index.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
