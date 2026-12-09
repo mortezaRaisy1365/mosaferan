@@ -1640,15 +1640,17 @@ async function initHostPage(){
 
   // Check the session with a hard timeout so the form never stays blank forever.
   for(let attempt=0;attempt<2;attempt++){
-    const controller=new AbortController();
-    const timeoutId=setTimeout(()=>controller.abort(),6500);
+    const Controller=window.AbortController||globalThis.AbortController;
+    const controller=typeof Controller==='function'?new Controller():null;
+    const timeoutId=controller?setTimeout(()=>controller.abort(),15000):null;
     try{
-      const response=await fetch('/api/auth/me',{
+      const requestOptions={
         method:'GET',
-        credentials:'include',
-        cache:'no-store',
-        signal:controller.signal
-      });
+        credentials:'same-origin',
+        cache:'no-store'
+      };
+      if(controller)requestOptions.signal=controller.signal;
+      const response=await fetch('/api/auth/me?minimal=1',requestOptions);
       if(!response.ok) throw new Error('HTTP '+response.status);
       const data=await response.json().catch(()=>({}));
       lastError=null;
@@ -1669,7 +1671,7 @@ async function initHostPage(){
         loadingMessage.textContent='ارتباط با سرور کمی طول کشید؛ در حال تلاش دوباره...';
       }
     }finally{
-      clearTimeout(timeoutId);
+      if(timeoutId!==null)clearTimeout(timeoutId);
     }
     if(attempt===0)await new Promise(resolve=>setTimeout(resolve,350));
   }
