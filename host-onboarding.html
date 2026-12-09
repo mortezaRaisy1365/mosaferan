@@ -1423,48 +1423,24 @@ async function postHostPhotoApi(path,payload){
   throw lastError||new Error('ارتباط با سرور برای آماده‌سازی عکس برقرار نشد.');
 }
 async function uploadHostPhotoChunked(photo,area,uploadId){
-  const prepared=await postHostPhotoApi('/api/host/photos/upload-url',{
-    uploadId,name:photo.name,mimeType:photo.mimeType,size:photo.blob.size,area
+  const totalChunks=Math.ceil(photo.blob.size/HOST_PHOTO_CHUNK_BYTES);
+  await postHostPhotoChunk({
+    action:'start',uploadId,name:photo.name,mimeType:photo.mimeType,
+    size:photo.blob.size,totalChunks,area
   });
-  if(prepared.duplicate)return prepared;
-  if(!prepared.uploadUrl)throw new Error('پیوند امن بارگذاری از سکو کلود دریافت نشد.');
-  let uploaded=false,lastError=null;
-  for(let attempt=0;attempt<3&&!uploaded;attempt++){
-    let timeoutId=null;
-    const controller=new AbortController();
-    try{
-      timeoutId=setTimeout(()=>controller.abort(),90000);
-      showStatus('hostPhotoStatus','در حال بارگذاری مستقیم عکس '+photo.name+' در فضای ذخیره‌سازی ایران...');
-      const response=await fetch(prepared.uploadUrl,{
-        method:'PUT',
-        mode:'cors',
-        credentials:'omit',
-        headers:{'Content-Type':photo.mimeType},
-        body:photo.blob,
-        signal:controller.signal
-      });
-      if(!response.ok){
-        const error=new Error('فضای ذخیره‌سازی سکو کلود بارگذاری را نپذیرفت (کد '+response.status+'). تنظیمات CORS و کلیدها را بررسی کنید.');
-        error.retryable=response.status>=500||response.status===408||response.status===429;
-        throw error;
-      }
-      uploaded=true;
-    }catch(error){
-      lastError=error;
-      const retryable=error?.name==='AbortError'||error?.retryable===true||error instanceof TypeError;
-      if(!retryable||attempt===2)break;
-      showStatus('hostPhotoStatus','ارتباط با فضای ذخیره‌سازی ناپایدار است؛ بارگذاری مستقیم دوباره انجام می‌شود ('+(attempt+2)+'/3)...');
-      await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));
-    }finally{
-      if(timeoutId!==null)clearTimeout(timeoutId);
-    }
+  for(let index=0;index<totalChunks;index++){
+    const start=index*HOST_PHOTO_CHUNK_BYTES;
+    const end=Math.min(photo.blob.size,start+HOST_PHOTO_CHUNK_BYTES);
+    const piece=photo.blob.slice(start,end);
+    const dataUrl=await readAsDataUrl(new Blob([piece],{type:'application/octet-stream'}));
+    const comma=dataUrl.indexOf(',');
+    if(comma<0)throw new Error('آماده‌سازی بخش '+(index+1)+' از عکس انجام نشد.');
+    const chunkBase64=dataUrl.slice(comma+1);
+    showStatus('hostPhotoStatus','در حال ارسال عکس به سرور مسافران؛ بخش '+(index+1)+' از '+totalChunks+' ...');
+    await postHostPhotoChunk({action:'chunk',uploadId,index,chunkBase64});
   }
-  if(!uploaded){
-    if(lastError?.name==='AbortError')throw new Error('بارگذاری عکس بیش از ۹۰ ثانیه طول کشید؛ عکس انتخاب‌شده پاک نشده است.');
-    throw lastError||new Error('بارگذاری مستقیم عکس انجام نشد. تنظیمات CORS باکت را بررسی کنید.');
-  }
-  showStatus('hostPhotoStatus','عکس بارگذاری شد؛ در حال ثبت نهایی و ارسال برای بررسی مدیر...');
-  return await postHostPhotoApi('/api/host/photos/complete',{uploadId});
+  showStatus('hostPhotoStatus','همه بخش‌های عکس ارسال شد؛ سرور مسافران در حال ذخیره آن در فضای خصوصی سکو است...');
+  return await postHostPhotoChunk({action:'complete',uploadId});
 }
 async function uploadHostPhotos(){
   const inputs=[...document.querySelectorAll('.host-photo-input')];
