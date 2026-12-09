@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mosaferan365.ir/sitemap-2026-12.xml
+Sitemap: https://mosaferan365.ir/sitemap.xml
