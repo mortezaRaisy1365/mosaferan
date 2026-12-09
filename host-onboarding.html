@@ -137,6 +137,13 @@ footer{text-align:center;color:#8b968d;font-size:10px;padding:14px}
   </div>
 </header>
 
+<div class="wrap" id="hostLoadingBox" role="status" aria-live="polite">
+  <div class="panel">
+    <strong style="color:var(--green)">در حال بررسی ورود میزبان...</strong>
+    <p id="hostLoadingMessage" style="font-size:12px;color:#52665a;margin:6px 0 0">لطفاً چند ثانیه صبر کنید؛ فرم پس از تأیید نشست نمایش داده می‌شود.</p>
+  </div>
+</div>
+
 <main class="wrap" id="hostPage" hidden>
   <div class="page-head">
     <span class="eyebrow">پنل اختصاصی میزبان</span>
@@ -1628,12 +1635,19 @@ document.addEventListener('visibilitychange',()=>{
 async function initHostPage(){
   let lastError=null;
   let hostAuthenticated=false;
-  for(let attempt=0;attempt<3;attempt++){
+  const loadingBox=document.getElementById('hostLoadingBox');
+  const loadingMessage=document.getElementById('hostLoadingMessage');
+
+  // Check the session with a hard timeout so the form never stays blank forever.
+  for(let attempt=0;attempt<2;attempt++){
+    const controller=new AbortController();
+    const timeoutId=setTimeout(()=>controller.abort(),6500);
     try{
       const response=await fetch('/api/auth/me',{
         method:'GET',
         credentials:'include',
-        cache:'no-store'
+        cache:'no-store',
+        signal:controller.signal
       });
       if(!response.ok) throw new Error('HTTP '+response.status);
       const data=await response.json().catch(()=>({}));
@@ -1641,30 +1655,36 @@ async function initHostPage(){
       if(data.authenticated&&data.role==='host'){
         hostAuthenticated=true;
         hostDraftKey='host-onboarding:'+String(data.phone||'').trim();
-        lastError=null;
         break;
       }
-      if(data.authenticated&&data.role!=='host'){
-        lastError=null;
-        break;
+      if(data.authenticated&&data.role!=='host')break;
+      if(attempt===0&&loadingMessage){
+        loadingMessage.textContent='نشست هنوز تأیید نشده است؛ یک‌بار دیگر وضعیت ورود بررسی می‌شود...';
       }
-      // Allow a short retry if KV has not yet returned the session after navigation.
-      if(attempt<2) await new Promise(resolve=>setTimeout(resolve,350));
     }catch(error){
-      lastError=error;
-      if(attempt<2) await new Promise(resolve=>setTimeout(resolve,350));
+      lastError=error?.name==='AbortError'
+        ?new Error('پاسخ بررسی ورود در مهلت ۶٫۵ ثانیه دریافت نشد.')
+        :error;
+      if(attempt===0&&loadingMessage){
+        loadingMessage.textContent='ارتباط با سرور کمی طول کشید؛ در حال تلاش دوباره...';
+      }
+    }finally{
+      clearTimeout(timeoutId);
     }
+    if(attempt===0)await new Promise(resolve=>setTimeout(resolve,350));
   }
 
   if(!hostAuthenticated){
+    if(loadingBox)loadingBox.style.display='none';
     const accessBox=document.getElementById('hostAccessBox');
     accessBox.style.display='block';
     if(lastError){
-      accessBox.firstChild.textContent='ارتباط با سرور برای بررسی ورود برقرار نشد. لازم نیست دوباره کد پیامک بگیرید؛ به صفحه اصلی برگردید و پس از بررسی اتصال، حساب خود را باز کنید.';
+      accessBox.firstChild.textContent='ارتباط با سرور برای بررسی ورود برقرار نشد. صفحه را دوباره بارگذاری کنید؛ اگر ادامه داشت، وضعیت Worker و نشست ورود باید بررسی شود.';
     }
     return;
   }
 
+  if(loadingBox)loadingBox.style.display='none';
   document.getElementById('hostPage').hidden=false;
 
   // Photos are below the main form; load them in the background so they
@@ -1673,8 +1693,7 @@ async function initHostPage(){
     showStatus('hostPhotoStatus',error.message||'دریافت عکس‌های قبلی انجام نشد.','error');
   });
 
-  // These independent requests used to run one after another. Start them
-  // together and restore the address only after the reference lists arrive.
+  // Start independent data requests together. The main form remains visible.
   const [referenceResult,onboardingResult,addressResult]=await Promise.allSettled([
     loadAddressReferenceData(),
     loadHostOnboarding(),
