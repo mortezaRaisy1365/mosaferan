@@ -2959,8 +2959,8 @@ async function handleApi(request, env) {
       lastName: profile?.lastName || "",
       avatar,
       profileComplete
-    }, 200, { "set-cookie": createSessionCookie(sessionToken) });
-    return expireLegacySessionCookies(response);
+    }, 200, { "set-cookie": createSessionCookie(sessionToken, request) });
+    return expireLegacySessionCookies(response, request);
   }
 
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
