@@ -1150,23 +1150,8 @@ async function openAccountPanel(){
 }
 
 async function openModal(type,sessionAlreadyChecked=false){
-  if(!sessionAlreadyChecked){
-    // Show the dialog immediately instead of making the user wait for KV.
-    document.getElementById('modalTitle').textContent='در حال بررسی وضعیت حساب...';
-    document.getElementById('modalDescription').textContent='وضعیت ورود شما بررسی می‌شود؛ فرم بلافاصله پس از پاسخ سرور آماده خواهد شد.';
-    showAuthStep('phoneStep');
-    document.getElementById('modal').style.display='flex';
-    setAuthStatus('authStatus','در حال بررسی وضعیت حساب...');
-
-    await loadAuthState();
-    if(authStateCheckFailed){
-      document.getElementById('modalTitle').textContent='بررسی وضعیت حساب';
-      document.getElementById('modalDescription').textContent='برای حفظ ورود قبلی، ابتدا ارتباط با سرور را بررسی کنید.';
-      setAuthStatus('authStatus','پاسخ سرور برای بررسی حساب دریافت نشد. هنوز پیامکی ارسال نشده است؛ اتصال را بررسی کنید و دوباره تلاش کنید.','error');
-      return;
-    }
-    return openModal(type,true);
-  }
+  // Do not block the phone form on the background session lookup.
+  // If a valid session is already known, show the matching account instead.
   if(authState?.authenticated && (type!=='host' || authState.role==='host')){
     if(authState.profileComplete===false) showProfileStep();
     else showAccountPanel();
@@ -1190,7 +1175,9 @@ async function openModal(type,sessionAlreadyChecked=false){
   document.getElementById('resendOtpBtn').disabled=true;
   document.getElementById('resendOtpBtn').textContent='ارسال مجدد کد';
   document.getElementById('otpTimer').textContent='';
-  setAuthStatus('authStatus','');
+  setAuthStatus('authStatus',authStateCheckFailed
+    ?'بررسی خودکار حساب پاسخ نداد؛ می‌توانید درخواست ورود را ادامه دهید.'
+    :'');
   setAuthStatus('otpStatus','');
   document.getElementById('modal').style.display='flex';
   setTimeout(()=>document.getElementById('phone').focus(),50);
