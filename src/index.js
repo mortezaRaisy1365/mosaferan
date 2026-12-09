@@ -573,8 +573,8 @@ async function verifyOtp(request, env) {
     firstName: savedProfile?.firstName || "",
     lastName: savedProfile?.lastName || "",
     name: profileComplete ? session.name : (session.name || "")
-  }, 200, { "set-cookie": createSessionCookie(sessionToken) });
-  return expireLegacySessionCookies(response);
+  }, 200, { "set-cookie": createSessionCookie(sessionToken, request) });
+  return expireLegacySessionCookies(response, request);
 }
 
 function readCookieValues(request, name) {
@@ -593,24 +593,35 @@ function readCookieValues(request, name) {
   return values;
 }
 
-function createSessionCookie(token) {
+function sessionCookieDomainFor(request) {
+  const hostname = new URL(request.url).hostname.toLowerCase();
+  return hostname === "mosaferan365.ir" || hostname.endsWith(".mosaferan365.ir")
+    ? SESSION_COOKIE_DOMAIN
+    : "";
+}
+
+function createSessionCookie(token, request) {
   const expires = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toUTCString();
+  const domain = sessionCookieDomainFor(request);
   return SESSION_COOKIE_NAME + "=" + token +
-    "; Domain=" + SESSION_COOKIE_DOMAIN +
+    (domain ? "; Domain=" + domain : "") +
     "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" +
     SESSION_TTL_SECONDS + "; Expires=" + expires;
 }
 
-function expireLegacySessionCookies(response) {
+function expireLegacySessionCookies(response, request) {
+  const domain = sessionCookieDomainFor(request);
   response.headers.append(
     "Set-Cookie",
     LEGACY_SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
   );
-  response.headers.append(
-    "Set-Cookie",
-    LEGACY_SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
-      "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
-  );
+  if (domain) {
+    response.headers.append(
+      "Set-Cookie",
+      LEGACY_SESSION_COOKIE_NAME + "=; Domain=" + domain +
+        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+    );
+  }
   return response;
 }
 
@@ -2961,16 +2972,21 @@ async function handleApi(request, env) {
       await Promise.all(tokens.map(token => env.KV_BINDING.delete("session:" + token)));
     }
     const response = json({ ok: true }, 200, {
-      "set-cookie": SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
-        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+      "set-cookie": SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
     });
-    response.headers.append("Set-Cookie",
-      SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    const domain = sessionCookieDomainFor(request);
+    if (domain) {
+      response.headers.append("Set-Cookie",
+        SESSION_COOKIE_NAME + "=; Domain=" + domain +
+          "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    }
     response.headers.append("Set-Cookie",
       LEGACY_SESSION_COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
-    response.headers.append("Set-Cookie",
-      LEGACY_SESSION_COOKIE_NAME + "=; Domain=" + SESSION_COOKIE_DOMAIN +
-        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    if (domain) {
+      response.headers.append("Set-Cookie",
+        LEGACY_SESSION_COOKIE_NAME + "=; Domain=" + domain +
+          "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    }
     return response;
   }
 
