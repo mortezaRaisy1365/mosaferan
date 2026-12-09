@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check src/index.js"
+    "check": "node --check server.mjs && node --check src/index.js",
+    "migrate:cloudflare-kv": "node scripts/import-cloudflare-kv.mjs"
   },
   "dependencies": {
     "pg": "^8.13.1"
