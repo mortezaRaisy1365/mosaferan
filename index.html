@@ -1040,13 +1040,20 @@ async function loadAuthState(){
   if(authStateLoadPromise) return authStateLoadPromise;
   authStateLoadPromise=(async()=>{
     let lastError=null;
-    for(let attempt=0;attempt<3;attempt++){
+    // A single request gets a firm deadline. Only an unauthenticated response
+    // receives one quick confirmation for KV propagation.
+    for(let attempt=0;attempt<2;attempt++){
+      const Controller=window.AbortController||globalThis.AbortController;
+      const controller=typeof Controller==='function'?new Controller():null;
+      const timer=controller?setTimeout(()=>controller.abort(),4500):null;
       try{
-        const response=await fetch('/api/auth/me',{
+        const options={
           method:'GET',
           cache:'no-store',
           credentials:'include'
-        });
+        };
+        if(controller) options.signal=controller.signal;
+        const response=await fetch('/api/auth/me',options);
         if(!response.ok) throw new Error('HTTP '+response.status);
         const data=await response.json().catch(()=>null);
         if(!data||typeof data.authenticated!=='boolean') throw new Error('پاسخ نشست معتبر نیست.');
@@ -1057,24 +1064,25 @@ async function loadAuthState(){
             profileComplete:data.profileComplete===true || !!(data.firstName && data.lastName)
           };
           authStateCheckFailed=false;
-          lastError=null;
           break;
         }
-        // KV can briefly return a stale miss after navigation; verify twice more
-        // before treating the browser as signed out.
-        if(attempt===2){
+        if(attempt===1){
           authState=null;
           authStateCheckFailed=false;
         }else{
-          await new Promise(resolve=>setTimeout(resolve,350));
+          await new Promise(resolve=>setTimeout(resolve,250));
         }
       }catch(error){
-        lastError=error;
-        if(attempt<2) await new Promise(resolve=>setTimeout(resolve,350));
+        lastError=error?.name==='AbortError'
+          ?new Error('پاسخ بررسی حساب در مهلت ۴٫۵ ثانیه دریافت نشد.')
+          :error;
+        break;
+      }finally{
+        if(timer!==null)clearTimeout(timer);
       }
     }
     if(lastError){
-      // A network/server failure is not proof that the user has logged out.
+      // A timeout/network failure is not proof that the user has logged out.
       authStateCheckFailed=true;
     }
     renderAuthState();
@@ -1086,7 +1094,6 @@ async function loadAuthState(){
     authStateLoadPromise=null;
   }
 }
-
 function showProfileStep(){
   stopOtpCountdown();
   document.getElementById('modalTitle').textContent='تکمیل اطلاعات حساب';
@@ -1144,15 +1151,21 @@ async function openAccountPanel(){
 
 async function openModal(type,sessionAlreadyChecked=false){
   if(!sessionAlreadyChecked){
+    // Show the dialog immediately instead of making the user wait for KV.
+    document.getElementById('modalTitle').textContent='در حال بررسی وضعیت حساب...';
+    document.getElementById('modalDescription').textContent='وضعیت ورود شما بررسی می‌شود؛ فرم بلافاصله پس از پاسخ سرور آماده خواهد شد.';
+    showAuthStep('phoneStep');
+    document.getElementById('modal').style.display='flex';
+    setAuthStatus('authStatus','در حال بررسی وضعیت حساب...');
+
     await loadAuthState();
     if(authStateCheckFailed){
       document.getElementById('modalTitle').textContent='بررسی وضعیت حساب';
       document.getElementById('modalDescription').textContent='برای حفظ ورود قبلی، ابتدا ارتباط با سرور را بررسی کنید.';
-      showAuthStep('phoneStep');
-      document.getElementById('modal').style.display='flex';
-      setAuthStatus('authStatus','ارتباط با سرور برقرار نشد. برای جلوگیری از درخواست پیامک تکراری، هنوز کدی ارسال نمی‌کنیم. اتصال را بررسی کنید و دوباره تلاش کنید.','error');
+      setAuthStatus('authStatus','پاسخ سرور برای بررسی حساب دریافت نشد. هنوز پیامکی ارسال نشده است؛ اتصال را بررسی کنید و دوباره تلاش کنید.','error');
       return;
     }
+    return openModal(type,true);
   }
   if(authState?.authenticated && (type!=='host' || authState.role==='host')){
     if(authState.profileComplete===false) showProfileStep();
@@ -1182,7 +1195,6 @@ async function openModal(type,sessionAlreadyChecked=false){
   document.getElementById('modal').style.display='flex';
   setTimeout(()=>document.getElementById('phone').focus(),50);
 }
-
 function closeModal(){
   document.getElementById('modal').style.display='none';
   stopOtpCountdown();
