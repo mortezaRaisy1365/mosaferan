@@ -246,15 +246,29 @@ async function sendOtp(request, env) {
 
   let providerResponse;
   let providerData;
+  const providerController = new AbortController();
+  const providerTimeoutId = setTimeout(() => providerController.abort(), 12000);
   try {
-    providerResponse = await fetch(endpoint.toString(), { method: "GET" });
+    providerResponse = await fetch(endpoint.toString(), {
+      method: "GET",
+      signal: providerController.signal
+    });
     providerData = await providerResponse.json().catch(() => null);
   } catch (error) {
     await Promise.allSettled([kv.delete(otpKey), kv.delete(lockKey)]);
+    const timedOut = error?.name === "AbortError";
     console.error("Kavenegar VerifyLookup network error", {
-      errorName: String(error?.name || "Error")
+      errorName: String(error?.name || "Error"),
+      timedOut
     });
-    return json({ ok: false, message: "ارتباط با سامانه پیامک برقرار نشد. دوباره تلاش کنید." }, 502);
+    return json({
+      ok: false,
+      message: timedOut
+        ? "کاوه‌نگار در مهلت ۱۲ ثانیه پاسخ نداد؛ پیامک ارسال نشد. اتصال سرویس پیامک را بررسی کنید."
+        : "ارتباط با سامانه پیامک برقرار نشد. دوباره تلاش کنید."
+    }, 502);
+  } finally {
+    clearTimeout(providerTimeoutId);
   }
 
   const providerStatus = Number(providerData?.return?.status);
@@ -2819,9 +2833,38 @@ async function handleApi(request, env) {
   if (!sameOrigin(request)) return json({ ok: false, message: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, 403);
 
   if (url.pathname === "/api/health" && request.method === "GET") {
-    return json({ ok: true, service: "mosaferan-api", status: "healthy", timestamp: Date.now() }, 200, {
-      "cache-control": "no-store"
-    });
+    const probeStartedAt = Date.now();
+    let probeTimer = null;
+    try {
+      if (!env.KV_BINDING) throw new Error("KV binding unavailable");
+      await Promise.race([
+        env.KV_BINDING.get("mosaferan:health:probe"),
+        new Promise((_, reject) => {
+          probeTimer = setTimeout(() => reject(new Error("KV health probe timed out")), 3000);
+        })
+      ]);
+      return json({
+        ok: true,
+        service: "mosaferan-api",
+        status: "healthy",
+        dependencies: { kv: "ok" },
+        kvLatencyMs: Date.now() - probeStartedAt,
+        timestamp: Date.now()
+      }, 200, { "cache-control": "no-store" });
+    } catch (error) {
+      console.error("Health KV probe failed", {
+        errorName: String(error?.name || "Error")
+      });
+      return json({
+        ok: false,
+        service: "mosaferan-api",
+        status: "degraded",
+        dependencies: { kv: "unavailable" },
+        timestamp: Date.now()
+      }, 503, { "cache-control": "no-store" });
+    } finally {
+      if (probeTimer !== null) clearTimeout(probeTimer);
+    }
   }
   if (url.pathname === "/api/otp/send") return sendOtp(request, env);
   if (url.pathname === "/api/contact") return sendSupportEmail(request, env);
