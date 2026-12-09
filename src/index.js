@@ -2897,6 +2897,19 @@ async function handleApi(request, env) {
     const sessionToken = resolvedSession.token;
     const session = resolvedSession.session;
 
+    // The host onboarding page needs only the authenticated state and role.
+    // Return this minimal response before reading optional profile/avatar data.
+    // This avoids making the onboarding gate wait for large avatar payloads or
+    // extra KV operations on slower mobile connections.
+    if (url.searchParams.get("minimal") === "1") {
+      return json({
+        ok: true,
+        authenticated: true,
+        phone: maskPhone(session.phone),
+        role: session.role
+      });
+    }
+
     // Renew the session and read profile/avatar in parallel. None of these
     // independent KV operations needs to wait for another one to finish.
     const [renewalResult, profileResult, avatarResult] = await Promise.allSettled([
