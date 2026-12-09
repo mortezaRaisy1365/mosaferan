@@ -876,16 +876,199 @@ function isValidStoredFileContent(bytes, mimeType) {
   return false;
 }
 
+
+const SAKOO_S3_ENDPOINT = "https://s3.sakoostorage.ir";
+const SAKOO_S3_REGION = "ir-thr-1";
+const SAKOO_S3_BUCKET = "mosaferan-photos";
+
+function awsUriEncode(value) {
+  return encodeURIComponent(String(value)).replace(/[!'()*]/g, character =>
+    "%" + character.charCodeAt(0).toString(16).toUpperCase()
+  );
+}
+
+function bytesToHex(bytes) {
+  return [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256HexBytes(value) {
+  const digest = await crypto.subtle.digest("SHA-256", value);
+  return bytesToHex(new Uint8Array(digest));
+}
+
+async function hmacSha256Bytes(keyBytes, value) {
+  const rawKey = keyBytes instanceof Uint8Array
+    ? keyBytes
+    : new TextEncoder().encode(String(keyBytes));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    rawKey,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  return new Uint8Array(await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(value)
+  ));
+}
+
+async function sakooSigningKey(secretKey, dateStamp) {
+  const dateKey = await hmacSha256Bytes("AWS4" + secretKey, dateStamp);
+  const regionKey = await hmacSha256Bytes(dateKey, SAKOO_S3_REGION);
+  const serviceKey = await hmacSha256Bytes(regionKey, "s3");
+  return hmacSha256Bytes(serviceKey, "aws4_request");
+}
+
+function sakooObjectPath(objectKey) {
+  const parts = String(objectKey || "").split("/");
+  if (!parts.length || parts.some(part => !part || !/^[A-Za-z0-9._-]+$/.test(part))) {
+    throw new Error("مسیر فایل در فضای ذخیره‌سازی معتبر نیست.");
+  }
+  return "/" + SAKOO_S3_BUCKET + "/" + parts.map(awsUriEncode).join("/");
+}
+
+function sakooCredentials(env) {
+  const accessKey = String(env.SAKOO_S3_ACCESS_KEY || "");
+  const secretKey = String(env.SAKOO_S3_SECRET_KEY || "");
+  if (!accessKey || !secretKey) {
+    throw new Error("کلیدهای اتصال سکو کلود در تنظیمات Worker کامل نیستند.");
+  }
+  return { accessKey, secretKey };
+}
+
+async function sakooS3Request(env, method, objectKey, bodyBytes = null, mimeType = "") {
+  const credentials = sakooCredentials(env);
+  const canonicalUri = sakooObjectPath(objectKey);
+  const url = new URL(SAKOO_S3_ENDPOINT + canonicalUri);
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadBytes = bodyBytes || new Uint8Array();
+  const payloadHash = await sha256HexBytes(payloadBytes);
+  const canonicalHeaders =
+    "host:" + url.host + "\n" +
+    "x-amz-content-sha256:" + payloadHash + "\n" +
+    "x-amz-date:" + amzDate + "\n";
+  const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+  const canonicalRequest = [
+    method,
+    canonicalUri,
+    "",
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash
+  ].join("\n");
+  const credentialScope = dateStamp + "/" + SAKOO_S3_REGION + "/s3/aws4_request";
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    await sha256HexBytes(new TextEncoder().encode(canonicalRequest))
+  ].join("\n");
+  const signingKey = await sakooSigningKey(credentials.secretKey, dateStamp);
+  const signature = bytesToHex(await hmacSha256Bytes(signingKey, stringToSign));
+  const headers = {
+    "x-amz-date": amzDate,
+    "x-amz-content-sha256": payloadHash,
+    "Authorization": "AWS4-HMAC-SHA256 Credential=" + credentials.accessKey + "/" +
+      credentialScope + ", SignedHeaders=" + signedHeaders + ", Signature=" + signature
+  };
+  if (mimeType) headers["Content-Type"] = mimeType;
+  const requestInit = { method, headers };
+  if (method === "PUT") {
+    requestInit.body = payloadBytes.buffer.slice(
+      payloadBytes.byteOffset,
+      payloadBytes.byteOffset + payloadBytes.byteLength
+    );
+  }
+  return fetch(url.toString(), requestInit);
+}
+
+async function sakooPresignedPutUrl(env, objectKey, expiresIn = 600) {
+  const credentials = sakooCredentials(env);
+  const canonicalUri = sakooObjectPath(objectKey);
+  const url = new URL(SAKOO_S3_ENDPOINT + canonicalUri);
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const credentialScope = dateStamp + "/" + SAKOO_S3_REGION + "/s3/aws4_request";
+  const query = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", credentials.accessKey + "/" + credentialScope],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresIn)],
+    ["X-Amz-SignedHeaders", "host"]
+  ];
+  const canonicalQuery = query
+    .map(([key, value]) => awsUriEncode(key) + "=" + awsUriEncode(value))
+    .sort()
+    .join("&");
+  const canonicalRequest = [
+    "PUT",
+    canonicalUri,
+    canonicalQuery,
+    "host:" + url.host + "\n",
+    "host",
+    "UNSIGNED-PAYLOAD"
+  ].join("\n");
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    await sha256HexBytes(new TextEncoder().encode(canonicalRequest))
+  ].join("\n");
+  const signingKey = await sakooSigningKey(credentials.secretKey, dateStamp);
+  const signature = bytesToHex(await hmacSha256Bytes(signingKey, stringToSign));
+  return url.toString() + "?" + canonicalQuery + "&X-Amz-Signature=" + signature;
+}
+
+function photoExtension(mimeType) {
+  if (mimeType === "image/jpeg") return "jpg";
+  if (mimeType === "image/png") return "png";
+  if (mimeType === "image/webp") return "webp";
+  throw new Error("فرمت عکس برای ذخیره‌سازی معتبر نیست.");
+}
+
+function photoDataUrlBytes(record) {
+  const prefix = "data:" + record.mimeType + ";base64,";
+  if (typeof record.dataUrl !== "string" || !record.dataUrl.startsWith(prefix)) {
+    throw new Error("محتوای عکس برای ذخیره‌سازی معتبر نیست.");
+  }
+  const binary = atob(record.dataUrl.slice(prefix.length));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
 async function privateStoredFileResponse(env, record) {
   if (!record || typeof record.mimeType !== "string") return null;
   let body = null;
   let size = Number(record.size) || 0;
   if (typeof record.storageKey === "string" && record.storageKey) {
-    if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی خصوصی فایل‌ها در دسترس نیست." }, 503);
-    const storedBytes = await env.KV_BINDING.get(record.storageKey, "arrayBuffer");
-    if (!storedBytes) return null;
-    body = storedBytes;
-    size = Number(storedBytes.byteLength) || size;
+    if (record.storageProvider === "sakoo") {
+      let storedResponse;
+      try {
+        storedResponse = await sakooS3Request(env, "GET", record.storageKey);
+      } catch (error) {
+        console.error("Sakoo photo read setup failed", { errorName: String(error?.name || "Error") });
+        return json({ ok: false, message: "اتصال به فضای ذخیره‌سازی عکس‌ها برقرار نشد." }, 503);
+      }
+      if (storedResponse.status === 404) return null;
+      if (!storedResponse.ok) {
+        console.error("Sakoo photo read failed", { httpStatus: storedResponse.status });
+        return json({ ok: false, message: "دریافت عکس از فضای ذخیره‌سازی انجام نشد." }, 503);
+      }
+      body = storedResponse.body;
+      size = Number(storedResponse.headers.get("content-length")) || size;
+    } else {
+      if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره‌سازی خصوصی فایل‌ها در دسترس نیست." }, 503);
+      const storedBytes = await env.KV_BINDING.get(record.storageKey, "arrayBuffer");
+      if (!storedBytes) return null;
+      body = storedBytes;
+      size = Number(storedBytes.byteLength) || size;
+    }
   } else if (typeof record.dataUrl === "string") {
     const prefix = "data:" + record.mimeType + ";base64,";
     if (!record.dataUrl.startsWith(prefix)) return null;
@@ -1769,6 +1952,224 @@ async function handleHostPhotoChunk(request, env) {
   return json({ ok: false, message: "عملیات بارگذاری عکس شناخته نشد." }, 400);
 }
 
+
+async function handleHostPhotoUploadUrl(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ثبت اطلاعات عکس در دسترس نیست." }, 503);
+  const session = await getSession(request, env);
+  if (!session) return json({ ok: false, message: "برای بارگذاری عکس ابتدا وارد حساب شوید." }, 401);
+  if (session.role !== "host") return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
+
+  const body = await readJson(request);
+  if (!body) return json({ ok: false, message: "اطلاعات بارگذاری عکس معتبر نیست." }, 400);
+  const uploadId = String(body.uploadId || "");
+  const mimeType = String(body.mimeType || "").toLowerCase();
+  const size = Number(body.size);
+  const areaValue = String(body.area || "other");
+  const area = HOST_PHOTO_AREAS.has(areaValue) ? areaValue : "other";
+  const name = safeStoredFileName(body.name, "photo");
+  if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return json({ ok: false, message: "شناسه بارگذاری عکس معتبر نیست." }, 400);
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+    return json({ ok: false, message: "فرمت عکس باید JPG، PNG یا WebP باشد." }, 400);
+  }
+  if (!Number.isInteger(size) || size <= 0 || size > MAX_HOST_PHOTO_BYTES) {
+    return json({ ok: false, message: "حجم عکس پس از کم‌حجم‌سازی باید حداکثر ۲ مگابایت باشد." }, 413);
+  }
+
+  const kv = env.KV_BINDING;
+  const listKey = "host:photos:list:" + session.phone;
+  const pendingKey = "host:photo:pending-upload:" + session.phone + ":" + uploadId;
+  try {
+    let photos = [];
+    const rawList = await kv.get(listKey);
+    if (rawList) {
+      try {
+        const parsed = JSON.parse(rawList);
+        photos = Array.isArray(parsed) ? parsed.filter(item =>
+          item && typeof item.id === "string" && typeof item.name === "string"
+        ) : [];
+      } catch {}
+    }
+    const existing = photos.find(photo => photo.uploadId === uploadId);
+    if (existing) {
+      return json({ ok: true, duplicate: true, photo: existing, photos, emailNotificationSent: Boolean(existing.adminNotified) });
+    }
+    const activeCount = photos.filter(photo => !["rejected", "removal_requested", "archived"].includes(photo.reviewStatus)).length;
+    if (activeCount >= MAX_HOST_PHOTO_COUNT) {
+      return json({ ok: false, message: "حداکثر ۳۰ عکس فعال برای هر اقامتگاه مجاز است. ابتدا درخواست خروج عکس‌های قدیمی را برای مدیر ثبت کنید." }, 400);
+    }
+
+    let pending = null;
+    const pendingRaw = await kv.get(pendingKey);
+    if (pendingRaw) {
+      try { pending = JSON.parse(pendingRaw); } catch {}
+    }
+    if (pending && (pending.mimeType !== mimeType || pending.size !== size || pending.name !== name || pending.area !== area)) {
+      return json({ ok: false, message: "این شناسه بارگذاری قبلاً برای مشخصات دیگری استفاده شده است." }, 409);
+    }
+    if (!pending) {
+      pending = {
+        id: crypto.randomUUID(),
+        uploadId,
+        hostPhone: session.phone,
+        name,
+        mimeType,
+        size,
+        area,
+        storageKey: "host-photos/" + crypto.randomUUID() + "." + photoExtension(mimeType),
+        startedAt: Date.now()
+      };
+      await kv.put(pendingKey, JSON.stringify(pending), { expirationTtl: 3600 });
+    }
+
+    const uploadUrl = await sakooPresignedPutUrl(env, pending.storageKey, 600);
+    return json({
+      ok: true,
+      uploadId,
+      photoId: pending.id,
+      uploadUrl,
+      expiresIn: 600,
+      requiredHeaders: { "Content-Type": mimeType }
+    });
+  } catch (error) {
+    console.error("Sakoo photo presign failed", { errorName: String(error?.name || "Error") });
+    return json({ ok: false, message: "آماده‌سازی اتصال امن به فضای عکس‌ها انجام نشد. دوباره تلاش کنید." }, 503);
+  }
+}
+
+async function handleHostPhotoUploadComplete(request, env) {
+  if (request.method !== "POST") return json({ ok: false, message: "روش درخواست معتبر نیست." }, 405);
+  if (!env.KV_BINDING) return json({ ok: false, message: "فضای ثبت اطلاعات عکس در دسترس نیست." }, 503);
+  const session = await getSession(request, env);
+  if (!session) return json({ ok: false, message: "برای تکمیل بارگذاری ابتدا وارد حساب شوید." }, 401);
+  if (session.role !== "host") return json({ ok: false, message: "این بخش فقط برای حساب‌های میزبان فعال است." }, 403);
+
+  const body = await readJson(request);
+  const uploadId = String(body?.uploadId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return json({ ok: false, message: "شناسه بارگذاری عکس معتبر نیست." }, 400);
+
+  const kv = env.KV_BINDING;
+  const listKey = "host:photos:list:" + session.phone;
+  const pendingKey = "host:photo:pending-upload:" + session.phone + ":" + uploadId;
+  const metaKeyPrefix = "host:photo:meta:";
+  try {
+    let photos = [];
+    const rawList = await kv.get(listKey);
+    if (rawList) {
+      try {
+        const parsed = JSON.parse(rawList);
+        photos = Array.isArray(parsed) ? parsed.filter(item =>
+          item && typeof item.id === "string" && typeof item.name === "string"
+        ) : [];
+      } catch {}
+    }
+    const existing = photos.find(photo => photo.uploadId === uploadId);
+    if (existing) {
+      await Promise.allSettled([kv.delete(pendingKey)]);
+      return json({ ok: true, duplicate: true, photo: existing, photos, emailNotificationSent: Boolean(existing.adminNotified) });
+    }
+
+    const pendingRaw = await kv.get(pendingKey);
+    if (!pendingRaw) return json({ ok: false, message: "نشست بارگذاری عکس منقضی شده است. عکس را دوباره انتخاب کنید." }, 404);
+    const pending = JSON.parse(pendingRaw);
+    if (pending.hostPhone !== session.phone || pending.uploadId !== uploadId ||
+        !/^[0-9a-f-]{36}$/i.test(String(pending.id || ""))) {
+      return json({ ok: false, message: "اطلاعات نشست بارگذاری عکس معتبر نیست." }, 403);
+    }
+
+    const objectResponse = await sakooS3Request(env, "HEAD", pending.storageKey);
+    if (objectResponse.status === 404) {
+      return json({ ok: false, message: "فایل هنوز به فضای ذخیره‌سازی نرسیده است. بارگذاری عکس را دوباره امتحان کنید." }, 409);
+    }
+    if (!objectResponse.ok) {
+      console.error("Sakoo photo upload verification failed", { httpStatus: objectResponse.status });
+      return json({ ok: false, message: "بررسی فایل بارگذاری‌شده در سکو کلود انجام نشد." }, 502);
+    }
+    const storedLength = Number(objectResponse.headers.get("content-length"));
+    if (Number.isFinite(storedLength) && storedLength > 0 && storedLength !== Number(pending.size)) {
+      return json({ ok: false, message: "حجم فایل ذخیره‌شده با فایل انتخاب‌شده مطابقت ندارد." }, 409);
+    }
+
+    const metaKey = metaKeyPrefix + pending.id;
+    let globalMeta = null;
+    const existingMetaRaw = await kv.get(metaKey);
+    if (existingMetaRaw) {
+      try { globalMeta = JSON.parse(existingMetaRaw); } catch {}
+    }
+    if (!globalMeta || globalMeta.hostPhone !== session.phone || globalMeta.storageKey !== pending.storageKey) {
+      const uploadedAt = Date.now();
+      globalMeta = {
+        id: pending.id,
+        uploadId,
+        hostPhone: session.phone,
+        name: pending.name,
+        mimeType: pending.mimeType,
+        size: pending.size,
+        area: pending.area,
+        uploadedAt,
+        reviewStatus: "pending",
+        reviewedAt: null,
+        reviewNote: "",
+        adminNotified: false,
+        storageKey: pending.storageKey,
+        storageProvider: "sakoo",
+        storageStatus: "stored"
+      };
+    }
+
+    const listEntry = {
+      id: globalMeta.id,
+      uploadId: globalMeta.uploadId || uploadId,
+      name: globalMeta.name,
+      mimeType: globalMeta.mimeType,
+      size: Number(globalMeta.size) || Number(pending.size),
+      area: globalMeta.area,
+      uploadedAt: Number(globalMeta.uploadedAt) || Date.now(),
+      reviewStatus: globalMeta.reviewStatus || "pending",
+      reviewedAt: globalMeta.reviewedAt || null,
+      reviewNote: String(globalMeta.reviewNote || ""),
+      adminNotified: !!globalMeta.adminNotified
+    };
+    const listIndex = photos.findIndex(photo => photo.id === pending.id);
+    if (listIndex >= 0) photos[listIndex] = { ...photos[listIndex], ...listEntry };
+    else photos.push(listEntry);
+
+    await kv.put(metaKey, JSON.stringify(globalMeta));
+    await kv.put(listKey, JSON.stringify(photos));
+    await kv.delete(pendingKey);
+
+    let notificationSent = Boolean(globalMeta.adminNotified);
+    if (!notificationSent) {
+      const notification = await notifyAdminPhotoUpload(env, listEntry, globalMeta);
+      notificationSent = notification.sent;
+      if (notification.sent) {
+        globalMeta.adminNotified = true;
+        globalMeta.adminEmailId = notification.emailId;
+        listEntry.adminNotified = true;
+        const updatedIndex = photos.findIndex(photo => photo.id === pending.id);
+        if (updatedIndex >= 0) photos[updatedIndex] = listEntry;
+        await Promise.all([
+          kv.put(metaKey, JSON.stringify(globalMeta)),
+          kv.put(listKey, JSON.stringify(photos))
+        ]);
+      }
+    }
+
+    return json({
+      ok: true,
+      message: notificationSent
+        ? "عکس مستقیماً در فضای خصوصی سکو کلود ذخیره و برای بررسی مدیر ثبت شد؛ اطلاعیه ایمیلی هم ارسال شد."
+        : "عکس مستقیماً در فضای خصوصی سکو کلود ذخیره و برای بررسی مدیر ثبت شد.",
+      photo: listEntry,
+      photos,
+      emailNotificationSent: notificationSent
+    });
+  } catch (error) {
+    console.error("Sakoo photo upload completion failed", { errorName: String(error?.name || "Error") });
+    return json({ ok: false, message: "ثبت نهایی عکس انجام نشد. فایل انتخاب‌شده باقی مانده است؛ دوباره تلاش کنید." }, 503);
+  }
+}
+
 async function handleHostPhotoUpload(request, env, session, kv, listKey, readList) {
   if (!sameOrigin(request)) return json({ ok: false, message: "مبدأ درخواست معتبر نیست." }, 403);
   if (!env.KV_BINDING) return json({ ok: false, message: "فضای ذخیره عکس در دسترس نیست." }, 503);
@@ -1803,24 +2204,31 @@ async function handleHostPhotoUpload(request, env, session, kv, listKey, readLis
     }
 
     const id = crypto.randomUUID();
-    const storageKey = "host:file:photo:" + session.phone + ":" + id;
+    const storageKey = "host-photos/" + id + "." + photoExtension(mimeType);
     const uploadedAt = Date.now();
     const meta = {
       id, uploadId: uploadId || null, name, mimeType, size: upload.bytes.byteLength, area, uploadedAt,
       reviewStatus: "pending", reviewedAt: null, reviewNote: "", adminNotified: false
     };
-    const globalMeta = { ...meta, hostPhone: session.phone, storageKey, storageStatus: "stored" };
+    const globalMeta = {
+      ...meta,
+      hostPhone: session.phone,
+      storageKey,
+      storageProvider: "sakoo",
+      storageStatus: "stored"
+    };
 
-    await kv.put(storageKey, upload.bytes.buffer.slice(upload.bytes.byteOffset, upload.bytes.byteOffset + upload.bytes.byteLength));
+    const storageResponse = await sakooS3Request(env, "PUT", storageKey, upload.bytes, mimeType);
+    if (!storageResponse.ok) {
+      console.error("Sakoo photo upload rejected", { httpStatus: storageResponse.status });
+      return json({ ok: false, message: "ذخیره عکس در فضای سکو کلود انجام نشد. دوباره تلاش کنید." }, 502);
+    }
     try {
       await kv.put("host:photo:meta:" + id, JSON.stringify(globalMeta));
       photos.push(meta);
       await kv.put(listKey, JSON.stringify(photos));
     } catch (error) {
-      await Promise.allSettled([
-        kv.delete(storageKey),
-        kv.delete("host:photo:meta:" + id)
-      ]);
+      await Promise.allSettled([kv.delete("host:photo:meta:" + id)]);
       throw error;
     }
 
@@ -1986,9 +2394,9 @@ async function handleHostPhotos(request, env) {
       }
 
       const id = crypto.randomUUID();
-      const photoKey = "host:photo:" + session.phone + ":" + id;
       const globalMetaKey = "host:photo:meta:" + id;
       const record = validation.record;
+      const storageKey = "host-photos/" + id + "." + photoExtension(record.mimeType);
       const meta = {
         id,
         uploadId: uploadId || null,
@@ -2002,10 +2410,20 @@ async function handleHostPhotos(request, env) {
         reviewNote: "",
         adminNotified: false
       };
-      const globalMeta = { ...meta, hostPhone: session.phone, storageStatus: "stored" };
+      const globalMeta = {
+        ...meta,
+        hostPhone: session.phone,
+        storageKey,
+        storageProvider: "sakoo",
+        storageStatus: "stored"
+      };
 
-      // Original image data is retained without an application expiry or host-side delete path.
-      await kv.put(photoKey, JSON.stringify(record));
+      const imageBytes = photoDataUrlBytes(record);
+      const storageResponse = await sakooS3Request(env, "PUT", storageKey, imageBytes, record.mimeType);
+      if (!storageResponse.ok) {
+        console.error("Sakoo legacy-path photo upload rejected", { httpStatus: storageResponse.status });
+        return json({ ok: false, message: "ذخیره عکس در فضای سکو کلود انجام نشد. دوباره تلاش کنید." }, 502);
+      }
       await kv.put(globalMetaKey, JSON.stringify(globalMeta));
       photos.push(meta);
       await kv.put(listKey, JSON.stringify(photos));
@@ -2417,6 +2835,8 @@ async function handleApi(request, env) {
   if (hostDocumentMatch) return handleHostDocumentFile(request, env, hostDocumentMatch[1].toLowerCase());
   if (url.pathname === "/api/host/onboarding") return handleHostOnboarding(request, env);
   if (url.pathname === "/api/host/address") return handleHostAddress(request, env);
+  if (url.pathname === "/api/host/photos/upload-url") return handleHostPhotoUploadUrl(request, env);
+  if (url.pathname === "/api/host/photos/complete") return handleHostPhotoUploadComplete(request, env);
   if (url.pathname === "/api/host/photos") return handleHostPhotos(request, env);
   if (url.pathname === "/api/admin/host-addresses") return handleAdminHostAddresses(request, env);
   if (url.pathname === "/api/admin/host-photos/migrate") return handleAdminPhotoMigration(request, env);
