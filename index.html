@@ -1216,7 +1216,21 @@ async function sendOtp(){
     },20000);
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok){
-      if(data.retryAfter) startOtpCountdown(data.retryAfter);
+      if(data.retryAfter){
+        // The server already has an OTP request in progress or a recently sent code.
+        // Keep the user on the code-entry step instead of trapping them on the phone step.
+        document.getElementById('otpInfo').textContent=
+          'درخواست قبلی برای این شماره ثبت شده است. اگر پیامک را دریافت کرده‌اید، کد را وارد کنید.';
+        document.getElementById('otpCode').value='';
+        showAuthStep('otpStep','otpCode');
+        setAuthStatus(
+          'otpStatus',
+          'برای ارسال کد تازه باید کمی صبر کنید؛ کد پیامک‌شده قبلی را می‌توانید همین حالا وارد کنید.',
+          'success'
+        );
+        startOtpCountdown(data.retryAfter);
+        return;
+      }
       throw new Error(data.message||'ارسال کد انجام نشد.');
     }
     document.getElementById('otpInfo').textContent='کد شش‌رقمی به شماره '+(data.phone||phone)+' ارسال شد.';
